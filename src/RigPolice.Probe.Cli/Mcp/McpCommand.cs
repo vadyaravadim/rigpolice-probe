@@ -88,7 +88,7 @@ internal static partial class McpCommand
             {
                 Name = "rigprobe",
                 Title = "RigPolice Probe",
-                Version = typeof(McpCommand).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0",
+                Version = ProbeVersion.Full,
             },
             ServerInstructions = Instructions,
             ToolCollection = collection,

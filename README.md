@@ -8,7 +8,7 @@ their PC, and it works with AI agents too.
 **It only reads.** Probe cannot change, unlock or restore a setting. If you are looking for SCEWIN, Probe covers the
 export, not the import: see [Probe and SCEWIN](#probe-and-scewin).
 
-**Beta. Values are verified on one board: MSI MAG B760M MORTAR II (MS-7E13).** When Probe reads settings on any
+**Values are verified on one board: MSI MAG B760M MORTAR II (MS-7E13).** When Probe reads settings on any
 other board, it prints a warning, and saved files carry `settingsVerified` and `sensorsVerified`. Tried it on your board?
 [Send a board report](https://github.com/vadyaravadim/rigpolice-probe/issues/new?template=board-report.yml),
 even if everything works.
@@ -33,15 +33,20 @@ Setup > Overclocking > DigitALL Power > CPU Loadline Saturation Control = Auto (
 
 ## Run
 
-1. Download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and unpack it.
-2. Open a terminal as administrator in that folder and run `.\rigprobe.exe --help`.
+```
+winget install --id RigPolice.Probe --exact
+```
 
-The file is not code signed yet, so Windows may show a warning. To check your download, compare
+Then open a new terminal as administrator and run `rigprobe --help`.
+
+Without winget, download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases),
+unpack it and run `.\rigprobe.exe` in that folder instead of `rigprobe`.
+
+The file is not code signed yet, so Windows may show a warning. To check a downloaded zip, compare
 `Get-FileHash rigprobe-win-x64.zip` with `SHA256SUMS.txt` from the same release.
 
 Requires 64-bit Windows booted in UEFI mode. No .NET installation is needed. Some sensors need a driver, see
 [Sensors](#sensors).
-In the examples `rigprobe` stands for `.\rigprobe.exe`.
 
 ### Compare before and after
 
@@ -86,27 +91,28 @@ does send the answers to its AI model.
 
 For clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
 [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code, Codex
-or Pi, put `rigprobe.exe` from the zip in a permanent folder, here `C:\Tools`, and run the command for your client.
+or Pi, run the command for your client.
 
 Claude Code:
 
 ```
-claude mcp add --scope user rigprobe -- C:\Tools\rigprobe.exe mcp
+claude mcp add --scope user rigprobe -- rigprobe mcp
 ```
 
 Codex:
 
 ```
-codex mcp add rigprobe -- C:\Tools\rigprobe.exe mcp
+codex mcp add rigprobe -- rigprobe mcp
 ```
 
 Pi:
 
 ```
-pi mcp add rigprobe -- C:\Tools\rigprobe.exe mcp
+pi mcp add rigprobe -- rigprobe mcp
 ```
 
-Other clients need the same command and argument in their MCP settings.
+Other clients need the same command and argument in their MCP settings. If you use the zip, write the full path of
+`rigprobe.exe` after `--` instead of `rigprobe`.
 
 Start the client as usual, not as administrator. Only taking a snapshot needs administrator rights, so Windows asks you
 each time. The request may only blink on the taskbar, and it says "Unknown publisher" because the file is not signed yet.
@@ -219,7 +225,8 @@ from the installed BIOS. ASRock images do not state their version, so they need
 
 ## Uninstall
 
-Delete the folder, and `%USERPROFILE%\rigprobe` if you used Probe with an AI client. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
+Run `winget uninstall --id RigPolice.Probe --exact`, or delete the folder if you used the zip. Also delete
+`%USERPROFILE%\rigprobe` if you used Probe with an AI client. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
 If you installed the PawnIO driver only for Probe, remove it with `winget uninstall --id namazso.PawnIO --exact`.
 
 ## Limits

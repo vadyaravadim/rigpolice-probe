@@ -9,6 +9,12 @@ if (args is [] or ["--help"] or ["-h"])
     return ExitCode.Success;
 }
 
+if (args is ["--version"])
+{
+    Console.WriteLine(ProbeVersion.WithoutCommit);
+    return ExitCode.Success;
+}
+
 try
 {
     var arguments = new Arguments(args);
@@ -98,6 +104,7 @@ static void PrintUsage() => Console.WriteLine("""
       --output <file>            Save as JSON (sensors, bios read)
       --seconds <1-3600>         How long to measure sensors (sensors, snapshot)
       --allow-unknown-version    Accept an image that does not state its version, as on ASRock boards
+      --version                  Print the version of rigprobe
 
     <image> is the BIOS file from the board vendor, of exactly the installed version.
     It is only read, never flashed.
