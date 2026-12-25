@@ -34,7 +34,7 @@ public sealed record SnapshotDiff(
 
     public static SnapshotDiff Compare(Snapshot before, Snapshot after)
     {
-        var settings = HaveSameBios(before, after) && before.Settings is not null && after.Settings is not null
+        var settings = HaveSameBios(before, after) && before.Settings is { Count: > 0 } && after.Settings is { Count: > 0 }
             ? CompareSettings(before.Settings, after.Settings)
             : null;
 

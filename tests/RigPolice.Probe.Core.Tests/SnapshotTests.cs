@@ -28,6 +28,18 @@ public class SnapshotTests
         Assert.Null(SnapshotDiff.Compare(before, after).Settings);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Does_not_compare_settings_when_either_list_is_empty(bool hasBefore, bool hasAfter)
+    {
+        var before = Create(hasBefore ? [Setting("XMP", 10, 1)] : []);
+        var after = Create(hasAfter ? [Setting("XMP", 10, 1)] : []);
+
+        Assert.Null(SnapshotDiff.Compare(before, after).Settings);
+    }
+
     [Fact]
     public void Finds_changed_sensors_with_equal_names()
     {
