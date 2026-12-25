@@ -4,7 +4,7 @@
   "display_name": "RigPolice Probe",
   "version": "0.0.0",
   "description": "Read BIOS settings, sensors and PC hardware on Windows and compare snapshots. Read-only.",
-  "long_description": "Start the AI client as usual, not as administrator. Only taking a snapshot needs administrator rights, so Windows asks you each time. The request may only blink on the taskbar.\n\nBIOS settings also need the BIOS image of exactly the installed version: download it from the board vendor and unpack it into the folder rigprobe\\bios in your user folder. For ASRock boards also turn on the setting for images without a version. CPU and motherboard sensors need the PawnIO driver.\n\nBeta. Values are verified on one board: MSI MAG B760M MORTAR II (MS-7E13). Probe changes no BIOS or Windows settings and opens no network connection. The AI client sends the answers to its model.",
+  "long_description": "Start the AI client as usual, not as administrator. Only taking a snapshot needs administrator rights, so Windows asks you each time. The request may only blink on the taskbar.\n\nBIOS settings also need the BIOS image of exactly the installed version: download it from the board vendor and unpack it into the folder rigprobe\\bios in your user folder. For ASRock boards also turn on the setting for images without a version. CPU and motherboard sensors need the PawnIO driver.\n\nValues are verified on one board: MSI MAG B760M MORTAR II (MS-7E13). Probe changes no BIOS or Windows settings and opens no network connection. The AI client sends the answers to its model.",
   "author": {
     "name": "RigPolice",
     "url": "https://rigpolice.com"

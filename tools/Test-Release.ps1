@@ -35,6 +35,8 @@ try {
     Assert-Version (Get-Item $exe).VersionInfo.ProductVersion 'version of rigprobe.exe'
     & $exe --help | Out-Null
     Assert-Equal 0 $LASTEXITCODE 'rigprobe --help'
+    Assert-Equal $Version (& $exe --version) 'rigprobe --version'
+    Assert-Equal 0 $LASTEXITCODE 'exit code of rigprobe --version'
 
     $bundle = Join-Path $temp 'rigpolice-probe.mcpb'
     $manifest = Get-Content (Join-Path $bundle 'manifest.json') -Raw | ConvertFrom-Json
