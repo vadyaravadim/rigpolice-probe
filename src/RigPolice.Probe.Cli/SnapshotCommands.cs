@@ -22,6 +22,10 @@ internal static class SnapshotCommands
         return Snapshot.Create(BoardInfo.Read(), settings, seconds, sensors, PcInfo.Read());
     }
 
+    [SupportedOSPlatform("windows")]
+    public static int Send(string pipe, string? imagePath, int seconds, bool allowUnknownVersion) =>
+        ElevatedSnapshot.Send(pipe, onSecond => Take(imagePath, seconds, allowUnknownVersion, onSecond));
+
     public static void Save(Snapshot snapshot, string path)
     {
         snapshot.Save(path);

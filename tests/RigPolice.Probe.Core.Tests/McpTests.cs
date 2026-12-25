@@ -4,6 +4,7 @@ using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using RigPolice.Probe.Cli;
 using RigPolice.Probe.Cli.Mcp;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Pc;
@@ -18,20 +19,139 @@ public sealed class McpTests : IDisposable
 
     public void Dispose() => Directory.Delete(_path, recursive: true);
 
+    [Fact]
+    public void Finds_the_image_of_the_installed_bios()
+    {
+        File.WriteAllText(Path.Combine(_path, "readme.txt"), "not an image");
+        var image = Path.Combine(Directory.CreateDirectory(Path.Combine(_path, "7E13v1C")).FullName, "E7E13IMS.1C0");
+        File.WriteAllBytes(image, TestImage.Create());
+
+        var found = new BiosFolder(_path, false).Find(Installed("1.C0", "08/25/2026"));
+
+        Assert.Equal(image, found.Path);
+        Assert.Contains(image, found.Note);
+    }
+
     [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("${user_config.image}")]
-    public void Starts_without_a_bios_image_when_the_client_leaves_it_empty(string? image) =>
-        Assert.Null(McpCommand.GetImagePath(image));
+    [InlineData("1.C0")]
+    [InlineData("4.70")]
+    public void Several_matching_images_are_refused(string version)
+    {
+        File.WriteAllBytes(Path.Combine(_path, "first.rom"), TestImage.Create());
+        File.WriteAllBytes(Path.Combine(_path, "second.rom"), TestImage.Create());
+
+        var found = new BiosFolder(_path, true).Find(Installed(version, "08/25/2026"));
+
+        Assert.Null(found.Path);
+        Assert.Contains("first.rom", found.Note);
+        Assert.Contains("second.rom", found.Note);
+    }
 
     [Fact]
-    public void Uses_a_bios_image_that_exists()
+    public async Task Found_image_is_used_for_the_snapshot_and_the_manual_command()
     {
-        var image = Path.Combine(_path, "bios.rom");
-        File.WriteAllText(image, "");
+        string? used = null;
+        var tools = new ProbeTools(
+            new SnapshotFolder(_path),
+            (image, _, _, _) =>
+            {
+                used = image;
+                throw new UnauthorizedAccessException("Refused.");
+            },
+            () => new PcInfo([], [], []), () => new FoundImage(@"C:\bios.rom", "Note."),
+            image => McpCommand.GetSnapshotCommand("rigprobe.exe", image, false));
 
-        Assert.Equal(image, McpCommand.GetImagePath(image));
+        var exception = await Assert.ThrowsAsync<McpException>(() => tools.TakeSnapshot("one", 1));
+
+        Assert.Equal(@"C:\bios.rom", used);
+        Assert.Contains(@"snapshot 'C:\bios.rom' --output", exception.Message);
+    }
+
+    [Fact]
+    public void Image_of_another_bios_is_not_used()
+    {
+        File.WriteAllBytes(Path.Combine(_path, "old.rom"), TestImage.Create());
+
+        var found = new BiosFolder(_path, true).Find(Installed("1.D0", "12/01/2026"));
+
+        Assert.Null(found.Path);
+        Assert.Contains("1.D0", found.Note);
+        Assert.Contains(_path, found.Note);
+    }
+
+    [Fact]
+    public void Image_without_a_version_is_used_only_when_allowed()
+    {
+        var image = Path.Combine(_path, "asrock.rom");
+        File.WriteAllBytes(image, TestImage.Create());
+        var board = Installed("4.70", "08/25/2026");
+
+        var refused = new BiosFolder(_path, false).Find(board);
+        Assert.Null(refused.Path);
+        Assert.Contains("--allow-unknown-version", refused.Note);
+        Assert.Equal(image, new BiosFolder(_path, true).Find(board).Path);
+    }
+
+    [Fact]
+    public async Task Snapshot_without_settings_says_how_to_add_them()
+    {
+        var tools = new ProbeTools(
+            new SnapshotFolder(_path), (_, _, _, _) => Task.FromResult(Create(50)), () => new PcInfo([], [], []),
+            () => new FoundImage(null, "Put the image here."), _ => "");
+
+        Assert.Equal("Put the image here.", (await tools.TakeSnapshot("one", 1)).Note);
+    }
+
+    [Fact]
+    public async Task Elevated_process_returns_the_snapshot_and_progress()
+    {
+        var seconds = new List<int>();
+        var expected = Create(50) with { Pc = new PcInfo([new MemoryModule("A2", 32, "DDR5", "A-DATA", "AX5U", null, 6400, null)], [], []) };
+
+        var snapshot = await ElevatedSnapshot.Receive(
+            pipe => Task.Run(() => ElevatedSnapshot.Send(pipe, onSecond => { onSecond(1); onSecond(2); return expected; })),
+            seconds.Add, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));
+
+        Assert.Equal([1, 2], seconds);
+        Assert.Equal(JsonSerializer.Serialize(expected), JsonSerializer.Serialize(snapshot));
+    }
+
+    [Fact]
+    public async Task Elevated_process_returns_its_error()
+    {
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => ElevatedSnapshot.Receive(
+            pipe => Task.Run(() => ElevatedSnapshot.Send(pipe, _ => throw new InvalidDataException("Wrong image."))),
+            _ => { }, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20)));
+
+        Assert.Equal("Wrong image.", exception.Message);
+    }
+
+    [Fact]
+    public async Task Elevated_process_that_stops_early_is_reported() =>
+        await Assert.ThrowsAsync<InvalidOperationException>(() => ElevatedSnapshot.Receive(
+            _ => Task.CompletedTask, _ => { }, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20)));
+
+    [Fact]
+    public async Task Refused_rights_reach_the_caller() =>
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ElevatedSnapshot.Receive(
+            _ => Task.FromException(new UnauthorizedAccessException()), _ => { }, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20)));
+
+    [Fact]
+    public async Task Cancelled_elevated_process_stops_measuring()
+    {
+        using var cancellation = new CancellationTokenSource();
+        Task? sending = null;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => ElevatedSnapshot.Receive(
+            pipe => sending = Task.Run(() => ElevatedSnapshot.Send(pipe, onSecond =>
+            {
+                while (true)
+                    onSecond(1);
+            })),
+            _ => cancellation.Cancel(), cancellation.Token).WaitAsync(TimeSpan.FromSeconds(20)));
+
+        Assert.True(sending!.IsCompleted);
+        await Assert.ThrowsAnyAsync<IOException>(() => sending);
     }
 
     [Theory]
@@ -41,10 +161,6 @@ public sealed class McpTests : IDisposable
     [InlineData(true, null, true)]
     public void Unknown_version_is_accepted_only_when_asked(bool option, string? variable, bool expected) =>
         Assert.Equal(expected, McpCommand.AllowsUnknownVersion(option, variable));
-
-    [Fact]
-    public void Refuses_a_bios_image_that_does_not_exist() =>
-        Assert.Throws<FileNotFoundException>(() => McpCommand.GetImagePath(Path.Combine(Path.GetTempPath(), "no-such-image.rom")));
 
     [Fact]
     public void Every_tool_has_a_title() =>
@@ -82,15 +198,9 @@ public sealed class McpTests : IDisposable
         Assert.True(result.IsError);
         var text = Assert.IsType<TextContentBlock>(result.Content[0]).Text;
         var command = $"& 'rigprobe.exe' snapshot --output '{Path.Combine(_path, "x.json")}' --seconds 10";
-        Assert.InRange(text.IndexOf(command, StringComparison.Ordinal), 0, text.IndexOf("start this AI client", StringComparison.Ordinal));
+        Assert.Contains(command, text);
         Assert.Empty(Directory.GetFiles(_path));
     }
-
-    [Fact]
-    public void Snapshot_command_has_a_full_image_path() =>
-        Assert.Equal(
-            $"& 'rigprobe.exe' snapshot '{Path.Combine(Environment.CurrentDirectory, "bios.rom")}'",
-            McpCommand.GetSnapshotCommand("rigprobe.exe", "bios.rom", false));
 
     [Fact]
     public void Snapshot_command_repeats_the_server_options() =>
@@ -407,10 +517,14 @@ public sealed class McpTests : IDisposable
         Assert.Equal("one", Assert.Single(CreateTools((_, _, _) => Create(50)).ListSnapshots().Snapshots).Name);
     }
 
-    private ProbeTools CreateTools(TakeSnapshot take) => new(
-        new SnapshotFolder(_path), take,
+    private static BoardInfo Installed(string version, string date) => new("MSI", "Board", version, date);
+
+    private ProbeTools CreateTools(Func<int, Action<int>, CancellationToken, Snapshot> take) => new(
+        new SnapshotFolder(_path),
+        (_, seconds, onSecond, cancellationToken) => Task.Run(() => take(seconds, onSecond, cancellationToken), cancellationToken),
         () => new PcInfo([new MemoryModule("A2", 32, "DDR5", "A-DATA", "AX5U", null, 6400, null)], [], []),
-        "& 'rigprobe.exe' snapshot");
+        () => new FoundImage(null, null),
+        image => McpCommand.GetSnapshotCommand("rigprobe.exe", image, false));
 
     private static void AssertFollows(JsonElement root, JsonElement schema, JsonElement value, string path)
     {

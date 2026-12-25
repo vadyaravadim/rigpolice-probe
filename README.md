@@ -51,18 +51,21 @@ For clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
 or Pi, run one of these:
 
 ```
-claude mcp add rigprobe -- C:\Tools\rigprobe.exe mcp --folder C:\Tools\snapshots --image C:\Tools\<image>
-codex mcp add rigprobe -- C:\Tools\rigprobe.exe mcp --folder C:\Tools\snapshots --image C:\Tools\<image>
-pi mcp add rigprobe -- C:\Tools\rigprobe.exe mcp --folder C:\Tools\snapshots --image C:\Tools\<image>
+claude mcp add --scope user rigprobe -- C:\Tools\rigprobe.exe mcp
+codex mcp add rigprobe -- C:\Tools\rigprobe.exe mcp
+pi mcp add rigprobe -- C:\Tools\rigprobe.exe mcp
 ```
 
-Other clients need the same command and arguments in their MCP settings. `--image` adds BIOS settings to new snapshots.
+Other clients need the same command and argument in their MCP settings.
 
-Taking a snapshot needs administrator rights. There are two ways:
+Start the client as usual, not as administrator. Only taking a snapshot needs administrator rights, so Windows asks you
+each time. The request may only blink on the taskbar, and it says "Unknown publisher" because the file is not signed yet.
+If you refuse, the client gets a command that you can run yourself in PowerShell opened as administrator.
 
-- Safest: start the client as usual. When it asks for a snapshot, Probe gives it a command for you to run in PowerShell
-  opened as administrator. The snapshot goes into the same folder, and the client reads it from there.
-- Start the client as administrator, and it takes snapshots itself. Everything the client runs then has these rights too.
+To add BIOS settings to new snapshots, download the image of the installed BIOS version from the board vendor and unpack
+it into `%USERPROFILE%\rigprobe\bios`. Probe finds the right file there itself. After a BIOS update, add the new image. For
+ASRock boards also add `--allow-unknown-version` after `mcp`, see [Safety](#safety). Snapshots are saved in
+`%USERPROFILE%\rigprobe\snapshots`; `--folder <folder>` changes that.
 
 ### Sensors
 
@@ -121,7 +124,7 @@ from the installed BIOS. ASRock images do not state their version, so they need
 
 ## Uninstall
 
-Delete the folder. Windows may keep unpacked libraries in `%TEMP%\.net\rigprobe`, which you can delete too.
+Delete the folder, and `%USERPROFILE%\rigprobe` if you used Probe with an AI client. Versions up to 0.1.0-beta.5 also left `%TEMP%\.net\rigprobe`, which you can delete too.
 If you installed the PawnIO driver only for Probe, remove it with `winget uninstall --id namazso.PawnIO --exact`.
 
 ## Limits

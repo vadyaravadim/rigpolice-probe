@@ -7,6 +7,7 @@ using System.Text.Json.Serialization.Metadata;
 using System.Text.RegularExpressions;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Pc;
 
 namespace RigPolice.Probe.Cli.Mcp;
@@ -29,19 +30,30 @@ internal static partial class McpCommand
     };
 
     [SupportedOSPlatform("windows")]
-    public static async Task<int> Run(string folder, string? image, bool allowUnknownVersion)
+    public static async Task<int> Run(string? folder, bool allowUnknownVersion)
     {
-        var imagePath = GetImagePath(image);
         allowUnknownVersion = AllowsUnknownVersion(
             allowUnknownVersion, Environment.GetEnvironmentVariable("RIGPROBE_ALLOW_UNKNOWN_VERSION"));
-        folder = Directory.CreateDirectory(folder).FullName;
+        var home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "rigprobe");
+        folder = Directory.CreateDirectory(folder ?? Path.Combine(home, "snapshots")).FullName;
+        var biosFolder = new BiosFolder(Directory.CreateDirectory(Path.Combine(home, "bios")).FullName, allowUnknownVersion);
+        var program = Environment.ProcessPath ?? throw new InvalidOperationException("The path of rigprobe is unknown.");
 
         var tools = new ProbeTools(
             new SnapshotFolder(folder),
-            (seconds, onSecond, cancellationToken) =>
-                SnapshotCommands.Take(imagePath, seconds, allowUnknownVersion, onSecond, cancellationToken),
+            (image, seconds, onSecond, cancellationToken) => Environment.IsPrivilegedProcess
+                ? Task.Run(
+                    () => SnapshotCommands.Take(image, seconds, allowUnknownVersion, onSecond, cancellationToken), cancellationToken)
+                : Task.Run(
+                    () => ElevatedSnapshot.Receive(
+                        pipe => ElevatedSnapshot.Start(
+                            program,
+                            [.. GetSnapshotArguments(image, allowUnknownVersion), "--seconds", $"{seconds}", "--pipe", pipe]),
+                        onSecond, cancellationToken),
+                    cancellationToken),
             PcInfo.Read,
-            GetSnapshotCommand(Environment.ProcessPath ?? "rigprobe", imagePath, allowUnknownVersion));
+            () => biosFolder.Find(BoardInfo.Read()),
+            image => GetSnapshotCommand(program, image, allowUnknownVersion));
 
         await using var server = McpServer.Create(new StdioServerTransport("rigprobe"), CreateOptions(tools));
         await server.RunAsync();
@@ -51,28 +63,17 @@ internal static partial class McpCommand
     /// <summary>A desktop client can pass a setting as a variable, but cannot leave out an option.</summary>
     internal static bool AllowsUnknownVersion(bool option, string? variable) => option || variable == "true";
 
+    internal static string[] GetSnapshotArguments(string? image, bool allowUnknownVersion) =>
+        ["snapshot", .. image is null ? [] : new[] { image }, .. allowUnknownVersion ? ["--allow-unknown-version"] : Array.Empty<string>()];
+
     internal static string GetSnapshotCommand(string program, string? image, bool allowUnknownVersion) =>
-        $"& {QuoteForPowerShell(program)} snapshot"
-        + (image is null ? "" : $" {QuoteForPowerShell(Path.GetFullPath(image))}")
-        + (allowUnknownVersion ? " --allow-unknown-version" : "");
+        $"& {QuoteForPowerShell(program)} {string.Join(' ', GetSnapshotArguments(
+            image is null ? null : QuoteForPowerShell(image), allowUnknownVersion))}";
 
     internal static string QuoteForPowerShell(string path) => $"'{PowerShellQuotes().Replace(path, "$0$0")}'";
 
     [GeneratedRegex("['‘’‚‛]")]
     private static partial Regex PowerShellQuotes();
-
-    /// <summary>
-    /// A desktop client passes its placeholder text as it is when the user leaves the optional image empty.
-    /// </summary>
-    /// <exception cref="FileNotFoundException">The image does not exist.</exception>
-    internal static string? GetImagePath(string? image)
-    {
-        if (string.IsNullOrEmpty(image) || image == "${user_config.image}")
-            return null;
-        if (!File.Exists(image))
-            throw new FileNotFoundException($"There is no BIOS image at {image}.");
-        return image;
-    }
 
     internal static McpServerOptions CreateOptions(ProbeTools tools, TimeProvider? time = null)
     {
