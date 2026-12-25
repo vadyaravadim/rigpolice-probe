@@ -53,7 +53,7 @@ public sealed record Snapshot(
         PcInfo? pc = null) =>
         new(CurrentVersion, DateTimeOffset.Now, board, settings?.Select(ToSnapshot).ToList(), seconds, sensors,
             settings is null ? null : VerifiedBoards.Contains(board.Model),
-            sensors is null ? null : KnownBoards.Contains(board.Model),
+            sensors is null ? null : KnownBoards.AreVerified(board.Model, sensors),
             pc);
 
     public void Save(string path) => File.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));

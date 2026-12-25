@@ -4,6 +4,8 @@ namespace RigPolice.Probe.Core.Tests;
 
 public class SensorSamplesTests
 {
+    private const string Mortar = "MAG B760M MORTAR II (MS-7E13)";
+
     [Fact]
     public void Summarizes_each_sensor()
     {
@@ -48,9 +50,19 @@ public class SensorSamplesTests
     }
 
     [Theory]
-    [InlineData("MAG B760M MORTAR II (MS-7E13)", "CPU VDD2")]
-    [InlineData("Another board", "DIMM")]
-    [InlineData(null, "DIMM")]
-    public void Corrects_names_only_on_known_boards(string? board, string expected) =>
-        Assert.Equal(expected, KnownBoards.CorrectVoltageName(board, "DIMM"));
+    [InlineData(Mortar, "/lpc/nct6687d/0/voltage/4", "CPU VDD2")]
+    [InlineData(Mortar, "/lpc/nct6687d/0/voltage/5", "DIMM")]
+    [InlineData("Another board", "/lpc/nct6687d/0/voltage/4", "DIMM")]
+    [InlineData(null, "/lpc/nct6687d/0/voltage/4", "DIMM")]
+    public void Corrects_names_by_chip_input_on_known_boards(string? board, string id, string expected) =>
+        Assert.Equal(expected, KnownBoards.CorrectName(board, id, "DIMM"));
+
+    [Theory]
+    [InlineData(Mortar, true, "CPU VDD2", "CPU AUX")]
+    [InlineData(Mortar, false, "CPU VDD2", "VRef")]
+    [InlineData(Mortar, false)]
+    [InlineData("Another board", false, "CPU VDD2", "CPU AUX")]
+    public void Sensors_are_verified_only_if_corrected_inputs_were_read(string board, bool expected, params string[] names) =>
+        Assert.Equal(expected, KnownBoards.AreVerified(
+            board, [.. names.Select(n => new SensorSummary("Nuvoton NCT6687D", "Voltage", n, "V", 1, 1, 1))]));
 }

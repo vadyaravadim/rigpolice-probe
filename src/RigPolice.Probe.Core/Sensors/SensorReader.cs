@@ -66,9 +66,8 @@ public static class SensorReader
     {
         foreach (var sensor in hardware.Sensors)
         {
-            var isBoardVoltage = hardware.HardwareType == HardwareType.SuperIO && sensor.SensorType == SensorType.Voltage;
-            var name = isBoardVoltage ? KnownBoards.CorrectVoltageName(board, sensor.Name) : sensor.Name;
-            samples.Add(sensor.Identifier.ToString(), hardware.Name, sensor.SensorType.ToString(), name,
+            var id = sensor.Identifier.ToString();
+            samples.Add(id, hardware.Name, sensor.SensorType.ToString(), KnownBoards.CorrectName(board, id, sensor.Name),
                 Unit(sensor.SensorType), sensor.Value);
         }
 

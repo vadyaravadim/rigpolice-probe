@@ -94,10 +94,15 @@ public class SnapshotTests
     [InlineData("ROG STRIX Z790-E GAMING WIFI", "false")]
     public void File_says_whether_values_were_verified_on_this_board(string model, string verified)
     {
+        SensorSummary[] sensors =
+        [
+            new("Nuvoton NCT6687D", "Voltage", "CPU VDD2", "V", 1, 1, 1),
+            new("Nuvoton NCT6687D", "Voltage", "CPU AUX", "V", 1, 1, 1),
+        ];
         var path = Path.GetTempFileName();
         try
         {
-            Snapshot.Create(Board with { Model = model }, settings: [], seconds: 3, sensors: []).Save(path);
+            Snapshot.Create(Board with { Model = model }, settings: [], seconds: 3, sensors: sensors).Save(path);
             var json = File.ReadAllText(path);
 
             Assert.Contains($"\"settingsVerified\": {verified}", json);

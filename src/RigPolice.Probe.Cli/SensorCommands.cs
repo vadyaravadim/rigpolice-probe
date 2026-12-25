@@ -43,11 +43,13 @@ internal static class SensorCommands
                 and all motherboard sensors will be missing. Install it from https://pawnio.eu or with:
                   winget install --id namazso.PawnIO --exact
                 """);
-        else if (!KnownBoards.Contains(board))
-            Console.Error.WriteLine(
-                "Warning: motherboard sensors are not verified on this board, so their names and values may be wrong.");
 
         Console.Error.WriteLine($"Measuring for {seconds} s...");
-        return SensorReader.Read(board, seconds);
+        var sensors = SensorReader.Read(board, seconds);
+
+        if (SensorReader.IsDriverInstalled && !KnownBoards.AreVerified(board, sensors))
+            Console.Error.WriteLine(
+                "Warning: motherboard sensors are not verified on this board, so their names and values may be wrong.");
+        return sensors;
     }
 }
