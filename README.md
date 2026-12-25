@@ -124,7 +124,7 @@ from the installed BIOS. ASRock images do not state their version, so they need
 
 ## Uninstall
 
-Delete the folder, and `%USERPROFILE%\rigprobe` if you used Probe with an AI client. Versions up to 0.1.0-beta.5 also left `%TEMP%\.net\rigprobe`, which you can delete too.
+Delete the folder, and `%USERPROFILE%\rigprobe` if you used Probe with an AI client. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
 If you installed the PawnIO driver only for Probe, remove it with `winget uninstall --id namazso.PawnIO --exact`.
 
 ## Limits
