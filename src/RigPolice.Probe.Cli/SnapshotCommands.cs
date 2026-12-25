@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using RigPolice.Probe.Core.Firmware;
+using RigPolice.Probe.Core.Pc;
 using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Cli;
@@ -16,7 +17,7 @@ internal static class SnapshotCommands
         var settings = imagePath is null ? null : BiosCommands.ReadValues(imagePath, allowUnknownVersion);
         var sensors = SensorCommands.Measure(seconds);
 
-        Save(Snapshot.Create(BoardInfo.Read(), settings, seconds, sensors), output);
+        Save(Snapshot.Create(BoardInfo.Read(), settings, seconds, sensors, PcInfo.Read()), output);
         return ExitCode.Success;
     }
 
@@ -42,6 +43,16 @@ internal static class SnapshotCommands
         else
             foreach (var (old, current) in diff.Settings)
                 Console.WriteLine($"  {string.Join(" > ", current.Path.Append(current.Name))}: {Format(old)} -> {Format(current)}");
+
+        if (diff.Pc is not null)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Memory, PCI Express, displays");
+            if (diff.Pc.Count == 0)
+                Console.WriteLine("  No changes.");
+            foreach (var change in diff.Pc)
+                Console.WriteLine($"  {change.Name}: {change.Before ?? "absent"} -> {change.After ?? "absent"}");
+        }
 
         Console.WriteLine();
         if (diff is not { Sensors: { } all, MainSensors: { } main, Loads: { } loads })

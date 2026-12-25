@@ -2,6 +2,10 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <AssemblyName>rigprobe</AssemblyName>
+    <Product>RigPolice Probe</Product>
+    <AssemblyTitle>RigPolice Probe</AssemblyTitle>
+    <Company>RigPolice</Company>
+    <Copyright>Copyright 2026 RigPolice Probe contributors</Copyright>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>

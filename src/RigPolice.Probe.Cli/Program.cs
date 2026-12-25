@@ -34,6 +34,10 @@ try
                 arguments.Seconds(SnapshotSeconds),
                 arguments.Has("--allow-unknown-version"));
 
+        case ["pc"]:
+            arguments.Allow();
+            return PcCommands.Print();
+
         case ["sensors"]:
             arguments.Allow("--output", "--seconds");
             return SensorCommands.Read(arguments.Seconds(DefaultSeconds), arguments["--output"]);
@@ -71,10 +75,11 @@ static void PrintUsage() => Console.WriteLine("""
     rigprobe - RigPolice Probe
 
     Usage:
-      rigprobe snapshot [<image>] --output <file>  Save sensors, and BIOS settings if an image is given
+      rigprobe snapshot [<image>] --output <file>  Save sensors and hardware, and BIOS settings if an image is given
       rigprobe diff <before> <after> [--all]       Show what changed between two saved files
 
       rigprobe sensors                             Print temperatures, voltages, power, clocks and fans
+      rigprobe pc                                  Print memory, PCI Express links and displays
       rigprobe bios check [--all]                  Check whether Windows can read the BIOS settings
       rigprobe bios read <image> [--find <text>]   Print BIOS settings, all or by name and menu
 

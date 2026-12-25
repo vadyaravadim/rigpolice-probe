@@ -14,11 +14,13 @@ public sealed record SensorChange(SensorSummary Before, SensorSummary After);
 /// <param name="Sensors">Sensors whose average changed, or null when a snapshot has none.</param>
 /// <param name="MainSensors">The most important of them, with core clocks averaged. Null when a snapshot has no sensors.</param>
 /// <param name="Loads">CPU and GPU load, also when unchanged. Null when a snapshot has no sensors.</param>
+/// <param name="Pc">Changes in memory, PCI Express and displays, or null when a snapshot has none of them.</param>
 public sealed record SnapshotDiff(
     IReadOnlyList<SettingChange>? Settings,
     IReadOnlyList<SensorChange>? Sensors,
     IReadOnlyList<SensorChange>? MainSensors,
-    IReadOnlyList<SensorChange>? Loads)
+    IReadOnlyList<SensorChange>? Loads,
+    IReadOnlyList<PcChange>? Pc)
 {
     // Percentage points. A background task moves the load of an idle PC by more than this.
     private const double SimilarLoad = 5;
@@ -36,14 +38,17 @@ public sealed record SnapshotDiff(
             ? CompareSettings(before.Settings, after.Settings)
             : null;
 
+        var pc = before.Pc is not null && after.Pc is not null ? PcDiff.Compare(before.Pc, after.Pc) : null;
+
         if (before.Sensors is not { } old || after.Sensors is not { } current)
-            return new SnapshotDiff(settings, null, null, null);
+            return new SnapshotDiff(settings, null, null, null, pc);
 
         return new SnapshotDiff(
             settings,
             OnlyChanged(Pair(old, current)),
             OnlyChanged(Pair(Snapshots.MainSensors.Select(old), Snapshots.MainSensors.Select(current))),
-            [.. Pair(Snapshots.MainSensors.SelectLoads(old), Snapshots.MainSensors.SelectLoads(current))]);
+            [.. Pair(Snapshots.MainSensors.SelectLoads(old), Snapshots.MainSensors.SelectLoads(current))],
+            pc);
     }
 
     private static List<SettingChange> CompareSettings(

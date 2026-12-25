@@ -28,8 +28,9 @@ rigprobe snapshot <image> --seconds 60 --output after.json
 rigprobe diff before.json after.json
 ```
 
-A snapshot holds BIOS settings and sensor readings. The diff lists changed settings, CPU and GPU load and the main
-readings: voltage, power, temperatures and average core clocks. Add `--all` to see every changed sensor.
+A snapshot holds BIOS settings, sensor readings, memory, PCI Express links and displays. The diff lists what changed in
+settings and hardware, then CPU and GPU load and the main readings: voltage, power, temperatures and average core
+clocks. Add `--all` to see every changed sensor.
 
 Take both snapshots under the same load, for at least 60 seconds. On an idle PC a background task changes the readings
 more than most settings do, so the diff warns when the load was different. It does not prove that a setting caused
@@ -44,6 +45,15 @@ rigprobe sensors
 Each sensor gets a minimum, average and maximum. CPU temperatures, clocks and power and all motherboard sensors
 need the [PawnIO](https://pawnio.eu) driver: `winget install --id namazso.PawnIO --exact`. Some anti-cheats have blocked
 older versions of it. Close other monitoring programs: they read the same chips and can disturb each other.
+
+### Memory, PCI Express and displays
+
+```
+rigprobe pc
+```
+
+Shows the speed the memory runs at, the PCI Express generation and lanes of graphics cards, drives and network cards, and
+the refresh rate of each display. Serial numbers are never read. Needs no driver and no administrator rights.
 
 ### BIOS settings
 
@@ -80,6 +90,11 @@ BIOS image of the installed version from the board vendor.
 Probe never writes to firmware and never uses the network. It refuses an image whose version differs
 from the installed BIOS. ASRock images do not state their version, so they need
 `--allow-unknown-version`, which checks only the build date.
+
+## Uninstall
+
+Delete the folder. Windows may keep unpacked libraries in `%TEMP%\.net\rigprobe`, which you can delete too.
+If you installed the PawnIO driver only for Probe, remove it with `winget uninstall --id namazso.PawnIO --exact`.
 
 ## Limits
 

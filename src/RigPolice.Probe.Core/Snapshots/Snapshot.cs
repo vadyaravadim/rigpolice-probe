@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using RigPolice.Probe.Core.Firmware;
+using RigPolice.Probe.Core.Pc;
 using RigPolice.Probe.Core.Sensors;
 
 namespace RigPolice.Probe.Core.Snapshots;
@@ -22,6 +23,7 @@ public sealed record SnapshotSetting(
 /// <param name="Sensors">Sensors, or null when they were not read.</param>
 /// <param name="SettingsVerified">Whether settings were compared with the BIOS menu on this board model. Null when not read.</param>
 /// <param name="SensorsVerified">Whether sensors were compared with another program on this board model. Null when not read.</param>
+/// <param name="Pc">Memory, PCI Express devices and displays, or null when they were not read.</param>
 public sealed record Snapshot(
     int FormatVersion,
     DateTimeOffset? TakenAt,
@@ -30,7 +32,8 @@ public sealed record Snapshot(
     int? Seconds,
     IReadOnlyList<SensorSummary>? Sensors,
     bool? SettingsVerified = null,
-    bool? SensorsVerified = null)
+    bool? SensorsVerified = null,
+    PcInfo? Pc = null)
 {
     private const int CurrentVersion = 1;
 
@@ -46,10 +49,12 @@ public sealed record Snapshot(
         BoardInfo board,
         IEnumerable<BiosSettingValue>? settings = null,
         int? seconds = null,
-        IReadOnlyList<SensorSummary>? sensors = null) =>
+        IReadOnlyList<SensorSummary>? sensors = null,
+        PcInfo? pc = null) =>
         new(CurrentVersion, DateTimeOffset.Now, board, settings?.Select(ToSnapshot).ToList(), seconds, sensors,
             settings is null ? null : VerifiedBoards.Contains(board.Model),
-            sensors is null ? null : KnownBoards.Contains(board.Model));
+            sensors is null ? null : KnownBoards.Contains(board.Model),
+            pc);
 
     public void Save(string path) => File.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
 
