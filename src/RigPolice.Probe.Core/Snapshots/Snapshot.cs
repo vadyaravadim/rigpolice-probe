@@ -56,7 +56,12 @@ public sealed record Snapshot(
             sensors is null ? null : KnownBoards.AreVerified(board.Model, sensors),
             pc);
 
-    public void Save(string path) => File.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
+    public void Save(string path, FileMode mode = FileMode.Create)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(this, JsonOptions);
+        using var stream = new FileStream(path, mode, FileAccess.Write);
+        stream.Write(json);
+    }
 
     /// <exception cref="InvalidDataException">The file is not a snapshot of a known version.</exception>
     public static Snapshot Load(string path)

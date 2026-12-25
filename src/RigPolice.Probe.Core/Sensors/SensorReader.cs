@@ -17,7 +17,8 @@ public static class SensorReader
 
     /// <param name="board">Board model, to correct names on known boards.</param>
     /// <param name="seconds">How long to measure. Sensors are read once a second.</param>
-    public static IReadOnlyList<SensorSummary> Read(string? board, int seconds)
+    public static IReadOnlyList<SensorSummary> Read(
+        string? board, int seconds, Action<int>? onSecond = null, CancellationToken cancellationToken = default)
     {
         var computer = new Computer
         {
@@ -39,12 +40,15 @@ public static class SensorReader
             var samples = new SensorSamples();
             for (var i = 0; i < seconds; i++)
             {
-                Thread.Sleep(Interval);
+                cancellationToken.WaitHandle.WaitOne(Interval);
+                cancellationToken.ThrowIfCancellationRequested();
                 foreach (var hardware in computer.Hardware)
                 {
                     Update(hardware);
                     Collect(board, hardware, samples);
                 }
+
+                onSecond?.Invoke(i + 1);
             }
 
             return samples.Summarize();

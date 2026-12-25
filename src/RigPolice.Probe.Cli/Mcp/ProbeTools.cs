@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using RigPolice.Probe.Core.Firmware;
@@ -12,47 +14,54 @@ internal sealed record SnapshotOverview(
     string Name, DateTimeOffset? TakenAt, BoardInfo Board, int Settings, int Sensors, int? Seconds,
     bool? SettingsVerified, bool? SensorsVerified);
 
+internal sealed record FoundSnapshots(int Total, IReadOnlyList<SnapshotOverview> Snapshots);
+
 internal sealed record FoundSetting(
-    string Name, IReadOnlyList<string> Menu, decimal Value, string? Label, string? Help);
+    string Name, IReadOnlyList<string> Menu, decimal Value, string? Label,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Help = null);
 
 internal sealed record FoundSettings(int Total, IReadOnlyList<FoundSetting> Settings, bool? Verified);
 
-internal sealed record FoundSensors(int? Seconds, IReadOnlyList<SensorSummary> Sensors, bool? Verified);
+internal sealed record FoundSensors(int Total, int? Seconds, IReadOnlyList<SensorSummary> Sensors, bool? Verified);
 
 internal sealed record ChangedSetting(string Name, IReadOnlyList<string> Menu, string Before, string After);
 
 internal sealed record ChangedSensor(string Device, string Type, string Name, string Unit, double Before, double After);
 
 internal sealed record Comparison(
-    IReadOnlyList<string> Warnings, IReadOnlyList<ChangedSetting>? Settings, IReadOnlyList<PcChange>? Hardware,
-    IReadOnlyList<ChangedSensor>? Load, IReadOnlyList<ChangedSensor>? Sensors);
+    IReadOnlyList<string> Warnings, int? TotalSettings, IReadOnlyList<ChangedSetting>? Settings,
+    IReadOnlyList<PcChange>? Hardware, IReadOnlyList<ChangedSensor>? Load, int? TotalSensors,
+    IReadOnlyList<ChangedSensor>? Sensors);
+
+internal delegate Snapshot TakeSnapshot(int seconds, Action<int> onSecond, CancellationToken cancellationToken);
 
 /// <summary>
 /// Tools for AI clients. They return facts and never advice, and they cannot change the BIOS or Windows.
 /// Answers are kept short, because a whole snapshot is too large for a model.
 /// </summary>
-/// <param name="take">Takes a snapshot for the given number of seconds.</param>
-internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take, Func<PcInfo> readPc)
+internal sealed class ProbeTools(SnapshotFolder folder, TakeSnapshot take, Func<PcInfo> readPc, string snapshotCommand)
 {
     private const int MaxResults = 50, MaxSeconds = 120;
     private readonly SemaphoreSlim _measuring = new(1, 1);
 
-    [McpServerTool(Name = "list_snapshots", Title = "List snapshots", ReadOnly = true, OpenWorld = false)]
-    [Description("Lists saved snapshots of this PC, newest first.")]
-    public IReadOnlyList<SnapshotOverview> ListSnapshots() =>
-    [
-        .. folder.ReadAll().Select(s => new SnapshotOverview(
-            s.Name, s.Snapshot.TakenAt, s.Snapshot.Board, s.Snapshot.Settings?.Count ?? 0, s.Snapshot.Sensors?.Count ?? 0,
-            s.Snapshot.Seconds, s.Snapshot.SettingsVerified, s.Snapshot.SensorsVerified))
-    ];
+    [McpServerTool(Name = "list_snapshots", Title = "List snapshots", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Lists saved snapshots of this PC, newest first, up to 50.")]
+    public FoundSnapshots ListSnapshots()
+    {
+        var found = folder.ReadAll().Select(s => Describe(s.Name, s.Snapshot)).ToList();
+        return new FoundSnapshots(found.Count, [.. found.Take(MaxResults)]);
+    }
 
-    [McpServerTool(Name = "take_snapshot", Title = "Take a snapshot", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [McpServerTool(Name = "take_snapshot", Title = "Take a snapshot", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false, UseStructuredContent = true)]
     [Description("Reads the sensors, hardware and, if the server was started with a BIOS image, the BIOS settings right now, "
-        + "and saves them as a new snapshot. Needs administrator rights. To measure under load, ask the user to start "
+        + "and saves them as a new snapshot. Needs administrator rights; without them the error has a command that the user "
+        + "can run instead. To measure under load, ask the user to start "
         + "the load first.")]
     public async Task<SnapshotOverview> TakeSnapshot(
         [Description("Name of the new snapshot, for example ac-loadline-50. Letters, digits, hyphens and underscores.")] string name,
-        [Description("How long to measure, from 1 to 120 seconds. Use 60 to compare readings under load.")] int seconds = 10)
+        [Description("How long to measure, from 1 to 120 seconds. Use 60 to compare readings under load."), Range(1, MaxSeconds)] int seconds = 10,
+        IProgress<ProgressNotificationValue>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         if (seconds is < 1 or > MaxSeconds)
             throw new McpException($"seconds must be from 1 to {MaxSeconds}.");
@@ -64,31 +73,42 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
         try
         {
             var file = folder.GetNewFile(name);
-            var snapshot = await Task.Run(() => take(seconds));
-            snapshot.Save(file);
+            Snapshot snapshot;
+            try
+            {
+                snapshot = await Task.Run(() => take(seconds, Report, cancellationToken), cancellationToken);
+            }
+            catch (UnauthorizedAccessException exception)
+            {
+                throw new McpException(
+                    $"{exception.Message} Safest: ask the user to run this command in PowerShell opened as administrator, then "
+                    + $"continue with snapshot \"{name}\": {snapshotCommand} --output {McpCommand.QuoteForPowerShell(file)} --seconds {seconds}\n"
+                    + "Or the user can start this AI client as administrator, but then everything the client runs has these "
+                    + "rights too.");
+            }
 
-            return new SnapshotOverview(
-                name, snapshot.TakenAt, snapshot.Board, snapshot.Settings?.Count ?? 0, snapshot.Sensors?.Count ?? 0,
-                snapshot.Seconds, snapshot.SettingsVerified, snapshot.SensorsVerified);
-        }
-        catch (UnauthorizedAccessException exception)
-        {
-            throw new McpException(
-                $"{exception.Message} Ask the user to start this AI client from an administrator terminal, or to run "
-                + "\"rigprobe snapshot\" there and save the file into the snapshot folder.");
-        }
-        catch (Exception exception) when (exception is not McpException)
-        {
-            // The client hides the text of every other exception, and a failed Windows call must be explained too.
-            throw new McpException(exception.Message);
+            cancellationToken.ThrowIfCancellationRequested();
+            snapshot.Save(file, FileMode.CreateNew);
+            return Describe(name, snapshot);
         }
         finally
         {
             _measuring.Release();
         }
+
+        void Report(int measured)
+        {
+            if (!cancellationToken.IsCancellationRequested)
+                progress?.Report(new ProgressNotificationValue
+                {
+                    Progress = measured,
+                    Total = seconds,
+                    Message = $"Measured {measured} of {seconds} s",
+                });
+        }
     }
 
-    [McpServerTool(Name = "find_settings", Title = "Find BIOS settings", ReadOnly = true, OpenWorld = false)]
+    [McpServerTool(Name = "find_settings", Title = "Find BIOS settings", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Finds BIOS settings in a snapshot by a part of their name or menu, for example loadline, XMP or power limit. "
         + "Settings that the BIOS menu hides are included, so a value may have no effect.")]
     public FoundSettings FindSettings(
@@ -105,7 +125,7 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
 
         // Matching names come first. Several menus can show the same stored value, so each one is listed once.
         var found = source.Settings
-            .Where(s => s.Path.Append(s.Name).Any(part => part.Contains(text, StringComparison.OrdinalIgnoreCase)))
+            .Where(s => Matches(s, text))
             .OrderByDescending(s => s.Name.Contains(text, StringComparison.OrdinalIgnoreCase))
             .DistinctBy(s => (s.Variable, s.Offset))
             .ToList();
@@ -116,9 +136,9 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
             source.SettingsVerified);
     }
 
-    [McpServerTool(Name = "read_sensors", Title = "Read sensors from a snapshot", ReadOnly = true, OpenWorld = false)]
+    [McpServerTool(Name = "read_sensors", Title = "Read sensors from a snapshot", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Returns sensor readings from a snapshot: minimum, average and maximum. Without text it returns CPU and GPU load "
-        + "and the main voltages, power, temperatures and clocks.")]
+        + "and the main voltages, power, temperatures and clocks. Returns up to 50; if total is higher, use a narrower text.")]
     public FoundSensors ReadSensors(
         [Description("Snapshot name from list_snapshots.")] string snapshot,
         [Description("Part of a device, type or sensor name, for example Voltage, P-Core or 990 PRO.")] string? text = null)
@@ -129,18 +149,21 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
 
         var found = string.IsNullOrWhiteSpace(text)
             ? MainSensors.SelectLoads(sensors).Concat(MainSensors.Select(sensors))
-            : sensors.Where(s => $"{s.Device}\n{s.Type}\n{s.Name}".Contains(text, StringComparison.OrdinalIgnoreCase));
+            : sensors.Where(s => Matches(s, text));
+        var all = found.ToList();
 
-        return new FoundSensors(source.Seconds, [.. found], source.SensorsVerified);
+        return new FoundSensors(all.Count, source.Seconds, [.. all.Take(MaxResults)], source.SensorsVerified);
     }
 
-    [McpServerTool(Name = "compare_snapshots", Title = "Compare two snapshots", ReadOnly = true, OpenWorld = false)]
+    [McpServerTool(Name = "compare_snapshots", Title = "Compare two snapshots", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Shows what changed between two snapshots: BIOS settings, hardware, load and average readings. "
-        + "It does not prove that a setting caused a change. Read the warnings first.")]
+        + "It does not prove that a setting caused a change. Read the warnings first. Without text it returns the main sensors. "
+        + "Returns up to 50 settings and 50 sensors; if a total is higher, use a narrower text.")]
     public Comparison CompareSnapshots(
         [Description("Name of the earlier snapshot.")] string before,
         [Description("Name of the later snapshot.")] string after,
-        [Description("Return every changed sensor instead of the main ones.")] bool allSensors = false)
+        [Description("Part of a setting, menu, device, type or sensor name. Searches every changed sensor, not only the main ones.")]
+        string? text = null)
     {
         var old = folder.Load(before);
         var current = folder.Load(after);
@@ -158,18 +181,35 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
         if (diff.Sensors is not null && old.Seconds != current.Seconds)
             warnings.Add($"The sensors were measured for different times: {old.Seconds} s and {current.Seconds} s.");
 
+        var all = string.IsNullOrWhiteSpace(text);
+        var settings = diff.Settings?.Where(c => all || Matches(c.After, text!)).ToList();
+        var sensors = (all ? diff.MainSensors : diff.Sensors?.Where(c => Matches(c.After, text!)))?.ToList();
+
         return new Comparison(
             warnings,
-            diff.Settings?.Select(c => new ChangedSetting(c.After.Name, c.After.Path, Describe(c.Before), Describe(c.After))).ToList(),
+            settings?.Count,
+            settings?.Take(MaxResults)
+                .Select(c => new ChangedSetting(c.After.Name, c.After.Path, Describe(c.Before), Describe(c.After))).ToList(),
             diff.Pc,
             ToChanges(diff.Loads),
-            ToChanges(allSensors ? diff.Sensors : diff.MainSensors));
+            sensors?.Count,
+            ToChanges(sensors?.Take(MaxResults)));
     }
 
-    [McpServerTool(Name = "read_hardware", Title = "Read memory, PCI Express and displays", ReadOnly = true, OpenWorld = false)]
+    [McpServerTool(Name = "read_hardware", Title = "Read memory, PCI Express and displays", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Reads memory modules and their speed, PCI Express links, and displays right now. Needs no administrator rights. "
         + "Graphics cards lower the PCI Express generation at idle.")]
     public PcInfo ReadHardware() => readPc();
+
+    private static bool Matches(SnapshotSetting setting, string text) =>
+        setting.Path.Append(setting.Name).Any(part => part.Contains(text, StringComparison.OrdinalIgnoreCase));
+
+    private static bool Matches(SensorSummary sensor, string text) =>
+        $"{sensor.Device}\n{sensor.Type}\n{sensor.Name}".Contains(text, StringComparison.OrdinalIgnoreCase);
+
+    private static SnapshotOverview Describe(string name, Snapshot snapshot) => new(
+        name, snapshot.TakenAt, snapshot.Board, snapshot.Settings?.Count ?? 0, snapshot.Sensors?.Count ?? 0,
+        snapshot.Seconds, snapshot.SettingsVerified, snapshot.SensorsVerified);
 
     private static List<ChangedSensor>? ToChanges(IEnumerable<SensorChange>? changes) =>
         changes?.Select(c => new ChangedSensor(
