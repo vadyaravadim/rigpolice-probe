@@ -28,9 +28,12 @@ rigprobe snapshot <image> --seconds 60 --output after.json
 rigprobe diff before.json after.json
 ```
 
-A snapshot holds BIOS settings and sensor readings. Take both under the same load. The diff lists changed settings
-and average readings. It does not prove that a setting caused a change: noise and room temperature matter too.
-Settings are compared only within one BIOS version of one board.
+A snapshot holds BIOS settings and sensor readings. The diff lists changed settings, CPU and GPU load and the main
+readings: voltage, power, temperatures and average core clocks. Add `--all` to see every changed sensor.
+
+Take both snapshots under the same load, for at least 60 seconds. On an idle PC a background task changes the readings
+more than most settings do, so the diff warns when the load was different. It does not prove that a setting caused
+a change: noise and room temperature matter too. Settings are compared only within one BIOS version of one board.
 
 ### Sensors
 
@@ -87,6 +90,7 @@ from the installed BIOS. ASRock images do not state their version, so they need
 - Works with AMI-based desktop boards. Menus are checked on eight images from ASUS, Gigabyte, ASRock and MSI,
   for Intel and AMD. Values are confirmed on one real board: MSI MAG B760M MORTAR II (MS-7E13).
 - On AMD boards the menu may repeat a setting for each CPU family.
+
 ## Build and test
 
 Requires the .NET 10 SDK. Run from source with `dotnet run --project src/RigPolice.Probe.Cli --`.

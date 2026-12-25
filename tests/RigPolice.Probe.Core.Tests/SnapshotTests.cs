@@ -42,6 +42,33 @@ public class SnapshotTests
     }
 
     [Fact]
+    public void Main_sensors_average_core_clocks_and_leave_out_the_rest()
+    {
+        var before = Create(null, [Sensor("Clock", "P-Core #1", 5000), Sensor("Clock", "P-Core #2", 5200), Sensor("Clock", "E-Core #1", 4000),
+            Sensor("Voltage", "Vcore", 1.25), Sensor("Voltage", "P-Core #1", 1.2)]);
+        var after = Create(null, [Sensor("Clock", "P-Core #1", 5100), Sensor("Clock", "P-Core #2", 5300), Sensor("Clock", "E-Core #1", 4000),
+            Sensor("Voltage", "Vcore", 1.28), Sensor("Voltage", "P-Core #1", 1.3)]);
+
+        var diff = SnapshotDiff.Compare(before, after);
+
+        Assert.Equal([("Vcore", 1.25, 1.28), ("P-Core, all", 5100, 5200)],
+            diff.MainSensors!.Select(c => (c.After.Name, c.Before.Average, c.After.Average)));
+        Assert.Equal(4, diff.Sensors!.Count);
+    }
+
+    [Theory]
+    [InlineData(20, 7.8, true)]
+    [InlineData(98, 99.5, false)]
+    public void Tells_when_the_load_was_different(double before, double after, bool expected)
+    {
+        var diff = SnapshotDiff.Compare(
+            Create(null, [Sensor("Load", "CPU Total", before)]), Create(null, [Sensor("Load", "CPU Total", after)]));
+
+        Assert.Equal(expected, diff.HasDifferentLoad);
+        Assert.Single(diff.Loads!);
+    }
+
+    [Fact]
     public void Survives_saving_and_loading()
     {
         var path = Path.GetTempFileName();
@@ -105,6 +132,9 @@ public class SnapshotTests
 
     private static SnapshotSetting Setting(string name, int offset, decimal value) =>
         new(name, ["Setup"], BiosSettingKind.Number, value, null, "", "CpuSetup", offset);
+
+    private static SensorSummary Sensor(string type, string name, double value) =>
+        new("CPU", type, name, "", value, value, value);
 
     private static SensorSummary Temperature(double value) =>
         new("SSD", "Temperature", "Temperature", "°C", value, value, value);

@@ -12,18 +12,39 @@ public sealed record SensorChange(SensorSummary Before, SensorSummary After);
 /// </summary>
 /// <param name="Settings">Changed settings, or null when they cannot be compared.</param>
 /// <param name="Sensors">Sensors whose average changed, or null when a snapshot has none.</param>
-public sealed record SnapshotDiff(IReadOnlyList<SettingChange>? Settings, IReadOnlyList<SensorChange>? Sensors)
+/// <param name="MainSensors">The most important of them, with core clocks averaged. Null when a snapshot has no sensors.</param>
+/// <param name="Loads">CPU and GPU load, also when unchanged. Null when a snapshot has no sensors.</param>
+public sealed record SnapshotDiff(
+    IReadOnlyList<SettingChange>? Settings,
+    IReadOnlyList<SensorChange>? Sensors,
+    IReadOnlyList<SensorChange>? MainSensors,
+    IReadOnlyList<SensorChange>? Loads)
 {
+    // Percentage points. A background task moves the load of an idle PC by more than this.
+    private const double SimilarLoad = 5;
+
+    /// <summary>Whether the PC was busier in one snapshot, so that readings differ for that reason alone.</summary>
+    public bool HasDifferentLoad =>
+        Loads?.Any(l => Math.Abs(l.After.Average - l.Before.Average) > SimilarLoad) == true;
+
     /// <summary>Settings move between BIOS versions, so they are compared only within one version of one board.</summary>
     public static bool HaveSameBios(Snapshot before, Snapshot after) => before.Board == after.Board;
 
-    public static SnapshotDiff Compare(Snapshot before, Snapshot after) => new(
-        HaveSameBios(before, after) && before.Settings is not null && after.Settings is not null
+    public static SnapshotDiff Compare(Snapshot before, Snapshot after)
+    {
+        var settings = HaveSameBios(before, after) && before.Settings is not null && after.Settings is not null
             ? CompareSettings(before.Settings, after.Settings)
-            : null,
-        before.Sensors is not null && after.Sensors is not null
-            ? CompareSensors(before.Sensors, after.Sensors)
-            : null);
+            : null;
+
+        if (before.Sensors is not { } old || after.Sensors is not { } current)
+            return new SnapshotDiff(settings, null, null, null);
+
+        return new SnapshotDiff(
+            settings,
+            OnlyChanged(Pair(old, current)),
+            OnlyChanged(Pair(Snapshots.MainSensors.Select(old), Snapshots.MainSensors.Select(current))),
+            [.. Pair(Snapshots.MainSensors.SelectLoads(old), Snapshots.MainSensors.SelectLoads(current))]);
+    }
 
     private static List<SettingChange> CompareSettings(
         IEnumerable<SnapshotSetting> before, IEnumerable<SnapshotSetting> after)
@@ -41,16 +62,16 @@ public sealed record SnapshotDiff(IReadOnlyList<SettingChange>? Settings, IReadO
         static (string, int) Location(SnapshotSetting setting) => (setting.Variable, setting.Offset);
     }
 
-    private static List<SensorChange> CompareSensors(IEnumerable<SensorSummary> before, IEnumerable<SensorSummary> after)
+    private static List<SensorChange> OnlyChanged(IEnumerable<SensorChange> sensors) =>
+        [.. sensors.Where(s => s.Before.Average != s.After.Average)];
+
+    private static IEnumerable<SensorChange> Pair(IEnumerable<SensorSummary> before, IEnumerable<SensorSummary> after)
     {
         var old = Number(before).ToDictionary(s => s.Key, s => s.Sensor);
 
-        return
-        [
-            .. Number(after)
-                .Where(s => old.TryGetValue(s.Key, out var previous) && previous.Average != s.Sensor.Average)
-                .Select(s => new SensorChange(old[s.Key], s.Sensor))
-        ];
+        return Number(after)
+            .Where(s => old.ContainsKey(s.Key))
+            .Select(s => new SensorChange(old[s.Key], s.Sensor));
 
         // A device can have sensors with equal names, so tell them apart by their order.
         static IEnumerable<((string, string, string, int) Key, SensorSummary Sensor)> Number(

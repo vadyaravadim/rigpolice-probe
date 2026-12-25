@@ -14,8 +14,8 @@ try
 
     if (arguments.Words is ["diff", var before, var after])
     {
-        arguments.Allow();
-        return SnapshotCommands.Diff(before, after);
+        arguments.Allow("--all");
+        return SnapshotCommands.Diff(before, after, arguments.Has("--all"));
     }
 
     if (!OperatingSystem.IsWindows())
@@ -72,7 +72,7 @@ static void PrintUsage() => Console.WriteLine("""
 
     Usage:
       rigprobe snapshot [<image>] --output <file>  Save sensors, and BIOS settings if an image is given
-      rigprobe diff <before> <after>               Show what changed between two saved files
+      rigprobe diff <before> <after> [--all]       Show what changed between two saved files
 
       rigprobe sensors                             Print temperatures, voltages, power, clocks and fans
       rigprobe bios check [--all]                  Check whether Windows can read the BIOS settings

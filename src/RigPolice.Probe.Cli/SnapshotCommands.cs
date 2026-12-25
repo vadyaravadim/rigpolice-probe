@@ -6,7 +6,7 @@ namespace RigPolice.Probe.Cli;
 
 internal static class SnapshotCommands
 {
-    // Load, data and similar sensors change all the time and say nothing about settings.
+    // Load is shown on its own. Data and similar sensors change all the time and say nothing about settings.
     private static readonly string[] ComparedSensors = ["Voltage", "Current", "Power", "Temperature", "Clock", "Fan"];
 
     [SupportedOSPlatform("windows")]
@@ -26,7 +26,7 @@ internal static class SnapshotCommands
         Console.Error.WriteLine($"Saved to {path}");
     }
 
-    public static int Diff(string beforePath, string afterPath)
+    public static int Diff(string beforePath, string afterPath, bool showAll)
     {
         var before = Snapshot.Load(beforePath);
         var after = Snapshot.Load(afterPath);
@@ -44,26 +44,44 @@ internal static class SnapshotCommands
                 Console.WriteLine($"  {string.Join(" > ", current.Path.Append(current.Name))}: {Format(old)} -> {Format(current)}");
 
         Console.WriteLine();
-        Console.WriteLine("Sensors, average");
-        if (diff.Sensors is null)
+        if (diff is not { Sensors: { } all, MainSensors: { } main, Loads: { } loads })
         {
+            Console.WriteLine("Sensors");
             Console.WriteLine("  Not compared: a file has no sensors.");
             return ExitCode.Success;
         }
 
-        foreach (var device in diff.Sensors.Where(c => ComparedSensors.Contains(c.After.Type)).GroupBy(c => c.After.Device))
+        Console.WriteLine("Load, average");
+        PrintSensors(loads);
+        if (diff.HasDifferentLoad)
+            Console.WriteLine("  Warning: the load was different, and that alone changes the readings below.");
+        if (before.Seconds != after.Seconds)
+            Console.WriteLine($"  Warning: measured for different times, {before.Seconds} s and {after.Seconds} s.");
+
+        var compared = all.Where(c => ComparedSensors.Contains(c.After.Type)).ToList();
+        Console.WriteLine();
+        Console.WriteLine(showAll ? "All sensors, average" : "Main sensors, average");
+        PrintSensors(showAll ? compared : main);
+        if (!showAll)
+            Console.WriteLine($"  Add --all to see every changed sensor ({compared.Count}).");
+
+        Console.WriteLine();
+        Console.WriteLine("Two snapshots show what changed, not why: load, room temperature and noise also move the readings.");
+        return ExitCode.Success;
+    }
+
+    private static void PrintSensors(IReadOnlyCollection<SensorChange> sensors)
+    {
+        if (sensors.Count == 0)
+            Console.WriteLine("  No changes.");
+
+        foreach (var device in sensors.GroupBy(c => c.After.Device))
         {
             Console.WriteLine($"  {device.Key}");
             foreach (var (old, current) in device)
                 Console.WriteLine($"    {current.Type,-12} {current.Name,-28} {old.Average,10:0.###} -> {current.Average,10:0.###} "
                     + $"{current.Unit,-4} {current.Average - old.Average,10:+0.###;-0.###;0}");
         }
-
-        Console.WriteLine();
-        if (before.Seconds != after.Seconds)
-            Console.WriteLine($"Measured for different times: {before.Seconds} s and {after.Seconds} s.");
-        Console.WriteLine("Two snapshots show what changed, not why: load, room temperature and noise also move the readings.");
-        return ExitCode.Success;
     }
 
     private static string Format(SnapshotSetting setting) =>
