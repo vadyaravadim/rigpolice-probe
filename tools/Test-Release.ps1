@@ -1,0 +1,74 @@
+#Requires -Version 7
+param([Parameter(Mandatory)][string]$Version)
+
+$ErrorActionPreference = 'Stop'
+$release = Join-Path (Split-Path $PSScriptRoot) 'artifacts/release'
+$temp = (New-Item (Join-Path ([IO.Path]::GetTempPath()) "rigprobe-$(New-Guid)") -ItemType Directory).FullName
+
+function Assert-Equal($Expected, $Actual, [string]$What) {
+    if ($Expected -cne $Actual) { throw "${What}: expected '$Expected', found '$Actual'." }
+    Write-Host "OK  $What"
+}
+
+function Assert-Version([string]$Actual, [string]$What) { Assert-Equal $Version $Actual.Split('+')[0] $What }
+
+function Read-Answer($Process, [int]$Id) {
+    while ($true) {
+        $line = $Process.StandardOutput.ReadLineAsync()
+        if (-not $line.Wait(30000)) { throw "The MCP server did not answer request $Id in 30 seconds." }
+        if ($null -eq $line.Result) { throw "The MCP server stopped before it answered request $Id." }
+        $message = $line.Result | ConvertFrom-Json
+        if ($message.id -eq $Id) { return $message.result }
+    }
+}
+
+try {
+    $hashes = @{}
+    foreach ($line in Get-Content (Join-Path $release 'SHA256SUMS.txt')) {
+        $hash, $name = $line -split '  ', 2
+        $hashes[$name] = $hash
+        Assert-Equal $hash (Get-FileHash (Join-Path $release $name)).Hash.ToLowerInvariant() "checksum of $name"
+        [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $release $name), (Join-Path $temp $name))
+    }
+
+    $exe = Join-Path $temp 'rigprobe-win-x64.zip/rigprobe-win-x64/rigprobe.exe'
+    Assert-Version (Get-Item $exe).VersionInfo.ProductVersion 'version of rigprobe.exe'
+    & $exe --help | Out-Null
+    Assert-Equal 0 $LASTEXITCODE 'rigprobe --help'
+
+    $bundle = Join-Path $temp 'rigpolice-probe.mcpb'
+    $manifest = Get-Content (Join-Path $bundle 'manifest.json') -Raw | ConvertFrom-Json
+    Assert-Equal $Version $manifest.version 'version of the bundle'
+    $config = $manifest.server.mcp_config
+    $start = [Diagnostics.ProcessStartInfo]::new($config.command.Replace('${__dirname}', $bundle))
+    foreach ($argument in $config.args) {
+        $start.ArgumentList.Add($argument.Replace('${user_config.folder}', (Join-Path $temp 'snapshots')))
+    }
+    $start.RedirectStandardInput = $start.RedirectStandardOutput = $true
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $process.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release-check","version":"1"}}}')
+        Assert-Version (Read-Answer $process 1).serverInfo.version 'version of the MCP server'
+        $process.StandardInput.WriteLine('{"jsonrpc":"2.0","method":"notifications/initialized"}')
+        $process.StandardInput.WriteLine('{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
+        $tools = (Read-Answer $process 2).tools.name | Sort-Object
+        Assert-Equal (($manifest.tools.name | Sort-Object) -join ', ') ($tools -join ', ') 'tools in the manifest'
+        $process.StandardInput.Close()
+        if (-not $process.WaitForExit(30000)) { throw 'The MCP server did not stop when the client left.' }
+        Assert-Equal 0 $process.ExitCode 'exit code of the MCP server'
+    }
+    finally {
+        if (-not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
+        $process.Dispose()
+    }
+
+    $json = Get-Content (Join-Path $release 'server.json') -Raw
+    $entry = $json | ConvertFrom-Json
+    $schema = (Invoke-WebRequest $entry.'$schema' -TimeoutSec 30 -MaximumRetryCount 3).Content
+    if ($schema -is [byte[]]) { $schema = [Text.Encoding]::UTF8.GetString($schema) }
+    if (-not (Test-Json -Json $json -Schema $schema)) { throw 'server.json does not match its schema.' }
+    Assert-Equal $Version $entry.version 'version of the registry entry'
+    Assert-Equal "$($entry.repository.url)/releases/download/v$Version/rigpolice-probe.mcpb" $entry.packages[0].identifier 'address in the registry entry'
+    Assert-Equal $hashes['rigpolice-probe.mcpb'] $entry.packages[0].fileSha256 'checksum in the registry entry'
+}
+finally { Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue }
