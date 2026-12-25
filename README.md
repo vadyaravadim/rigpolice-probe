@@ -33,11 +33,15 @@ Setup > Overclocking > DigitALL Power > CPU Loadline Saturation Control = Auto (
 
 ## Run
 
+Run this in a regular terminal, not as administrator:
+
 ```
 winget install --id RigPolice.Probe --exact
 ```
 
-Then open a new terminal as administrator and run `rigprobe --help`.
+Then open a new terminal as administrator and run `rigprobe --help`. Before `winget upgrade`, close the AI clients that use
+Probe: an upgrade of a running `rigprobe` fails and leaves a broken installation. If that happened, close them and
+install again.
 
 Without winget, download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases),
 unpack it and run `.\rigprobe.exe` in that folder instead of `rigprobe`.
@@ -225,7 +229,7 @@ from the installed BIOS. ASRock images do not state their version, so they need
 
 ## Uninstall
 
-Run `winget uninstall --id RigPolice.Probe --exact`, or delete the folder if you used the zip. Also delete
+Run `winget uninstall --id RigPolice.Probe --exact` in a regular terminal, or delete the folder if you used the zip. Also delete
 `%USERPROFILE%\rigprobe` if you used Probe with an AI client. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
 If you installed the PawnIO driver only for Probe, remove it with `winget uninstall --id namazso.PawnIO --exact`.
 
