@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.vadyaravadim/rigpolice-probe",
   "title": "RigPolice Probe",
-  "description": "Read BIOS settings, sensors and PC hardware on Windows and compare snapshots. Read-only.",
+  "description": "Read BIOS settings, sensors and PC hardware on Windows, compare snapshots. Cannot change settings.",
   "repository": {
     "url": "https://github.com/vadyaravadim/rigpolice-probe",
     "source": "github"
