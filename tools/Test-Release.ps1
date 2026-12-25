@@ -41,9 +41,9 @@ try {
     Assert-Equal $Version $manifest.version 'version of the bundle'
     $config = $manifest.server.mcp_config
     $start = [Diagnostics.ProcessStartInfo]::new($config.command.Replace('${__dirname}', $bundle))
-    foreach ($argument in $config.args) {
-        $start.ArgumentList.Add($argument.Replace('${user_config.folder}', (Join-Path $temp 'snapshots')))
-    }
+    foreach ($argument in $config.args) { $start.ArgumentList.Add($argument) }
+    $start.ArgumentList.Add('--folder')
+    $start.ArgumentList.Add((Join-Path $temp 'snapshots'))
     $start.RedirectStandardInput = $start.RedirectStandardOutput = $true
     $process = [Diagnostics.Process]::Start($start)
     try {

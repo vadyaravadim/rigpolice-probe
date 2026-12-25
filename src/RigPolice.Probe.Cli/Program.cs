@@ -28,22 +28,20 @@ try
     switch (arguments.Words)
     {
         case ["snapshot"] or ["snapshot", _]:
-            arguments.Allow("--output", "--seconds", "--allow-unknown-version");
+            arguments.Allow("--output", "--pipe", "--seconds", "--allow-unknown-version");
+            var image = arguments.Words.ElementAtOrDefault(1);
+            var seconds = arguments.Seconds(SnapshotSeconds);
+            var allowUnknownVersion = arguments.Has("--allow-unknown-version");
+            if (arguments["--pipe"] is { } pipe)
+                return SnapshotCommands.Send(pipe, image, seconds, allowUnknownVersion);
+
             var output = arguments["--output"] ?? throw new ArgumentException("snapshot needs --output <file>.");
-            SnapshotCommands.Save(
-                SnapshotCommands.Take(
-                    arguments.Words.ElementAtOrDefault(1),
-                    arguments.Seconds(SnapshotSeconds),
-                    arguments.Has("--allow-unknown-version")),
-                output);
+            SnapshotCommands.Save(SnapshotCommands.Take(image, seconds, allowUnknownVersion), output);
             return ExitCode.Success;
 
         case ["mcp"]:
-            arguments.Allow("--folder", "--image", "--allow-unknown-version");
-            return await McpCommand.Run(
-                arguments["--folder"] ?? throw new ArgumentException("mcp needs --folder <folder>."),
-                arguments["--image"],
-                arguments.Has("--allow-unknown-version"));
+            arguments.Allow("--folder", "--allow-unknown-version");
+            return await McpCommand.Run(arguments["--folder"], arguments.Has("--allow-unknown-version"));
 
         case ["pc"]:
             arguments.Allow();
@@ -57,10 +55,10 @@ try
             arguments.Allow("--all");
             return BiosCommands.Check(arguments.Has("--all"));
 
-        case ["bios", "read", var image]:
+        case ["bios", "read", var biosImage]:
             arguments.Allow("--find", "--output", "--allow-unknown-version");
             return BiosCommands.Read(
-                image, arguments["--find"], arguments["--output"], arguments.Has("--allow-unknown-version"));
+                biosImage, arguments["--find"], arguments["--output"], arguments.Has("--allow-unknown-version"));
 
         default:
             throw new ArgumentException("Unknown command.");
@@ -89,8 +87,7 @@ static void PrintUsage() => Console.WriteLine("""
       rigprobe snapshot [<image>] --output <file>  Save sensors and hardware, and BIOS settings if an image is given
       rigprobe diff <before> <after> [--all]       Show what changed between two saved files
 
-      rigprobe mcp --folder <folder> [--image <image>]
-                                                   Let an AI client take, read and compare snapshots in a folder
+      rigprobe mcp [--folder <folder>]             Let an AI client take, read and compare snapshots
 
       rigprobe sensors                             Print temperatures, voltages, power, clocks and fans
       rigprobe pc                                  Print memory, PCI Express links and displays

@@ -12,7 +12,8 @@ namespace RigPolice.Probe.Cli.Mcp;
 
 internal sealed record SnapshotOverview(
     string Name, DateTimeOffset? TakenAt, BoardInfo Board, int Settings, int Sensors, int? Seconds,
-    bool? SettingsVerified, bool? SensorsVerified);
+    bool? SettingsVerified, bool? SensorsVerified,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Note = null);
 
 internal sealed record FoundSnapshots(int Total, IReadOnlyList<SnapshotOverview> Snapshots);
 
@@ -33,13 +34,16 @@ internal sealed record Comparison(
     IReadOnlyList<PcChange>? Hardware, IReadOnlyList<ChangedSensor>? Load, int? TotalSensors,
     IReadOnlyList<ChangedSensor>? Sensors);
 
-internal delegate Snapshot TakeSnapshot(int seconds, Action<int> onSecond, CancellationToken cancellationToken);
+internal delegate Task<Snapshot> TakeSnapshot(
+    string? image, int seconds, Action<int> onSecond, CancellationToken cancellationToken);
 
 /// <summary>
 /// Tools for AI clients. They return facts and never advice, and they cannot change the BIOS or Windows.
 /// Answers are kept short, because a whole snapshot is too large for a model.
 /// </summary>
-internal sealed class ProbeTools(SnapshotFolder folder, TakeSnapshot take, Func<PcInfo> readPc, string snapshotCommand)
+internal sealed class ProbeTools(
+    SnapshotFolder folder, TakeSnapshot take, Func<PcInfo> readPc, Func<FoundImage> findImage,
+    Func<string?, string> getSnapshotCommand)
 {
     private const int MaxResults = 50, MaxSeconds = 120;
     private readonly SemaphoreSlim _measuring = new(1, 1);
@@ -53,10 +57,10 @@ internal sealed class ProbeTools(SnapshotFolder folder, TakeSnapshot take, Func<
     }
 
     [McpServerTool(Name = "take_snapshot", Title = "Take a snapshot", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Reads the sensors, hardware and, if the server was started with a BIOS image, the BIOS settings right now, "
-        + "and saves them as a new snapshot. Needs administrator rights; without them the error has a command that the user "
-        + "can run instead. To measure under load, ask the user to start "
-        + "the load first.")]
+    [Description("Reads the sensors, hardware and, if there is a BIOS image of the installed version, the BIOS settings right "
+        + "now, and saves them as a new snapshot. If settings are missing, the note says how to add them. Windows asks the user "
+        + "for administrator rights each time, so tell the user first: the request may only blink on the taskbar. To measure "
+        + "under load, ask the user to start the load first.")]
     public async Task<SnapshotOverview> TakeSnapshot(
         [Description("Name of the new snapshot, for example ac-loadline-50. Letters, digits, hyphens and underscores.")] string name,
         [Description("How long to measure, from 1 to 120 seconds. Use 60 to compare readings under load."), Range(1, MaxSeconds)] int seconds = 10,
@@ -73,23 +77,22 @@ internal sealed class ProbeTools(SnapshotFolder folder, TakeSnapshot take, Func<
         try
         {
             var file = folder.GetNewFile(name);
+            var image = await Task.Run(findImage, cancellationToken);
             Snapshot snapshot;
             try
             {
-                snapshot = await Task.Run(() => take(seconds, Report, cancellationToken), cancellationToken);
+                snapshot = await take(image.Path, seconds, Report, cancellationToken);
             }
             catch (UnauthorizedAccessException exception)
             {
                 throw new McpException(
-                    $"{exception.Message} Safest: ask the user to run this command in PowerShell opened as administrator, then "
-                    + $"continue with snapshot \"{name}\": {snapshotCommand} --output {McpCommand.QuoteForPowerShell(file)} --seconds {seconds}\n"
-                    + "Or the user can start this AI client as administrator, but then everything the client runs has these "
-                    + "rights too.");
+                    $"{exception.Message} The user can allow the request on the next try, or run this command in PowerShell opened as administrator, then "
+                    + $"continue with snapshot \"{name}\": {getSnapshotCommand(image.Path)} --output {McpCommand.QuoteForPowerShell(file)} --seconds {seconds}\n{image.Note}");
             }
 
             cancellationToken.ThrowIfCancellationRequested();
             snapshot.Save(file, FileMode.CreateNew);
-            return Describe(name, snapshot);
+            return Describe(name, snapshot) with { Note = image.Note };
         }
         finally
         {

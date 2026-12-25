@@ -10,9 +10,12 @@ $package = Join-Path $release 'rigprobe-win-x64'
 if (Test-Path $release) { Remove-Item $release -Recurse -Force }
 
 dotnet publish (Join-Path $root 'src/RigPolice.Probe.Cli') -c Release -r win-x64 --self-contained `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+    -p:PublishSingleFile=true `
     -p:EnableCompressionInSingleFile=true -p:DebugType=none "-p:Version=$Version" -o $package
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Remove-Item (Join-Path $package 'MonoPosixHelper.dll'), (Join-Path $package 'libMonoPosixHelper.dll')
+$extra = Get-ChildItem $package -Exclude 'rigprobe.exe'
+if ($extra) { throw "Unexpected files beside rigprobe.exe: $($extra.Name -join ', ')." }
 
 foreach ($item in 'README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'licenses') {
     Copy-Item (Join-Path $root $item) $package -Recurse
