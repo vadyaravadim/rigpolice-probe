@@ -20,7 +20,8 @@ body:
     id: version
     attributes:
       label: Probe release
-      placeholder: v0.1.0-beta.1
+      description: Printed by `rigprobe --version`. Beta versions do not have this command, so give the release you downloaded.
+      placeholder: 0.1.0
     validations:
       required: true
   - type: textarea
