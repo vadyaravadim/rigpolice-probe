@@ -50,7 +50,7 @@ Move-Item "$mcpb.zip" $mcpb
 $sums = foreach ($file in $zip, $mcpb) {
     "$((Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant())  $(Split-Path $file -Leaf)"
 }
-Set-Content (Join-Path $release 'SHA256SUMS.txt') $sums -Encoding ascii
+Set-Content (Join-Path $release 'SHA256SUMS.txt') (($sums -join "`n") + "`n") -NoNewline -Encoding ascii
 
 $entry = Get-Content (Join-Path $root 'mcpb/server.json') -Raw | ConvertFrom-Json
 $entry.version = $Version

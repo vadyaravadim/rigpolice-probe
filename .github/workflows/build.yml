@@ -1,0 +1,38 @@
+name: build
+on:
+  workflow_call:
+permissions: {}
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: dotnet test
+      - name: Build and check the release files
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:GITHUB_REF_TYPE -eq 'tag' ? ($env:GITHUB_REF_NAME -replace '^v') : '0.0.0-ci'
+          ./tools/Publish.ps1 -Version $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tools/Test-Release.ps1 -Version $version
+        shell: pwsh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            artifacts/release/rigprobe-win-x64.zip
+            artifacts/release/rigpolice-probe.mcpb
+            artifacts/release/SHA256SUMS.txt
+            artifacts/release/server.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - run: npx --yes @anthropic-ai/mcpb@2.1.2 validate artifacts/release/bundle/manifest.json
