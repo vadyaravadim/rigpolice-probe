@@ -32,14 +32,7 @@ internal sealed partial class SnapshotFolder(string path)
         if (!File.Exists(file))
             throw new McpException($"There is no snapshot \"{name}\". Call list_snapshots to see the names.");
 
-        try
-        {
-            return Snapshot.Load(file);
-        }
-        catch (InvalidDataException exception)
-        {
-            throw new McpException(exception.Message);
-        }
+        return Snapshot.Load(file);
     }
 
     /// <summary>Checks the name before a long measurement. An existing snapshot is never replaced.</summary>

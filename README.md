@@ -58,9 +58,11 @@ pi mcp add rigprobe -- C:\Tools\rigprobe.exe mcp --folder C:\Tools\snapshots --i
 
 Other clients need the same command and arguments in their MCP settings. `--image` adds BIOS settings to new snapshots.
 
-Taking a snapshot needs administrator rights, so start the client from an administrator terminal. Note that everything
-the client runs then has these rights too. Without them the client can still read and compare snapshots that you take
-yourself and save into the same folder.
+Taking a snapshot needs administrator rights. There are two ways:
+
+- Safest: start the client as usual. When it asks for a snapshot, Probe gives it a command for you to run in PowerShell
+  opened as administrator. The snapshot goes into the same folder, and the client reads it from there.
+- Start the client as administrator, and it takes snapshots itself. Everything the client runs then has these rights too.
 
 ### Sensors
 

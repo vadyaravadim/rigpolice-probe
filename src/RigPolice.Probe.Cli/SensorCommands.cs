@@ -31,7 +31,8 @@ internal static class SensorCommands
         return ExitCode.Success;
     }
 
-    public static IReadOnlyList<SensorSummary> Measure(int seconds)
+    public static IReadOnlyList<SensorSummary> Measure(
+        int seconds, Action<int>? onSecond = null, CancellationToken cancellationToken = default)
     {
         if (!Environment.IsPrivilegedProcess)
             throw new UnauthorizedAccessException("Reading sensors requires administrator rights.");
@@ -45,7 +46,7 @@ internal static class SensorCommands
                 """);
 
         Console.Error.WriteLine($"Measuring for {seconds} s...");
-        var sensors = SensorReader.Read(board, seconds);
+        var sensors = SensorReader.Read(board, seconds, onSecond, cancellationToken);
 
         if (SensorReader.IsDriverInstalled && !KnownBoards.AreVerified(board, sensors))
             Console.Error.WriteLine(
