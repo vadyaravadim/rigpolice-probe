@@ -1,0 +1,62 @@
+name: Board report
+description: Tell us whether Probe reads your board correctly. Reports where everything matches are just as useful.
+title: "Board report: "
+labels: [board-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Compare **5 settings** that Probe reads with what your BIOS menu shows. At least 2 of them should differ from the default, for example XMP/EXPO, a power limit or a fan setting.
+        Please do not attach the BIOS image: it belongs to the vendor.
+  - type: input
+    id: board
+    attributes:
+      label: Board and BIOS version
+      description: The first two lines of `rigprobe bios check`.
+      placeholder: ASUS ROG STRIX Z790-E GAMING WIFI, BIOS 3202
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Probe release
+      placeholder: v0.1.0-beta.1
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of rigprobe bios check
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Five settings, Probe against the BIOS menu
+      description: Get the values with `rigprobe bios read <image> --find <text>`, then look at the same settings in the BIOS menu.
+      value: |
+        | Setting | Probe | BIOS menu | Changed from default? |
+        |---|---|---|---|
+        |  |  |  |  |
+        |  |  |  |  |
+        |  |  |  |  |
+        |  |  |  |  |
+        |  |  |  |  |
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - All five match
+        - Some values are wrong
+        - Probe could not read the settings
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Errors, warnings and sensor differences
+      description: Optional. For sensors, name the program you compared with.

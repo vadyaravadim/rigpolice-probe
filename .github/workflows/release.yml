@@ -1,0 +1,31 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions: {}
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write        # create the release and upload assets
+      id-token: write        # OIDC token for the build provenance
+      attestations: write    # persist the attestation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test
+      - run: ./tools/Publish.ps1 -Version ($env:GITHUB_REF_NAME.TrimStart('v'))
+        shell: pwsh
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: artifacts/release/rigprobe-win-x64.zip
+      - run: >
+          gh release create $env:GITHUB_REF_NAME
+          artifacts/release/rigprobe-win-x64.zip artifacts/release/SHA256SUMS.txt
+          --verify-tag --prerelease --title "RigPolice Probe $env:GITHUB_REF_NAME"
+          --notes "Beta. Values are verified on one board: MSI MAG B760M MORTAR II (MS-7E13). The file is not code signed, so Windows may show a warning. Please send a board report, even if everything works."
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}

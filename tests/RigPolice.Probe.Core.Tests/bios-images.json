@@ -1,0 +1,122 @@
+[
+  {
+    "board": "ASRock B650 Steel Legend WiFi",
+    "url": "https://download.asrock.com/BIOS/AM5/B650%20Steel%20Legend%20WiFi(4.70)ROM.zip",
+    "file": "B650SLW4.70.ROM",
+    "sha256": "b4190f63986e5c258382d5a3aace921d3479461b587fa2662fe14a2bd94f8899",
+    "biosVersion": "4.70",
+    "biosDate": "11/12/2026",
+    "versionInImage": false,
+    "settings": 4339,
+    "sample": {
+      "name": "Global C-state Control",
+      "variable": "AmdSetupRPL",
+      "offset": 41
+    }
+  },
+  {
+    "board": "ASRock Z790 Steel Legend WiFi",
+    "url": "https://download.asrock.com/BIOS/1700/Z790%20Steel%20Legend%20WiFi(23.01)ROM.zip",
+    "file": "Z790-Steel-Legend-WiFi_23.01.ROM",
+    "sha256": "825d9d777047cc68c991639cef211b79dbc6050c5a3227e37ef17d82c2979123",
+    "biosVersion": "23.01",
+    "biosDate": "12/09/2026",
+    "versionInImage": false,
+    "settings": 5777,
+    "sample": {
+      "name": "AC Loadline",
+      "variable": "CpuSetup",
+      "offset": 306
+    }
+  },
+  {
+    "board": "ASUS ROG STRIX B650E-F GAMING WIFI",
+    "url": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-B650E-F-GAMING-WIFI-ASUS-3881.ZIP",
+    "file": "ROG-STRIX-B650E-F-GAMING-WIFI-ASUS-3881.CAP",
+    "sha256": "309294a1b204a1e3717e768d2debddbd72c03d0ca6254ab41049d0b884a6bd4f",
+    "biosVersion": "3881",
+    "biosDate": "06/17/2026",
+    "versionInImage": true,
+    "settings": 4876,
+    "sample": {
+      "name": "Global C-state Control",
+      "variable": "AmdSetupRPL",
+      "offset": 41
+    }
+  },
+  {
+    "board": "ASUS ROG STRIX Z790-E GAMING WIFI",
+    "url": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-Z790-E-GAMING-WIFI-ASUS-3202.zip",
+    "file": "ROG-STRIX-Z790-E-GAMING-WIFI-ASUS-3202.CAP",
+    "sha256": "3ddfeb13592e9d7ea291eb004d5c370a86f86f5ae654ad81af5f457685215c7e",
+    "biosVersion": "3202",
+    "biosDate": "05/08/2026",
+    "versionInImage": true,
+    "settings": 5376,
+    "sample": {
+      "name": "AC Loadline",
+      "variable": "CpuSetup",
+      "offset": 307
+    }
+  },
+  {
+    "board": "Gigabyte B650 AORUS ELITE AX (rev. 1.0/1.1)",
+    "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42.zip",
+    "file": "B650AORUSELITEAX.F42",
+    "sha256": "99bf5e069d12119d6d5a4508bd22771498afaec7729fccd6b0f2d97d0c1db34a",
+    "biosVersion": "F42",
+    "biosDate": "12/07/2026",
+    "versionInImage": true,
+    "settings": 4332,
+    "sample": {
+      "name": "Global C-state Control",
+      "variable": "AmdSetupRPL",
+      "offset": 41
+    }
+  },
+  {
+    "board": "Gigabyte Z790 AORUS ELITE AX (rev. 1.0)",
+    "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_z790-aorus-elite-ax_8arpt005_f17.zip",
+    "file": "Z790AORUSELITEAX.F17",
+    "sha256": "ddbd7498a46959046dc3741123fd2a39754a7dd4fd6c9a720676d335bff8f260",
+    "biosVersion": "F17",
+    "biosDate": "09/29/2026",
+    "versionInImage": true,
+    "settings": 4987,
+    "sample": {
+      "name": "IA AC Loadline",
+      "variable": "CpuSetup",
+      "offset": 306
+    }
+  },
+  {
+    "board": "MSI MAG B650 TOMAHAWK WIFI (MS-7D75)",
+    "url": "https://download.msi.com/bos_exe/mb/7D75v1Q.zip",
+    "file": "E7D75AMS.1Q0",
+    "sha256": "bb4b52b4496b1debfa34636c14d7e9e5b2576c5fade62b7c48f1428bda211db2",
+    "biosVersion": "1.Q0",
+    "biosDate": "05/19/2026",
+    "versionInImage": true,
+    "settings": 5811,
+    "sample": {
+      "name": "Global C-state Control",
+      "variable": "AmdSetupRPL",
+      "offset": 41
+    }
+  },
+  {
+    "board": "MSI MAG B760M MORTAR II (MS-7E13)",
+    "url": "https://download.msi.com/bos_exe/mb/7E13v1C.zip",
+    "file": "E7E13IMS.1C0",
+    "sha256": "0cd0b7f5f7ad80234a6870c938482a0f3bedfe81b0a549868a308799fbbc9f16",
+    "biosVersion": "1.C0",
+    "biosDate": "08/25/2026",
+    "versionInImage": true,
+    "settings": 5795,
+    "sample": {
+      "name": "AC Loadline",
+      "variable": "CpuSetup",
+      "offset": 306
+    }
+  }
+]

@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RigPolice.Probe.Cli/RigPolice.Probe.Cli.csproj" />
+    <Project Path="src/RigPolice.Probe.Core/RigPolice.Probe.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RigPolice.Probe.Core.Tests/RigPolice.Probe.Core.Tests.csproj" />
+  </Folder>
+</Solution>

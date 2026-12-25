@@ -1,0 +1,78 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using RigPolice.Probe.Core.Firmware;
+using RigPolice.Probe.Core.Sensors;
+
+namespace RigPolice.Probe.Core.Snapshots;
+
+public sealed record SnapshotSetting(
+    string Name,
+    IReadOnlyList<string> Path,
+    BiosSettingKind Kind,
+    decimal Value,
+    string? Label,
+    string Help,
+    string Variable,
+    int Offset);
+
+/// <summary>Facts about one PC at one moment. The JSON form is a contract: a breaking change needs a new version.</summary>
+/// <param name="Settings">BIOS settings, or null when they were not read.</param>
+/// <param name="Seconds">How long the sensors were measured.</param>
+/// <param name="Sensors">Sensors, or null when they were not read.</param>
+/// <param name="SettingsVerified">Whether settings were compared with the BIOS menu on this board model. Null when not read.</param>
+/// <param name="SensorsVerified">Whether sensors were compared with another program on this board model. Null when not read.</param>
+public sealed record Snapshot(
+    int FormatVersion,
+    DateTimeOffset? TakenAt,
+    BoardInfo Board,
+    IReadOnlyList<SnapshotSetting>? Settings,
+    int? Seconds,
+    IReadOnlyList<SensorSummary>? Sensors,
+    bool? SettingsVerified = null,
+    bool? SensorsVerified = null)
+{
+    private const int CurrentVersion = 1;
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // Written to a file, never into HTML.
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
+    public static Snapshot Create(
+        BoardInfo board,
+        IEnumerable<BiosSettingValue>? settings = null,
+        int? seconds = null,
+        IReadOnlyList<SensorSummary>? sensors = null) =>
+        new(CurrentVersion, DateTimeOffset.Now, board, settings?.Select(ToSnapshot).ToList(), seconds, sensors,
+            settings is null ? null : VerifiedBoards.Contains(board.Model),
+            sensors is null ? null : KnownBoards.Contains(board.Model));
+
+    public void Save(string path) => File.WriteAllText(path, JsonSerializer.Serialize(this, JsonOptions));
+
+    /// <exception cref="InvalidDataException">The file is not a snapshot of a known version.</exception>
+    public static Snapshot Load(string path)
+    {
+        Snapshot? snapshot;
+        try
+        {
+            snapshot = JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(path), JsonOptions);
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException($"{path} is not a snapshot: {exception.Message}", exception);
+        }
+
+        if (snapshot is not { Board: not null, FormatVersion: CurrentVersion })
+            throw new InvalidDataException($"{path} is not a snapshot of version {CurrentVersion}.");
+
+        return snapshot;
+    }
+
+    private static SnapshotSetting ToSnapshot(BiosSettingValue value) => new(
+        value.Setting.Name, value.Setting.Path, value.Setting.Kind, value.Value, value.Label, value.Setting.Help,
+        value.Setting.Location.Variable, value.Setting.Location.Offset);
+}

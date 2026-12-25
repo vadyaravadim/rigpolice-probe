@@ -1,0 +1,88 @@
+using RigPolice.Probe.Cli;
+
+const int DefaultSeconds = 3, SnapshotSeconds = 10;
+
+if (args is [] or ["--help"] or ["-h"])
+{
+    PrintUsage();
+    return ExitCode.Success;
+}
+
+try
+{
+    var arguments = new Arguments(args);
+
+    if (arguments.Words is ["diff", var before, var after])
+    {
+        arguments.Allow();
+        return SnapshotCommands.Diff(before, after);
+    }
+
+    if (!OperatingSystem.IsWindows())
+    {
+        Console.Error.WriteLine("rigprobe only supports Windows for now.");
+        return ExitCode.Failure;
+    }
+
+    switch (arguments.Words)
+    {
+        case ["snapshot"] or ["snapshot", _]:
+            arguments.Allow("--output", "--seconds", "--allow-unknown-version");
+            return SnapshotCommands.Take(
+                arguments.Words.ElementAtOrDefault(1),
+                arguments["--output"] ?? throw new ArgumentException("snapshot needs --output <file>."),
+                arguments.Seconds(SnapshotSeconds),
+                arguments.Has("--allow-unknown-version"));
+
+        case ["sensors"]:
+            arguments.Allow("--output", "--seconds");
+            return SensorCommands.Read(arguments.Seconds(DefaultSeconds), arguments["--output"]);
+
+        case ["bios", "check"]:
+            arguments.Allow("--all");
+            return BiosCommands.Check(arguments.Has("--all"));
+
+        case ["bios", "read", var image]:
+            arguments.Allow("--find", "--output", "--allow-unknown-version");
+            return BiosCommands.Read(
+                image, arguments["--find"], arguments["--output"], arguments.Has("--allow-unknown-version"));
+
+        default:
+            throw new ArgumentException("Unknown command.");
+    }
+}
+catch (ArgumentException exception)
+{
+    Console.Error.WriteLine($"{exception.Message} Run rigprobe --help to see the commands.");
+    return ExitCode.Failure;
+}
+catch (UnauthorizedAccessException exception)
+{
+    Console.Error.WriteLine($"{exception.Message} Run rigprobe from an elevated terminal.");
+    return ExitCode.NeedsAdministrator;
+}
+catch (Exception exception)
+{
+    Console.Error.WriteLine($"Error: {exception.Message}");
+    return ExitCode.Failure;
+}
+
+static void PrintUsage() => Console.WriteLine("""
+    rigprobe - RigPolice Probe
+
+    Usage:
+      rigprobe snapshot [<image>] --output <file>  Save sensors, and BIOS settings if an image is given
+      rigprobe diff <before> <after>               Show what changed between two saved files
+
+      rigprobe sensors                             Print temperatures, voltages, power, clocks and fans
+      rigprobe bios check [--all]                  Check whether Windows can read the BIOS settings
+      rigprobe bios read <image> [--find <text>]   Print BIOS settings, all or by name and menu
+
+    Options:
+      --output <file>            Save as JSON (sensors, bios read)
+      --seconds <1-3600>         How long to measure sensors (sensors, snapshot)
+      --allow-unknown-version    Accept an image that does not state its version, as on ASRock boards
+
+    <image> is the BIOS file from the board vendor, of exactly the installed version.
+    It is only read, never flashed.
+    """);
