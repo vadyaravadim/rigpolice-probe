@@ -12,6 +12,6 @@ Commands:
 Installers:
   - Architecture: x64
     InstallerUrl: https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.1.0/rigprobe-win-x64.zip
-    InstallerSha256: '0000000000000000000000000000000000000000000000000000000000000000'
+    InstallerSha256: 5B7375105DD65FB3D485C4B806D8D8B02D628E5504F8FB12C87536A0B8E571C7
 ManifestType: installer
 ManifestVersion: 1.28.0
