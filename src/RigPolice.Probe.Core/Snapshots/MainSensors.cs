@@ -4,7 +4,7 @@ using RigPolice.Probe.Core.Sensors;
 namespace RigPolice.Probe.Core.Snapshots;
 
 /// <summary>Picks the few readings that people compare first. Names are those LibreHardwareMonitor uses.</summary>
-internal static partial class MainSensors
+public static partial class MainSensors
 {
     private static readonly HashSet<(string Type, string Name)> Names =
     [

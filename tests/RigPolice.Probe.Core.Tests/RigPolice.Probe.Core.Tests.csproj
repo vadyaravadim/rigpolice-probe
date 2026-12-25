@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\RigPolice.Probe.Core\RigPolice.Probe.Core.csproj" />
+    <ProjectReference Include="..\..\src\RigPolice.Probe.Cli\RigPolice.Probe.Cli.csproj" />
   </ItemGroup>
 
 </Project>

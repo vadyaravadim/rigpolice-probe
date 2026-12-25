@@ -36,6 +36,22 @@ Take both snapshots under the same load, for at least 60 seconds. On an idle PC 
 more than most settings do, so the diff warns when the load was different. It does not prove that a setting caused
 a change: noise and room temperature matter too. Settings are compared only within one BIOS version of one board.
 
+### Use with an AI client
+
+`rigprobe mcp` is a local [MCP](https://modelcontextprotocol.io) server. An AI client can take a snapshot, search BIOS settings,
+read sensors and compare snapshots. It cannot change anything, and Probe itself opens no network connection. The client
+does send the answers to its AI model. For Claude Code:
+
+```
+claude mcp add rigprobe -- C:\Tools\rigprobe.exe mcp --folder C:\Tools\snapshots --image C:\Tools\<image>
+```
+
+Other clients need the same command and arguments in their MCP settings. `--image` adds BIOS settings to new snapshots.
+
+Taking a snapshot needs administrator rights, so start the client from an administrator terminal. Note that everything
+the client runs then has these rights too. Without them the client can still read and compare snapshots that you take
+yourself and save into the same folder.
+
 ### Sensors
 
 ```

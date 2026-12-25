@@ -1,4 +1,5 @@
 using RigPolice.Probe.Cli;
+using RigPolice.Probe.Cli.Mcp;
 
 const int DefaultSeconds = 3, SnapshotSeconds = 10;
 
@@ -28,10 +29,20 @@ try
     {
         case ["snapshot"] or ["snapshot", _]:
             arguments.Allow("--output", "--seconds", "--allow-unknown-version");
-            return SnapshotCommands.Take(
-                arguments.Words.ElementAtOrDefault(1),
-                arguments["--output"] ?? throw new ArgumentException("snapshot needs --output <file>."),
-                arguments.Seconds(SnapshotSeconds),
+            var output = arguments["--output"] ?? throw new ArgumentException("snapshot needs --output <file>.");
+            SnapshotCommands.Save(
+                SnapshotCommands.Take(
+                    arguments.Words.ElementAtOrDefault(1),
+                    arguments.Seconds(SnapshotSeconds),
+                    arguments.Has("--allow-unknown-version")),
+                output);
+            return ExitCode.Success;
+
+        case ["mcp"]:
+            arguments.Allow("--folder", "--image", "--allow-unknown-version");
+            return await McpCommand.Run(
+                arguments["--folder"] ?? throw new ArgumentException("mcp needs --folder <folder>."),
+                arguments["--image"],
                 arguments.Has("--allow-unknown-version"));
 
         case ["pc"]:
@@ -77,6 +88,9 @@ static void PrintUsage() => Console.WriteLine("""
     Usage:
       rigprobe snapshot [<image>] --output <file>  Save sensors and hardware, and BIOS settings if an image is given
       rigprobe diff <before> <after> [--all]       Show what changed between two saved files
+
+      rigprobe mcp --folder <folder> [--image <image>]
+                                                   Let an AI client take, read and compare snapshots in a folder
 
       rigprobe sensors                             Print temperatures, voltages, power, clocks and fans
       rigprobe pc                                  Print memory, PCI Express links and displays

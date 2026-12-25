@@ -58,6 +58,13 @@ GNU Lesser General Public License 2.1, see [licenses/LGPL-2.1.txt](licenses/LGPL
 
 Not included. Users install this driver themselves. See [pawnio.eu](https://pawnio.eu).
 
+## Model Context Protocol C# SDK
+
+Used as an unmodified NuGet package for `rigprobe mcp`. Apache License 2.0, the same text as in [LICENSE](LICENSE),
+[modelcontextprotocol/csharp-sdk](https://github.com/modelcontextprotocol/csharp-sdk).
+It brings Microsoft.Extensions.AI.Abstractions and Microsoft.Extensions.Logging.Abstractions with it, MIT license,
+Copyright (c) .NET Foundation and Contributors.
+
 ## SharpCompress
 
 Used as a NuGet package for LZMA decompression,

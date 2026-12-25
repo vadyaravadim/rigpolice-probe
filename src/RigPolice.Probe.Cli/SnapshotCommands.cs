@@ -11,14 +11,13 @@ internal static class SnapshotCommands
     private static readonly string[] ComparedSensors = ["Voltage", "Current", "Power", "Temperature", "Clock", "Fan"];
 
     [SupportedOSPlatform("windows")]
-    public static int Take(string? imagePath, string output, int seconds, bool allowUnknownVersion)
+    public static Snapshot Take(string? imagePath, int seconds, bool allowUnknownVersion)
     {
         // Settings first: a wrong image should fail before the long measurement.
         var settings = imagePath is null ? null : BiosCommands.ReadValues(imagePath, allowUnknownVersion);
         var sensors = SensorCommands.Measure(seconds);
 
-        Save(Snapshot.Create(BoardInfo.Read(), settings, seconds, sensors, PcInfo.Read()), output);
-        return ExitCode.Success;
+        return Snapshot.Create(BoardInfo.Read(), settings, seconds, sensors, PcInfo.Read());
     }
 
     public static void Save(Snapshot snapshot, string path)
