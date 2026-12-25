@@ -40,7 +40,10 @@ a change: noise and room temperature matter too. Settings are compared only with
 
 `rigprobe mcp` is a local [MCP](https://modelcontextprotocol.io) server. An AI client can take a snapshot, search BIOS settings,
 read sensors and compare snapshots. It cannot change anything, and Probe itself opens no network connection. The client
-does send the answers to its AI model. For Claude Code:
+does send the answers to its AI model.
+
+For clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
+[Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code:
 
 ```
 claude mcp add rigprobe -- C:\Tools\rigprobe.exe mcp --folder C:\Tools\snapshots --image C:\Tools\<image>

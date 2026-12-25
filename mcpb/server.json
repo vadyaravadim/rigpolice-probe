@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.vadyaravadim/rigpolice-probe",
+  "title": "RigPolice Probe",
+  "description": "Read BIOS settings, sensors and PC hardware on Windows and compare snapshots. Read-only.",
+  "repository": {
+    "url": "https://github.com/vadyaravadim/rigpolice-probe",
+    "source": "github"
+  },
+  "version": "0.0.0",
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "",
+      "fileSha256": "",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

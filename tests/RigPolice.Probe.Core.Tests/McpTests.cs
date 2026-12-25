@@ -18,6 +18,40 @@ public sealed class McpTests : IDisposable
 
     public void Dispose() => Directory.Delete(_path, recursive: true);
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("${user_config.image}")]
+    public void Starts_without_a_bios_image_when_the_client_leaves_it_empty(string? image) =>
+        Assert.Null(McpCommand.GetImagePath(image));
+
+    [Fact]
+    public void Uses_a_bios_image_that_exists()
+    {
+        var image = Path.Combine(_path, "bios.rom");
+        File.WriteAllText(image, "");
+
+        Assert.Equal(image, McpCommand.GetImagePath(image));
+    }
+
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(false, "false", false)]
+    [InlineData(false, "true", true)]
+    [InlineData(true, null, true)]
+    public void Unknown_version_is_accepted_only_when_asked(bool option, string? variable, bool expected) =>
+        Assert.Equal(expected, McpCommand.AllowsUnknownVersion(option, variable));
+
+    [Fact]
+    public void Refuses_a_bios_image_that_does_not_exist() =>
+        Assert.Throws<FileNotFoundException>(() => McpCommand.GetImagePath(Path.Combine(Path.GetTempPath(), "no-such-image.rom")));
+
+    [Fact]
+    public void Every_tool_has_a_title() =>
+        Assert.All(
+            typeof(ProbeTools).GetMethods().SelectMany(m => m.GetCustomAttributes(typeof(ModelContextProtocol.Server.McpServerToolAttribute), false)),
+            tool => Assert.False(string.IsNullOrEmpty(((ModelContextProtocol.Server.McpServerToolAttribute)tool).Title)));
+
     [Fact]
     public async Task Client_takes_and_compares_snapshots()
     {

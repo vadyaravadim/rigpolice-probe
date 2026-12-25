@@ -29,10 +29,11 @@ internal static class McpCommand
     };
 
     [SupportedOSPlatform("windows")]
-    public static async Task<int> Run(string folder, string? imagePath, bool allowUnknownVersion)
+    public static async Task<int> Run(string folder, string? image, bool allowUnknownVersion)
     {
-        if (imagePath is not null && !File.Exists(imagePath))
-            throw new FileNotFoundException($"There is no BIOS image at {imagePath}.");
+        var imagePath = GetImagePath(image);
+        allowUnknownVersion = AllowsUnknownVersion(
+            allowUnknownVersion, Environment.GetEnvironmentVariable("RIGPROBE_ALLOW_UNKNOWN_VERSION"));
         Directory.CreateDirectory(folder);
 
         var tools = new ProbeTools(
@@ -43,6 +44,22 @@ internal static class McpCommand
         await using var server = McpServer.Create(new StdioServerTransport("rigprobe"), CreateOptions(tools));
         await server.RunAsync();
         return ExitCode.Success;
+    }
+
+    /// <summary>A desktop client can pass a setting as a variable, but cannot leave out an option.</summary>
+    internal static bool AllowsUnknownVersion(bool option, string? variable) => option || variable == "true";
+
+    /// <summary>
+    /// A desktop client passes its placeholder text as it is when the user leaves the optional image empty.
+    /// </summary>
+    /// <exception cref="FileNotFoundException">The image does not exist.</exception>
+    internal static string? GetImagePath(string? image)
+    {
+        if (string.IsNullOrEmpty(image) || image == "${user_config.image}")
+            return null;
+        if (!File.Exists(image))
+            throw new FileNotFoundException($"There is no BIOS image at {image}.");
+        return image;
     }
 
     internal static McpServerOptions CreateOptions(ProbeTools tools)

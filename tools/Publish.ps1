@@ -1,4 +1,5 @@
-# Builds the release archive and its checksum into artifacts/release.
+# Builds the release archive, the bundle for AI clients, its registry entry and the checksums into artifacts/release.
+#Requires -Version 7
 param([Parameter(Mandatory)][string]$Version)
 
 $ErrorActionPreference = 'Stop'
@@ -25,5 +26,34 @@ foreach ($item in 'LICENSE.txt', 'ThirdPartyNotices.txt') {
 
 $zip = "$package.zip"
 Compress-Archive $package $zip
-$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-Set-Content (Join-Path $release 'SHA256SUMS.txt') "$hash  rigprobe-win-x64.zip" -Encoding ascii
+
+# Windows PowerShell adds a byte order mark to UTF-8, which JSON readers may refuse.
+function Save-Json($Value, [string]$Path) {
+    [IO.File]::WriteAllText($Path, ($Value | ConvertTo-Json -Depth 10))
+}
+
+$bundle = Join-Path $release 'bundle'
+$server = New-Item (Join-Path $bundle 'server') -ItemType Directory
+Copy-Item (Join-Path $package 'rigprobe.exe') $server
+foreach ($item in 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'licenses') {
+    Copy-Item (Join-Path $package $item) $bundle -Recurse
+}
+Copy-Item (Join-Path $root 'mcpb/icon.png') $bundle
+$manifest = Get-Content (Join-Path $root 'mcpb/manifest.json') -Raw | ConvertFrom-Json
+$manifest.version = $Version
+Save-Json $manifest (Join-Path $bundle 'manifest.json')
+
+$mcpb = Join-Path $release 'rigpolice-probe.mcpb'
+Compress-Archive (Join-Path $bundle '*') "$mcpb.zip"
+Move-Item "$mcpb.zip" $mcpb
+
+$sums = foreach ($file in $zip, $mcpb) {
+    "$((Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant())  $(Split-Path $file -Leaf)"
+}
+Set-Content (Join-Path $release 'SHA256SUMS.txt') $sums -Encoding ascii
+
+$entry = Get-Content (Join-Path $root 'mcpb/server.json') -Raw | ConvertFrom-Json
+$entry.version = $Version
+$entry.packages[0].identifier = "https://github.com/vadyaravadim/rigpolice-probe/releases/download/v$Version/rigpolice-probe.mcpb"
+$entry.packages[0].fileSha256 = $sums[1].Split(' ')[0]
+Save-Json $entry (Join-Path $release 'server.json')
