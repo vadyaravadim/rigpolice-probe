@@ -47,10 +47,13 @@ read sensors and compare snapshots. It cannot change anything, and Probe itself 
 does send the answers to its AI model.
 
 For clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
-[Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code:
+[Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code, Codex
+or Pi, run one of these:
 
 ```
 claude mcp add rigprobe -- C:\Tools\rigprobe.exe mcp --folder C:\Tools\snapshots --image C:\Tools\<image>
+codex mcp add rigprobe -- C:\Tools\rigprobe.exe mcp --folder C:\Tools\snapshots --image C:\Tools\<image>
+pi mcp add rigprobe -- C:\Tools\rigprobe.exe mcp --folder C:\Tools\snapshots --image C:\Tools\<image>
 ```
 
 Other clients need the same command and arguments in their MCP settings. `--image` adds BIOS settings to new snapshots.
