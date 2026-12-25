@@ -65,6 +65,13 @@ rigprobe bios read <image> --output bios.json
 | 2 | `bios check` only: the settings are not visible to Windows |
 | 3 | Access denied, usually because administrator rights are required |
 
+## Probe and SCEWIN
+
+SCEWIN is AMI's utility that exports BIOS settings to a text file and can write them back. Probe covers only the
+reading half: it exports settings, adds sensor readings and compares two files. It cannot change a setting, so it is
+not a replacement if you need to edit hidden options. Reading BIOS settings with Probe needs no driver, but it needs the
+BIOS image of the installed version from the board vendor.
+
 ## Safety
 
 Probe never writes to firmware and never uses the network. It refuses an image whose version differs
