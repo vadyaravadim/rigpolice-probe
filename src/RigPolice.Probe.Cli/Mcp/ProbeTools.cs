@@ -37,7 +37,7 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
     private const int MaxResults = 50, MaxSeconds = 120;
     private readonly SemaphoreSlim _measuring = new(1, 1);
 
-    [McpServerTool(Name = "list_snapshots", ReadOnly = true, OpenWorld = false)]
+    [McpServerTool(Name = "list_snapshots", Title = "List snapshots", ReadOnly = true, OpenWorld = false)]
     [Description("Lists saved snapshots of this PC, newest first.")]
     public IReadOnlyList<SnapshotOverview> ListSnapshots() =>
     [
@@ -46,7 +46,7 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
             s.Snapshot.Seconds, s.Snapshot.SettingsVerified, s.Snapshot.SensorsVerified))
     ];
 
-    [McpServerTool(Name = "take_snapshot", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [McpServerTool(Name = "take_snapshot", Title = "Take a snapshot", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
     [Description("Reads the sensors, hardware and, if the server was started with a BIOS image, the BIOS settings right now, "
         + "and saves them as a new snapshot. Needs administrator rights. To measure under load, ask the user to start "
         + "the load first.")]
@@ -88,7 +88,7 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
         }
     }
 
-    [McpServerTool(Name = "find_settings", ReadOnly = true, OpenWorld = false)]
+    [McpServerTool(Name = "find_settings", Title = "Find BIOS settings", ReadOnly = true, OpenWorld = false)]
     [Description("Finds BIOS settings in a snapshot by a part of their name or menu, for example loadline, XMP or power limit. "
         + "Settings that the BIOS menu hides are included, so a value may have no effect.")]
     public FoundSettings FindSettings(
@@ -116,7 +116,7 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
             source.SettingsVerified);
     }
 
-    [McpServerTool(Name = "read_sensors", ReadOnly = true, OpenWorld = false)]
+    [McpServerTool(Name = "read_sensors", Title = "Read sensors from a snapshot", ReadOnly = true, OpenWorld = false)]
     [Description("Returns sensor readings from a snapshot: minimum, average and maximum. Without text it returns CPU and GPU load "
         + "and the main voltages, power, temperatures and clocks.")]
     public FoundSensors ReadSensors(
@@ -134,7 +134,7 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
         return new FoundSensors(source.Seconds, [.. found], source.SensorsVerified);
     }
 
-    [McpServerTool(Name = "compare_snapshots", ReadOnly = true, OpenWorld = false)]
+    [McpServerTool(Name = "compare_snapshots", Title = "Compare two snapshots", ReadOnly = true, OpenWorld = false)]
     [Description("Shows what changed between two snapshots: BIOS settings, hardware, load and average readings. "
         + "It does not prove that a setting caused a change. Read the warnings first.")]
     public Comparison CompareSnapshots(
@@ -166,7 +166,7 @@ internal sealed class ProbeTools(SnapshotFolder folder, Func<int, Snapshot> take
             ToChanges(allSensors ? diff.Sensors : diff.MainSensors));
     }
 
-    [McpServerTool(Name = "read_hardware", ReadOnly = true, OpenWorld = false)]
+    [McpServerTool(Name = "read_hardware", Title = "Read memory, PCI Express and displays", ReadOnly = true, OpenWorld = false)]
     [Description("Reads memory modules and their speed, PCI Express links, and displays right now. Needs no administrator rights. "
         + "Graphics cards lower the PCI Express generation at idle.")]
     public PcInfo ReadHardware() => readPc();

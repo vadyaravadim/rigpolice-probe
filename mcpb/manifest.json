@@ -1,0 +1,97 @@
+{
+  "manifest_version": "0.3",
+  "name": "rigpolice-probe",
+  "display_name": "RigPolice Probe",
+  "version": "0.0.0",
+  "description": "Read BIOS settings, sensors and PC hardware on Windows and compare snapshots. Read-only.",
+  "long_description": "Taking a snapshot needs administrator rights: start the AI client as administrator, or take snapshots yourself with `rigprobe snapshot` and save them into the snapshot folder. Without these rights the tools still read and compare saved snapshots and show memory, PCI Express links and displays.\n\nBIOS settings also need the BIOS image of exactly the installed version, downloaded from the board vendor. For ASRock boards also turn on the setting for images without a version. CPU and motherboard sensors need the PawnIO driver.\n\nBeta. Values are verified on one board: MSI MAG B760M MORTAR II (MS-7E13). Probe changes no BIOS or Windows settings and opens no network connection. The AI client sends the answers to its model.",
+  "author": {
+    "name": "RigPolice",
+    "url": "https://rigpolice.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vadyaravadim/rigpolice-probe"
+  },
+  "homepage": "https://github.com/vadyaravadim/rigpolice-probe",
+  "support": "https://github.com/vadyaravadim/rigpolice-probe/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/rigprobe.exe",
+    "mcp_config": {
+      "command": "${__dirname}/server/rigprobe.exe",
+      "args": [
+        "mcp",
+        "--folder",
+        "${user_config.folder}",
+        "--image",
+        "${user_config.image}"
+      ],
+      "env": {
+        "RIGPROBE_ALLOW_UNKNOWN_VERSION": "${user_config.allow_unknown_version}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "list_snapshots",
+      "description": "Lists saved snapshots of this PC."
+    },
+    {
+      "name": "take_snapshot",
+      "description": "Reads sensors and hardware, and BIOS settings if a BIOS image is chosen, and saves them as a new snapshot."
+    },
+    {
+      "name": "find_settings",
+      "description": "Finds BIOS settings in a snapshot."
+    },
+    {
+      "name": "read_sensors",
+      "description": "Returns sensor readings from a snapshot."
+    },
+    {
+      "name": "compare_snapshots",
+      "description": "Shows what changed between two snapshots."
+    },
+    {
+      "name": "read_hardware",
+      "description": "Reads memory, PCI Express links and displays."
+    }
+  ],
+  "keywords": [
+    "bios",
+    "uefi",
+    "sensors",
+    "hardware",
+    "overclocking",
+    "windows"
+  ],
+  "license": "Apache-2.0",
+  "user_config": {
+    "folder": {
+      "type": "directory",
+      "title": "Snapshot folder",
+      "description": "Snapshots are saved here and read from here.",
+      "required": true
+    },
+    "image": {
+      "type": "file",
+      "title": "BIOS image (optional)",
+      "description": "The BIOS file from the board vendor, of exactly the installed version. It adds BIOS settings to new snapshots and is only read.",
+      "required": false
+    },
+    "allow_unknown_version": {
+      "type": "boolean",
+      "title": "Accept a BIOS image without a version (ASRock)",
+      "description": "ASRock images do not state their version, so only the build date is checked. Turn this on only if the image is of exactly the installed version.",
+      "required": false,
+      "default": false
+    }
+  },
+  "compatibility": {
+    "platforms": [
+      "win32"
+    ]
+  }
+}
