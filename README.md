@@ -9,6 +9,10 @@ other board, it prints a warning, and saved files carry `settingsVerified` and `
 [Send a board report](https://github.com/vadyaravadim/rigpolice-probe/issues/new?template=board-report.yml),
 even if everything works.
 
+[![Claude Code chat with RigPolice Probe. The user asks: take a snapshot of my pc and tell me if anything looks off. Claude calls rigprobe and answers: nothing is failing, but a few BIOS settings deserve a look, such as a disabled Intel Adaptive Thermal Monitor and 253 W power limits on an i9-14900F. Temperatures, memory speed and PCIe links look good.](https://raw.githubusercontent.com/vadyaravadim/rigpolice-probe/main/assets/ai-chat.png)](#use-with-an-ai-client)
+
+*A real Claude Code session on the board above: the agent takes a snapshot and explains it. See [Use with an AI client](#use-with-an-ai-client).*
+
 ## Run
 
 1. Download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and unpack it.
