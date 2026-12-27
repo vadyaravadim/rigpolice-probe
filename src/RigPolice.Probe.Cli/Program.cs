@@ -94,6 +94,10 @@ try
 
             var output = arguments["--output"] ?? new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName)
                 .GetNewFile($"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}");
+            if (File.Exists(output))
+                throw new InvalidOperationException($"{output} already exists. Choose another name.");
+
+            Measurement.Start().Dispose();
             if (image is null)
             {
                 image = SnapshotCommands.FindImage(allowUnknownVersion);
@@ -101,8 +105,7 @@ try
                     DriverSetup.Create(Console.Error).Offer();
             }
 
-            SnapshotCommands.Save(SnapshotCommands.Take(image, seconds, allowUnknownVersion), output,
-                arguments.Has("--output") ? FileMode.Create : FileMode.CreateNew);
+            SnapshotCommands.TakeAndSave(image, seconds, allowUnknownVersion, output);
             return ExitCode.Success;
 
         case ["mcp"]:
@@ -183,7 +186,8 @@ static void PrintUsage() => Console.WriteLine("""
       rigprobe report --html [<snapshot>]          Make a web page from a snapshot, to share on a forum
 
     Options:
-      --output <file>            Save as JSON (snapshot, sensors, bios read), text (report) or a web page (report --html)
+      --output <file>            Save as JSON (snapshot, sensors, bios read), text (report) or a web page (report --html).
+                                 snapshot does not replace an existing file
       --seconds <1-3600>         How long to measure sensors (sensors, snapshot)
       --allow-unknown-version    Accept an image that does not state its version, as on ASRock boards
       --version                  Print the version of rigprobe

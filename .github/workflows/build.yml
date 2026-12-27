@@ -32,7 +32,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           function Test-Snapshot([string]$Warning) {
-              $file = Join-Path $env:RUNNER_TEMP 'snapshot.json'
+              $file = Join-Path $env:RUNNER_TEMP "$(New-Guid).json"
               ./artifacts/release/rigprobe-win-x64/rigprobe.exe snapshot --seconds 1 --output $file
               if ($LASTEXITCODE -ne 0) { throw "rigprobe snapshot: exit code $LASTEXITCODE." }
               $snapshot = Get-Content $file -Raw | ConvertFrom-Json

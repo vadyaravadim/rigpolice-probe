@@ -31,6 +31,7 @@ internal static class SensorCommands
 
     public static int Read(int seconds, string? output)
     {
+        using var measurement = Measurement.Start();
         var reading = Measure(seconds);
 
         if (output is not null)

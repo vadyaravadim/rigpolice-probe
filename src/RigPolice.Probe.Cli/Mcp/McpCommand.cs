@@ -53,7 +53,8 @@ internal static partial class McpCommand
                     cancellationToken),
             PcInfo.Read,
             () => biosFolder.Find(BoardInfo.Read()),
-            image => GetSnapshotCommand(program, image, allowUnknownVersion));
+            image => GetSnapshotCommand(program, image, allowUnknownVersion),
+            () => Measurement.Start());
 
         await using var server = McpServer.Create(new StdioServerTransport("rigprobe"), CreateOptions(tools));
         await server.RunAsync();
