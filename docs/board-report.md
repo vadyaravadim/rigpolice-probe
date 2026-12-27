@@ -10,14 +10,14 @@ You need:
 - a GitHub account. The report is public and shows your username;
 - a phone, to photograph the list and the BIOS menu.
 
-## 1. Get the image of your BIOS
+## 1. Create the report
 
-Right-click the Start button and choose *Terminal (Admin)* or *Windows PowerShell (Admin)*. Go to the folder with `rigprobe.exe`, then run `init`.
+Right-click the Start button and choose *Terminal (Admin)* or *Windows PowerShell (Admin)*. Go to the folder with `rigprobe.exe`, then run `report`.
 Replace the path with yours:
 
 ```
 cd "C:\path\to\rigprobe-win-x64"
-.\rigprobe.exe init
+.\rigprobe.exe report
 ```
 
 Probe looks for the image of your installed BIOS version. If there is none, it shows the vendor's address and asks:
@@ -27,17 +27,10 @@ Open the browser? [y/N]
 ```
 
 Type `y`, download the file, return to the terminal and press Enter. Probe finds the zip in your Downloads folder and checks it.
-You are done when it prints `BIOS image:` and a path. The image is only read, never flashed. If Probe then offers to install the PawnIO
-driver, press Enter to skip it: a report does not need it. Skip the `Next:` line too.
+The image is only read, never flashed. Then Probe prints the report.
 
 On an ASRock board Probe may say that the image does not state its version. If you are sure that you downloaded the installed version,
-add `--allow-unknown-version` to this command and to the next one.
-
-## 2. Create the report
-
-```
-.\rigprobe.exe report
-```
+run `.\rigprobe.exe report --allow-unknown-version`.
 
 ![Output of rigprobe report: ten BIOS settings with their menu paths and values, six of them marked as not the default, followed by the start of a GitHub link](../assets/board-report-list.png)
 
@@ -45,7 +38,7 @@ add `--allow-unknown-version` to this command and to the next one.
 
 Photograph the list. The same text is saved to `%USERPROFILE%\rigprobe\report.txt`, so you can open it again after the restart.
 
-## 3. Compare five settings in the BIOS
+## 2. Compare five settings in the BIOS
 
 1. Restart the PC and press the key that opens the BIOS menu, usually Del or F2.
 2. Find any five settings from the list. The text before `=` is the path in the menu, and `Setup` at the start is the menu itself.
@@ -56,7 +49,7 @@ Photograph the list. The same text is saved to `%USERPROFILE%\rigprobe\report.tx
 
 Skip what you cannot find: some BIOS menus hide settings that Probe can read.
 
-## 4. Fill in the form
+## 3. Fill in the form
 
 Back in Windows, open `report.txt`:
 
@@ -90,7 +83,7 @@ Do not attach the BIOS image: it belongs to the vendor. Probe itself sends nothi
 | `There is no image of BIOS ...` | The zip is for another board or BIOS version. Download the version that the message names |
 | `No BIOS image.` or `No BIOS settings: there is no image ...` | Repeat step 1 |
 | `Windows is booted in legacy mode` | Probe cannot read the settings on this PC |
-| `No familiar settings were found.` | Open the form from the message and pick settings with `.\rigprobe.exe bios read <image>`, where `<image>` is the path that `init` printed |
+| `No familiar settings were found.` | Open the form from the message and pick settings with `.\rigprobe.exe bios read <image>`, where `<image>` is the path that `report` printed after `BIOS image:` |
 
 ## What happens next
 
