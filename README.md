@@ -33,7 +33,12 @@ Setup > Overclocking > DigitALL Power > CPU Loadline Saturation Control = Auto (
 
 ## Run
 
-Run this in a regular terminal, not as administrator:
+Download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and unpack it.
+Open a terminal as administrator in that folder and run `.\rigprobe.exe --help`. The examples below say `rigprobe`: with the
+zip, type `.\rigprobe.exe` instead. AI clients need the full path, see [Use with an AI client](#use-with-an-ai-client).
+
+The winget package is [waiting for review](https://github.com/microsoft/winget-pkgs/pull/517558), so this command finds
+nothing until it is accepted. After that, run it in a regular terminal, not as administrator:
 
 ```
 winget install --id RigPolice.Probe --exact
@@ -43,10 +48,7 @@ Then open a new terminal as administrator and run `rigprobe --help`. Before `win
 Probe: an upgrade of a running `rigprobe` fails and leaves a broken installation. If that happened, close them and
 install again.
 
-Without winget, download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases),
-unpack it and run `.\rigprobe.exe` in that folder instead of `rigprobe`.
-
-The file is not code signed yet, so Windows may show a warning. To check a downloaded zip, compare
+The program is not code signed yet, so Windows may show a warning. To check a downloaded zip, compare
 `Get-FileHash rigprobe-win-x64.zip` with `SHA256SUMS.txt` from the same release.
 
 Requires 64-bit Windows booted in UEFI mode. No .NET installation is needed. Some sensors need a driver, see
