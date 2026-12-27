@@ -28,6 +28,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tools/Test-Release.ps1 -Version $version
         shell: pwsh
+      - name: Check rigprobe without the PawnIO driver
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $file = Join-Path $env:RUNNER_TEMP 'snapshot.json'
+          ./artifacts/release/rigprobe-win-x64/rigprobe.exe snapshot --seconds 1 --output $file
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $snapshot = Get-Content $file -Raw | ConvertFrom-Json
+          if (-not ($snapshot.warnings -like 'The PawnIO driver is not installed*')) { throw 'The snapshot does not say that the PawnIO driver is missing.' }
+          if ('Load' -notin $snapshot.sensors.type) { throw 'The snapshot has no load sensors.' }
+          Write-Host "OK  sensors without the driver: $(($snapshot.sensors.device | Sort-Object -Unique) -join ', ')"
+        shell: pwsh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
