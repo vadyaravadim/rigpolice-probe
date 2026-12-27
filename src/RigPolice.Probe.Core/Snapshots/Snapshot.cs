@@ -21,7 +21,7 @@ public sealed record SnapshotSetting(
     string? Label,
     string Help,
     string Variable,
-    int Offset) : ISettingDefinition
+    [property: JsonRequired] int Offset) : ISettingDefinition
 {
     public FirmwareDefault? Default { get; init; }
     public FirmwareDefault? ManufacturingDefault { get; init; }
@@ -107,7 +107,8 @@ public sealed record Snapshot(
 
     private string? FindMissingValue()
     {
-        return Find("settings", Settings, s => s.Name is null ? "name" : s.Path is null || s.Path.Contains(null!) ? "path" : null)
+        return Find("settings", Settings, s =>
+                s.Name is null ? "name" : s.Path is null || s.Path.Contains(null!) ? "path" : s.Variable is null ? "variable" : null)
             ?? Find("sensors", Sensors, s =>
                 s.Device is null ? "device" : s.Type is null ? "type" : s.Name is null ? "name" : s.Unit is null ? "unit" : null)
             ?? Find("warnings", Warnings, _ => null)

@@ -31,6 +31,7 @@ internal sealed class FirmwareVolumeReader
     ];
 
     private readonly List<FirmwareFile> _files = [];
+    private readonly HashSet<ReadOnlyMemory<byte>> _readVolumes = [];
     private readonly List<string> _warnings = [];
     private long _budget = MaxDecompressedBytes;
 
@@ -60,7 +61,8 @@ internal sealed class FirmwareVolumeReader
             var start = position + found - SignatureOffset;
             position += found + 4;
 
-            if (start >= 0 && TryReadVolumeHeader(data.Span[start..], out var headerSize, out var volumeSize))
+            if (start >= 0 && TryReadVolumeHeader(data.Span[start..], out var headerSize, out var volumeSize) &&
+                _readVolumes.Add(data.Slice(start, volumeSize)))
                 ReadFiles(data.Slice(start + headerSize, volumeSize - headerSize), depth);
         }
     }

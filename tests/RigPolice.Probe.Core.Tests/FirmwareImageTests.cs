@@ -150,6 +150,26 @@ public class FirmwareImageTests
     }
 
     [Fact]
+    public void Reads_each_volume_once()
+    {
+        byte[] unknown = [.. new byte[16], 24, 0, 1, 0];
+        var nested = TestImage.Volume(TestImage.Section(0x17, TestImage.Volume(TestImage.Section(0x02, unknown))));
+        byte[] image = [.. nested, .. nested];
+
+        Assert.EndsWith("(x2)", Assert.Single(FirmwareImage.Parse(image).Warnings));
+    }
+
+    [Fact]
+    public void Reads_a_volume_inside_a_raw_file()
+    {
+        const int fileType = 56 + 18;
+        var image = TestImage.Volume(TestImage.Create());
+        image[fileType] = 0x01;
+
+        Assert.Equal(4, FirmwareImage.Parse(image).ReadSettings().Count);
+    }
+
+    [Fact]
     public void Compares_only_static_defaults_in_two_images_in_argument_order()
     {
         var before = Path.GetTempFileName();
