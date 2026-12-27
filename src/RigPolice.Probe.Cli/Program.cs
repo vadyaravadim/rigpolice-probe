@@ -79,7 +79,12 @@ try
 
             var output = arguments["--output"] ?? new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName)
                 .GetNewFile($"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}");
-            image ??= SnapshotCommands.FindImage(allowUnknownVersion);
+            if (image is null)
+            {
+                image = SnapshotCommands.FindImage(allowUnknownVersion);
+                if (SnapshotCommands.IsInteractive)
+                    DriverSetup.Create(Console.Error).Offer();
+            }
 
             SnapshotCommands.Save(SnapshotCommands.Take(image, seconds, allowUnknownVersion), output,
                 arguments.Has("--output") ? FileMode.Create : FileMode.CreateNew);
@@ -145,7 +150,7 @@ static void PrintUsage() => Console.WriteLine("""
     rigprobe - RigPolice Probe
 
     Usage:
-      rigprobe init                                Help you get the image of the installed BIOS and the driver for sensors
+      rigprobe init                                Get the BIOS image and the sensor driver without taking a snapshot
       rigprobe snapshot [<image>]                  Save BIOS settings, sensors and hardware
       rigprobe diff [<before> <after>] [--all]     Show what changed between two files, or the last two snapshots
 

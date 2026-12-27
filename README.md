@@ -14,8 +14,8 @@ other board, it prints a warning, and saved files carry `settingsVerified` and `
 even if everything works. Checked boards are listed in [boards.json](https://github.com/vadyaravadim/rigpolice-probe/blob/main/boards.json).
 
 **You need** administrator rights to read settings and sensors. BIOS settings also need the BIOS image of exactly the
-installed version. `rigprobe init` opens the right vendor page in your browser and finds the downloaded file. CPU and motherboard sensors need
-the PawnIO driver, which `init` offers to install. The program is not code signed yet.
+installed version. `rigprobe snapshot` offers to open the right vendor page in your browser and finds the downloaded file. CPU and motherboard sensors
+need the PawnIO driver, which `snapshot` also offers to install. The program is not code signed yet.
 
 ```
 > rigprobe bios read E7E13IMS.1C0 --find loadline
@@ -63,23 +63,24 @@ Requires 64-bit Windows booted in UEFI mode. No .NET installation is needed. Som
 ### Compare before and after
 
 ```
-rigprobe init
 rigprobe snapshot --seconds 60
 rigprobe snapshot --seconds 60
 rigprobe diff
 ```
 
-Run `init` once, and again after a BIOS update. It reads the board model and BIOS version and looks for a matching image in
+Run `snapshot` in a terminal opened as administrator. It reads the board model and BIOS version and looks for a matching image in
 `%USERPROFILE%\rigprobe\bios`. If there is none and you answer `y`, it opens the vendor site in your browser. When the download
 is finished, press Enter: Probe finds the zip in your Downloads folder, checks it and copies the image. The zip stays where it is.
 If a direct link no longer works, use the support page that Probe shows next to it.
-`snapshot` offers the same if the image is missing. If you answer `n`, it saves everything except BIOS settings.
-If the PawnIO driver is not installed, `init` also offers to install it with winget: [CPU and motherboard sensors](#sensors) need it.
+If you answer `n`, `snapshot` saves everything except BIOS settings.
+If the PawnIO driver is not installed, `snapshot` also offers to install it with winget: [CPU and motherboard sensors](#sensors) need it.
+
+To prepare the image and the driver without taking a snapshot, for example for an [AI client](#use-with-an-ai-client), run `rigprobe init`.
 
 Change a setting and reboot between the two snapshots. They are saved in `%USERPROFILE%\rigprobe\snapshots`, and `diff`
 compares the last two. Snapshots taken by an AI client in that folder count too.
 
-| Installed BIOS version | What `init` opens | What it checks |
+| Installed BIOS version | What Probe opens | What it checks |
 |---|---|---|
 | In the [catalog](catalog/README.md) | The file itself | Build date and SHA-256 |
 | Other MSI and ASUS | The support page of the board | Board, version and build date |
@@ -89,6 +90,7 @@ compares the last two. Snapshots taken by an AI client in that folder count too.
 You can [add a BIOS version to the catalog](catalog/README.md#add-a-bios-version).
 
 To choose the files yourself, use `rigprobe snapshot <image> --output before.json` and `rigprobe diff before.json after.json`.
+With `<image>`, `snapshot` asks no questions.
 
 A snapshot holds BIOS settings, sensor readings, memory, PCI Express links and displays. If a part of the BIOS image could not
 be read or the PawnIO driver is missing, the snapshot says so in `warnings`. The diff lists what changed in
@@ -233,7 +235,7 @@ rigprobe sensors
 ```
 
 Each sensor gets a minimum, average and maximum. CPU temperatures, clocks and power and all motherboard sensors
-need the [PawnIO](https://pawnio.eu) driver. `rigprobe init` offers to install it, or run `winget install --id namazso.PawnIO --exact`.
+need the [PawnIO](https://pawnio.eu) driver. `rigprobe snapshot` and `rigprobe init` offer to install it, or run `winget install --id namazso.PawnIO --exact`.
 Close other monitoring programs: they read the same chips and can disturb each other.
 
 ### Intel CPU power limits
@@ -411,7 +413,7 @@ No. Probe reads the sensors itself through LibreHardwareMonitor.
 ## Safety
 
 Probe never writes to firmware and opens no network connection. If you agree, `rigprobe init`, `rigprobe snapshot` and `rigprobe report` open the
-vendor site in your browser, and the browser downloads the file. Probe does not check the vendor's signature. If you agree, `rigprobe init` also starts
+vendor site in your browser, and the browser downloads the file. Probe does not check the vendor's signature. If you agree, `rigprobe init` and `rigprobe snapshot` also start
 winget, which downloads and installs the PawnIO driver. If you use Probe with an AI client, that client sends the
 answers to its AI model. Probe refuses an image for another board or BIOS version. ASRock images do not state their version, so an image
 that is not in the catalog needs `--allow-unknown-version`: then Probe checks only the board and build date.

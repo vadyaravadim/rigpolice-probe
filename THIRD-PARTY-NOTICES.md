@@ -56,7 +56,7 @@ GNU Lesser General Public License 2.1, see [licenses/LGPL-2.1.txt](licenses/LGPL
 
 ## PawnIO driver
 
-Not included. Users install this driver themselves, or `rigprobe init` starts winget to install it if they agree.
+Not included. Users install this driver themselves, or `rigprobe init` or `rigprobe snapshot` starts winget to install it if they agree.
 See [pawnio.eu](https://pawnio.eu).
 
 ## Model Context Protocol C# SDK

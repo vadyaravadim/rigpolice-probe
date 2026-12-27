@@ -68,7 +68,7 @@ public sealed class ArchitectureTests
         "Computer.set_IsGpuEnabled", "Computer.set_IsMemoryEnabled", "Computer.set_IsMotherboardEnabled",
         "Computer.set_IsStorageEnabled", "IHardware.Update", "IHardware.get_Name", "IHardware.get_Sensors",
         "IHardware.get_SubHardware", "ISensor.get_Identifier", "ISensor.get_Name", "ISensor.get_SensorType", "ISensor.get_Value",
-        "IntelMsr..ctor", "IntelMsr.Close", "IntelMsr.ReadMsr", "PawnIo.get_IsInstalled", "Registry.LocalMachine",
+        "IntelMsr..ctor", "IntelMsr.Close", "IntelMsr.ReadMsr", "Registry.LocalMachine",
         "RegistryKey.GetValue", "RegistryKey.OpenSubKey")]
     [InlineData("RigPolice.Probe.Core.dll",
         @"^System\.(Activator|Environment|IO|Reflection|Runtime\.InteropServices\.(Marshal|NativeLibrary)|Type)\b(?!.*Attribute$)",
