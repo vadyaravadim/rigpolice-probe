@@ -3,7 +3,9 @@
 Probe reads your BIOS settings from Windows and saves them to a file, together with voltages, temperatures and PC hardware.
 Then it compares two files and lists what changed. It is a free command line tool by
 [RigPolice](https://rigpolice.com/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe) for people who tune
-their PC, and it works with AI agents too.
+their PC, and it works with AI agents too. See the
+[BIOS settings reader page](https://rigpolice.com/system/bios-settings-reader/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe)
+for a short guide and the list of checked motherboards.
 
 **It only reads settings.** Probe cannot change, unlock or restore them. If you are looking for SCEWIN, Probe covers the
 export, not the import: see [Probe and SCEWIN](#probe-and-scewin).
