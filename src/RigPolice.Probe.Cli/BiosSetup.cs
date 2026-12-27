@@ -159,12 +159,11 @@ internal sealed partial class BiosSetup(
     {
         try
         {
-            var image = FirmwareImage.Parse(content);
-            return image.Compare(board.BiosVersion ?? "", board.BiosDate ?? "") switch
+            return FirmwareImage.Parse(content).Compare(board) switch
             {
                 not ImageMatch.None when sha256 is not null => sha256 == BiosCatalog.Hash(content),
-                ImageMatch.Exact => IsSameModel(image),
-                ImageMatch.DateOnly => BiosCatalog.FindDomain(board.Vendor) == "asrock.com" && IsSameModel(image),
+                ImageMatch.Exact => true,
+                ImageMatch.DateOnly => BiosCatalog.FindDomain(board.Vendor) == "asrock.com",
                 _ => false,
             };
         }
@@ -172,9 +171,6 @@ internal sealed partial class BiosSetup(
         {
             return false;
         }
-
-        bool IsSameModel(FirmwareImage image) => BoardInfo.GetModelKey(image.ReadBoard().Model ?? "")
-            .Equals(BoardInfo.GetModelKey(board.Model?.Trim() ?? ""), StringComparison.OrdinalIgnoreCase);
     }
 
     private static void OpenBrowser(Uri page)

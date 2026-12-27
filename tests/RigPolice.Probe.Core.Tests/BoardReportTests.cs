@@ -68,7 +68,7 @@ public class BoardReportTests
 
     [Theory]
     [InlineData("Long Duration Package Power Limit", "Power Limit 1 Override")]
-    [InlineData("\e{a1#\e{f3#Long Duration Power Limit %4d.%03d", "Power Limit 1 Time Window")]
+    [InlineData("Long Duration Power Limit %4d.%03d", "Power Limit 1 Time Window")]
     [InlineData("C-States Control", "C-State Un-demotion")]
     [InlineData("CPU Load-line Calibration", "CPU Input Voltage Load-line Calibration")]
     [InlineData("CPU Q-Fan Control", "CPU Fan Speed")]
@@ -83,17 +83,6 @@ public class BoardReportTests
     [Fact]
     public void Says_when_the_default_is_unknown() =>
         Assert.EndsWith("| Unknown |", Fields(Create([Value("SVM Mode", 1, null)]).Link)["settings"]);
-
-    [Fact]
-    public void Removes_terminal_codes_from_names()
-    {
-        var report = Create([Value("CPU Load-Line Calibration\e{p200#\e[1;37;mLevel %d\e[;;m", 1, 1)]);
-        using var output = new StringWriter();
-        report.Write(output, "");
-
-        Assert.Contains("Setup > CPU Load-Line Calibration = Enabled", output.ToString());
-        Assert.DoesNotContain("%1B", report.Link);
-    }
 
     [Fact]
     public void Removes_placeholders_from_option_labels()

@@ -41,7 +41,7 @@ internal sealed class BiosFolder(string path, bool allowUnknownVersion, BiosCata
             .Select(f => f.FullName)
             .ToLookup(f => Compare(f, board));
         var exact = matches[ImageMatch.Exact].ToList();
-        var sameDate = matches[ImageMatch.DateOnly].ToList();
+        var sameDate = matches[ImageMatch.DateOnly].Concat(matches[ImageMatch.UnknownBoard]).ToList();
         var installed = $"{board.BiosVersion} ({board.BiosDate})";
 
         return (exact, sameDate) switch
@@ -53,9 +53,9 @@ internal sealed class BiosFolder(string path, bool allowUnknownVersion, BiosCata
                 + $"in a terminal, or download exactly this version for {board.Vendor} {board.Model} from the board vendor and "
                 + "unpack it into this folder.") with { IsMissing = true },
             ([], _) when !allowUnknownVersion => Skip(
-                $"{string.Join(", ", sameDate)} has the right build date, but does not state version {board.BiosVersion}, as on "
-                + "ASRock boards. If it is certainly the installed version for this board, add "
-                + "--allow-unknown-version to the command, or turn on this setting in the AI client."),
+                $"{string.Join(", ", sameDate)} has the right build date, but does not confirm both the board and version "
+                + $"{board.BiosVersion}. ASRock images do not state their version. If it is certainly the installed version for this "
+                + "board, add --allow-unknown-version to the command, or turn on this setting in the AI client."),
             _ => Skip(
                 $"several images match BIOS {installed}: {string.Join(", ", exact.Count > 0 ? exact : sameDate)}. Only the "
                 + $"one for {board.Vendor} {board.Model} should stay there."),
@@ -70,11 +70,11 @@ internal sealed class BiosFolder(string path, bool allowUnknownVersion, BiosCata
         try
         {
             var content = File.ReadAllBytes(file);
-            var match = FirmwareImage.Parse(content).Compare(board.BiosVersion ?? "", board.BiosDate ?? "");
-            if (match != ImageMatch.DateOnly || _catalog.Find(board) is null)
+            var match = FirmwareImage.Parse(content).Compare(board);
+            if (match is not (ImageMatch.DateOnly or ImageMatch.UnknownBoard) || _catalog.Find(board) is null)
                 return match;
             return _catalog.Confirms(content, board) ? ImageMatch.Exact
-                : allowUnknownVersion ? ImageMatch.DateOnly
+                : allowUnknownVersion ? match
                 : ImageMatch.None;
         }
         catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)

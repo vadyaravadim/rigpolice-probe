@@ -11,9 +11,6 @@ internal static class TestImage
     private static readonly Guid Ffs2 = Guid.Parse("8c8ce578-8a3d-4f1c-9935-896185c32dd3");
     private static readonly Guid Lzma = Guid.Parse("ee4e5898-3914-4259-9d6e-dc7bd79403cf");
 
-    private static readonly string[] Texts =
-        ["Setup", "Overclocking", "CPU AC Loadline", "Sets the AC loadline.", "Hyper-Threading", "Disabled", "Enabled", "Offset", "Lock"];
-
     /// <summary>A volume whose only file holds an LZMA section with a nested volume, as real images do.</summary>
     public static byte[] Create(bool compress = true) => Create(Smbios("Board", "1.C0"), 300, 110, compress);
 
@@ -24,9 +21,10 @@ internal static class TestImage
         2, 15, 2, 0, 1, 2, .. new byte[7], 10, 0, .. Encoding.ASCII.GetBytes($"Vendor\0{model}\0\0"),
     ];
 
-    public static byte[] Create(byte[] smbios, ushort standard, ushort manufacturing, bool compress = true)
+    public static byte[] Create(
+        byte[] smbios, ushort standard, ushort manufacturing, bool compress = true, string name = "CPU AC Loadline")
     {
-        byte[] sections = [.. Section(0x18, smbios), .. Section(0x10, [.. Forms(standard, manufacturing), .. Strings()])];
+        byte[] sections = [.. Section(0x18, smbios), .. Section(0x10, [.. Forms(standard, manufacturing), .. Strings(name)])];
         var inner = Section(0x17, Volume(sections));
         return Volume(compress ? LzmaSection(inner) : inner);
     }
@@ -116,9 +114,14 @@ internal static class TestImage
         return Package(0x02, opcodes);
     }
 
-    private static byte[] Strings()
+    private static byte[] Strings(string name)
     {
-        var blocks = Texts.SelectMany(t => (byte[])[0x14, .. Encoding.Unicode.GetBytes(t + "\0")]);
+        string[] texts =
+        [
+            "Setup", "\e[1mOverclocking\e[;;m", name, "\e{a1#Sets the AC loadline.", "Hyper-Threading", "Disabled", "\e[1mEnabled\e[;;m",
+            "Offset", "Lock",
+        ];
+        var blocks = texts.SelectMany(t => (byte[])[0x14, .. Encoding.Unicode.GetBytes(t + "\0")]);
         const int headerSize = 52;
         return Package(0x04,
             [.. BitConverter.GetBytes(headerSize), .. BitConverter.GetBytes(headerSize), .. new byte[34], .. "en-US\0"u8, .. blocks, 0]);

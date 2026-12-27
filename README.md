@@ -89,7 +89,8 @@ You can [add a BIOS version to the catalog](catalog/README.md#add-a-bios-version
 
 To choose the files yourself, use `rigprobe snapshot <image> --output before.json` and `rigprobe diff before.json after.json`.
 
-A snapshot holds BIOS settings, sensor readings, memory, PCI Express links and displays. The diff lists what changed in
+A snapshot holds BIOS settings, sensor readings, memory, PCI Express links and displays. If a part of the BIOS image could not
+be read or the PawnIO driver is missing, the snapshot says so in `warnings`. The diff lists what changed in
 settings and hardware, then CPU and GPU load and the main readings: voltage, power, temperatures and average core
 clocks. Add `--all` to see every changed sensor.
 
@@ -410,9 +411,9 @@ No. Probe reads the sensors itself through LibreHardwareMonitor.
 
 Probe never writes to firmware and opens no network connection. If you agree, `rigprobe init`, `rigprobe snapshot` and `rigprobe report` open the
 vendor site in your browser, and the browser downloads the file. Probe does not check the vendor's signature. If you use it with an AI client, that client sends the
-answers to its AI model. Probe refuses an image whose version differs
-from the installed BIOS. ASRock images do not state their version, so an image
-that is not in the catalog needs `--allow-unknown-version`, which checks only the build date.
+answers to its AI model. Probe refuses an image for another board or BIOS version. ASRock images do not state their version, so an image
+that is not in the catalog needs `--allow-unknown-version`: then Probe checks only the board and build date.
+If the image or the PC does not state its board model, this option is needed too, and then Probe checks only the build date.
 
 ## Uninstall
 

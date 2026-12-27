@@ -39,7 +39,7 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
     [SupportedOSPlatform("windows")]
     public static int Save(string imagePath, string output, bool allowUnknownVersion)
     {
-        var values = BiosCommands.ReadValues(imagePath, allowUnknownVersion);
+        var values = BiosCommands.ReadValues(imagePath, allowUnknownVersion).Values;
         using var check = new StringWriter();
         BiosCommands.Check(listAll: false, check);
         var report = Create(BoardInfo.Read(), ProbeVersion.WithoutCommit, check.ToString(), values);
@@ -105,7 +105,7 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
     private static string Name(BiosSettingValue value) =>
         string.Join(" > ", value.Setting.Path.Append(value.Setting.Name).Select(Clean));
 
-    private static string Clean(string text) => Spaces().Replace(TerminalCodes().Replace(text, ""), " ").Trim();
+    private static string Clean(string text) => Spaces().Replace(Placeholders().Replace(text, ""), " ").Trim();
 
     private static string Text(BiosSettingValue value) => value.Label is { } label ? Clean(label) : $"{value.Value}";
 
@@ -141,8 +141,8 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
     [GeneratedRegex(@"^(?:MSI |Memory )?Fast Boot$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FastBoot();
 
-    [GeneratedRegex(@"\e\{[^#]*#|\e\[[0-9;]*m|(?:Level )?%\d*d(?:\.%\d*d)?")]
-    private static partial Regex TerminalCodes();
+    [GeneratedRegex(@"%\d*d(?:\.%\d*d)?")]
+    private static partial Regex Placeholders();
 
     [GeneratedRegex(" {2,}")]
     private static partial Regex Spaces();

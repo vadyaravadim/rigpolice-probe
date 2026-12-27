@@ -169,7 +169,11 @@ public sealed class McpTests : IDisposable
     public async Task Elevated_process_returns_the_snapshot_and_progress()
     {
         var seconds = new List<int>();
-        var expected = Create(50) with { Pc = new PcInfo([new MemoryModule("A2", 32, "DDR5", "A-DATA", "AX5U", null, 6400, null)], [], []) };
+        var expected = Create(50) with
+        {
+            Pc = new PcInfo([new MemoryModule("A2", 32, "DDR5", "A-DATA", "AX5U", null, 6400, null)], [], []),
+            Warnings = ["No driver."],
+        };
 
         var snapshot = await ElevatedSnapshot.Receive(
             pipe => Task.Run(() => ElevatedSnapshot.Send(pipe, onSecond => { onSecond(1); onSecond(2); return expected; })),
@@ -249,6 +253,21 @@ public sealed class McpTests : IDisposable
         Assert.Contains("\"value\":80", found);
         var comparison = await session.Call("compare_snapshots", new() { ["before"] = "before", ["after"] = "after" });
         Assert.Contains("\"before\":\"50\",\"after\":\"80\"", comparison);
+    }
+
+    [Fact]
+    public async Task Client_receives_the_warnings_of_a_snapshot()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50) with { Warnings = ["No driver."] }));
+
+        var taken = await session.Call("take_snapshot", new() { ["name"] = "before", ["seconds"] = 1 });
+        await session.Call("take_snapshot", new() { ["name"] = "after", ["seconds"] = 1 });
+        var listed = await session.Call("list_snapshots", []);
+        var comparison = await session.Call("compare_snapshots", new() { ["before"] = "before", ["after"] = "after" });
+
+        Assert.Contains("\"warnings\":[\"No driver.\"]", taken);
+        Assert.Contains("\"warnings\":[\"No driver.\"]", listed);
+        Assert.Contains("\"warnings\":[\"Before: No driver.\",\"After: No driver.\"]", comparison);
     }
 
     [Fact]
@@ -597,9 +616,9 @@ public sealed class McpTests : IDisposable
 
         static Snapshot CreateMany(decimal value) => Snapshot.Create(
             new BoardInfo("MSI", "Board", "1", "01/01/2026"),
-            Enumerable.Range(0, 60).Select(i => new BiosSettingValue(
+            new([.. Enumerable.Range(0, 60).Select(i => new BiosSettingValue(
                 new BiosSetting($"Setting {i}", "", ["Menu"], BiosSettingKind.Number,
-                    new BiosSettingLocation("CpuSetup", Guid.Empty, 120, i * 2, 2, false), []), value, null)));
+                    new BiosSettingLocation("CpuSetup", Guid.Empty, 120, i * 2, 2, false), []), value, null))], []));
     }
 
     [Theory]
@@ -688,7 +707,7 @@ public sealed class McpTests : IDisposable
         File.WriteAllBytes(Path.Combine(_path, "one.rom"), TestImage.Create());
         var first = Create(50);
         var second = Create(80);
-        (first with { Settings = [Assert.Single(first.Settings!) with { Default = new(80, null) }] })
+        (first with { Settings = [Assert.Single(first.Settings!) with { Default = new(80, null) }], Warnings = ["No driver."] })
             .Save(Path.Combine(_path, "one.json"));
         (second with
         {
@@ -721,8 +740,9 @@ public sealed class McpTests : IDisposable
     {
         var sensors = Enumerable.Range(0, 60).Select(i => new SensorSummary("Board", "Fan", $"Fan {i}", "RPM", 1, 1, 1)).ToList();
         var board = new BoardInfo("MSI", "Board", "1", "01/01/2026");
-        Snapshot.Create(board, seconds: 1, sensors: sensors).Save(Path.Combine(_path, "one.json"));
-        Snapshot.Create(board, seconds: 1, sensors: [.. sensors.Select(s => s with { Average = 2 })]).Save(Path.Combine(_path, "two.json"));
+        Snapshot.Create(board, seconds: 1, sensors: new(sensors, [])).Save(Path.Combine(_path, "one.json"));
+        Snapshot.Create(board, seconds: 1, sensors: new([.. sensors.Select(s => s with { Average = 2 })], []))
+            .Save(Path.Combine(_path, "two.json"));
         var tools = CreateTools((_, _, _) => Create(50));
 
         var found = tools.ReadSensors("one", "fan");
@@ -861,8 +881,8 @@ public sealed class McpTests : IDisposable
         var location = new BiosSettingLocation("CpuSetup", Guid.Empty, 8, 2, 2, false);
         var setting = new BiosSetting("CPU AC LOADLINE", "", ["Overclocking"], BiosSettingKind.Number, location, []);
         return Snapshot.Create(
-            new BoardInfo("MSI", "Board", "1", "01/01/2026"), [new BiosSettingValue(setting, loadline, null)], 1,
-            [new SensorSummary("CPU", "Load", "CPU Total", "%", 1, 1, 1)]);
+            new BoardInfo("MSI", "Board", "1", "01/01/2026"), new([new BiosSettingValue(setting, loadline, null)], []), 1,
+            new([new SensorSummary("CPU", "Load", "CPU Total", "%", 1, 1, 1)], []));
     }
 
     /// <summary>A real client and server that talk through memory instead of standard input and output.</summary>
