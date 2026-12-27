@@ -10,7 +10,7 @@ export, not the import: see [Probe and SCEWIN](#probe-and-scewin).
 
 **Values are verified on one board: MSI MAG B760M MORTAR II (MS-7E13).** When Probe reads settings on any
 other board, it prints a warning, and saved files carry `settingsVerified` and `sensorsVerified`. Tried it on your board?
-[Send a board report](https://github.com/vadyaravadim/rigpolice-probe/issues/new?template=board-report.yml),
+[Send a board report](#send-a-board-report),
 even if everything works.
 
 **You need** administrator rights to read settings and sensors. BIOS settings also need the BIOS image of exactly the
@@ -329,6 +329,24 @@ value nor a group of similar settings establishes which setting the firmware act
 | 2 | `bios check` only: the settings are not visible to Windows |
 | 3 | Access denied, usually because administrator rights are required |
 
+### Send a board report
+
+```
+rigprobe report
+```
+
+Like `snapshot`, it uses the image in `%USERPROFILE%\rigprobe\bios` and offers to open the vendor site if the image is missing. The
+report is saved to `%USERPROFILE%\rigprobe\report.txt`. To choose the files yourself, use `rigprobe report <image> --output report.txt`.
+
+This picks up to ten familiar settings, such as XMP, fan control and power limits, and puts the ones that differ from the
+default first. Restart into the BIOS menu and compare any five that you can find there. Probe cannot tell which settings
+your menu hides, so skip the ones you do not see.
+
+The file also has a link to the GitHub form with your board, BIOS and Probe versions, the settings and the output of
+`bios check` filled in. If that output is too long for a link, Probe prints it for you to paste. You add what the BIOS
+menu shows and submit the report yourself. It has no serial numbers, but it is public and shows your GitHub username.
+Probe sends nothing: opening the link passes its contents to GitHub.
+
 ## Probe and SCEWIN
 
 SCEWIN is AMI's utility that exports BIOS settings to a text file and can write them back. Probe is a read-only
@@ -370,7 +388,7 @@ Yes. Probe reads them while Windows is running. It cannot change them: for that,
 
 Values are confirmed only on the MSI board named at the top. Probe can read the menus in BIOS images from all four
 vendors, but that does not prove the values on a real board. Run `rigprobe bios check` first, then compare a few settings
-with your BIOS menu.
+with your BIOS menu: [`rigprobe report`](#send-a-board-report) suggests which ones.
 
 ### Can I load the file back, or move settings to a new BIOS version?
 
@@ -382,7 +400,7 @@ No. Probe reads the sensors itself through LibreHardwareMonitor.
 
 ## Safety
 
-Probe never writes to firmware and opens no network connection. If you agree, `rigprobe init` and `rigprobe snapshot` open the
+Probe never writes to firmware and opens no network connection. If you agree, `rigprobe init`, `rigprobe snapshot` and `rigprobe report` open the
 vendor site in your browser, and the browser downloads the file. Probe does not check the vendor's signature. If you use it with an AI client, that client sends the
 answers to its AI model. Probe refuses an image whose version differs
 from the installed BIOS. ASRock images do not state their version, so an image
@@ -391,7 +409,7 @@ that is not in the catalog needs `--allow-unknown-version`, which checks only th
 ## Uninstall
 
 Run `winget uninstall --id RigPolice.Probe --exact` in a regular terminal, or delete the folder if you used the zip. Also delete
-`%USERPROFILE%\rigprobe`, which holds your snapshots and BIOS images. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
+`%USERPROFILE%\rigprobe`, which holds your snapshots, board report and BIOS images. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
 If you installed the PawnIO driver only for Probe, remove it with `winget uninstall --id namazso.PawnIO --exact`.
 
 ## Limits

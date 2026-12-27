@@ -90,11 +90,11 @@ internal static class BiosCommands
     }
 
     [SupportedOSPlatform("windows")]
-    public static int Check(bool listAll)
+    public static int Check(bool listAll, TextWriter output)
     {
         var board = BoardInfo.Read();
-        Console.WriteLine($"Board:      {board.Vendor} {board.Model}");
-        Console.WriteLine($"BIOS:       {board.BiosVersion} ({board.BiosDate})");
+        output.WriteLine($"Board:      {board.Vendor} {board.Model}");
+        output.WriteLine($"BIOS:       {board.BiosVersion} ({board.BiosDate})");
 
         if (!WindowsFirmware.IsUefiBoot())
         {
@@ -103,15 +103,15 @@ internal static class BiosCommands
         }
 
         var variables = WindowsFirmware.ReadVariables();
-        Console.WriteLine($"Variables:  {variables.Count}");
+        output.WriteLine($"Variables:  {variables.Count}");
 
-        PrintVariables("Likely BIOS settings", variables.Where(SetupVariables.IsCandidate));
+        PrintVariables(output, "Likely BIOS settings", variables.Where(SetupVariables.IsCandidate));
         if (listAll)
-            PrintVariables("All variables", variables);
+            PrintVariables(output, "All variables", variables);
 
         var readable = variables.Any(SetupVariables.IsMain);
-        Console.WriteLine();
-        Console.WriteLine(readable
+        output.WriteLine();
+        output.WriteLine(readable
             ? "Result: the Setup variable is readable."
             : "Result: the Setup variable is NOT visible to Windows.");
         return readable ? ExitCode.Success : ExitCode.SettingsHidden;
@@ -180,11 +180,11 @@ internal static class BiosCommands
         return configured is null ? $"{name} = {text}" : $"{name} = {text} (configured: {configured.Display})";
     }
 
-    private static void PrintVariables(string title, IEnumerable<UefiVariable> variables)
+    private static void PrintVariables(TextWriter output, string title, IEnumerable<UefiVariable> variables)
     {
-        Console.WriteLine();
-        Console.WriteLine($"{title}:");
+        output.WriteLine();
+        output.WriteLine($"{title}:");
         foreach (var variable in variables.OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase))
-            Console.WriteLine($"  {variable.Name,-32} {variable.Data.Length,7} B  {variable.VendorGuid}  {variable.Attributes}");
+            output.WriteLine($"  {variable.Name,-32} {variable.Data.Length,7} B  {variable.VendorGuid}  {variable.Attributes}");
     }
 }

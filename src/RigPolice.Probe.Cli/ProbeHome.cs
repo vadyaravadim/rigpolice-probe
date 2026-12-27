@@ -9,7 +9,7 @@ internal static partial class ProbeHome
 
     private const uint DoNotVerify = 0x4000;
 
-    private static readonly string Root = Path.Combine(
+    public static readonly string Root = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "rigprobe");
 
     public static string Bios => Path.Combine(Root, "bios");
