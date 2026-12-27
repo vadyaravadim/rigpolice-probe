@@ -36,6 +36,21 @@ try
         return SnapshotCommands.Diff(older, newer, arguments.Has("--all"));
     }
 
+    if (arguments.Words is ["report"] or ["report", _] && arguments.Has("--html"))
+    {
+        arguments.Allow("--html", "--output");
+        return HtmlReport.Save(
+            arguments.Words.ElementAtOrDefault(1) ?? new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName).FindLast(),
+            arguments["--output"] ?? Path.Combine(Directory.CreateDirectory(ProbeHome.Root).FullName, "report.html"));
+    }
+
+    if (arguments.Words is ["report"] or ["report", _] && arguments.Has("--link"))
+    {
+        arguments.Allow("--link");
+        return ReportLink.Print(
+            arguments.Words.ElementAtOrDefault(1) ?? new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName).FindLast());
+    }
+
     if (arguments.Words is ["bios", "diff", var oldImage, var newImage])
     {
         arguments.Allow();
@@ -157,16 +172,19 @@ static void PrintUsage() => Console.WriteLine("""
       rigprobe bios check [--all]                  Check whether Windows can read the BIOS settings
       rigprobe bios read <image> [--find <text>]   Print BIOS settings, all or by name and menu
       rigprobe report [<image>]                    Prepare a board report: settings to compare and a filled-in form link
+      rigprobe report --link [<snapshot>]          Make a link that shows a short report on rigpolice.com
+      rigprobe report --html [<snapshot>]          Make a web page from a snapshot, to share on a forum
 
     Options:
-      --output <file>            Save as JSON (snapshot, sensors, bios read) or text (report)
+      --output <file>            Save as JSON (snapshot, sensors, bios read), text (report) or a web page (report --html)
       --seconds <1-3600>         How long to measure sensors (sensors, snapshot)
       --allow-unknown-version    Accept an image that does not state its version, as on ASRock boards
       --version                  Print the version of rigprobe
 
     Without <image>, snapshot and report use the one in %USERPROFILE%\rigprobe\bios. Without --output,
     snapshot saves to %USERPROFILE%\rigprobe\snapshots, where diff finds the last two, and report saves
-    to %USERPROFILE%\rigprobe\report.txt.
+    to %USERPROFILE%\rigprobe\report.txt. Without <snapshot>, report --link and
+    report --html use the last one, and report --html saves to %USERPROFILE%\rigprobe\report.html.
     For snapshot, bios read and report, <image> must match the installed BIOS exactly.
     For bios diff, use two unpacked BIOS files from the board vendor.
     It is only read, never flashed.

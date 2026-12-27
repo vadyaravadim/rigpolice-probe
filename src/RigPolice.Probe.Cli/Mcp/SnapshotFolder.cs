@@ -26,6 +26,9 @@ internal sealed partial class SnapshotFolder(string path)
         }
     }
 
+    public string FindLast() => ReadAll().Select(s => Path.Combine(path, s.Name + ".json")).FirstOrDefault()
+        ?? throw new InvalidDataException($"There are no snapshots in {path}. Run rigprobe snapshot first.");
+
     public (string Before, string After) FindLastTwo() => ReadAll().Take(2).Select(s => Path.Combine(path, s.Name + ".json")).ToList() is [var after, var before]
         ? (before, after)
         : throw new InvalidDataException($"There are fewer than two snapshots in {path}. Run rigprobe snapshot before and after a change.");

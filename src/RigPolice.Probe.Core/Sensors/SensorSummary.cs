@@ -1,10 +1,13 @@
+using System.Text.Json.Serialization;
+
 namespace RigPolice.Probe.Core.Sensors;
 
 /// <summary>One sensor over the measured time.</summary>
 /// <param name="Device">For example the CPU model or the board's monitoring chip.</param>
 /// <param name="Type">For example Voltage or Temperature.</param>
 public sealed record SensorSummary(
-    string Device, string Type, string Name, string Unit, double Min, double Average, double Max);
+    string Device, string Type, string Name, string Unit, [property: JsonRequired] double Min, [property: JsonRequired] double Average,
+    [property: JsonRequired] double Max);
 
 /// <summary>Collects samples of many sensors and summarizes them.</summary>
 internal sealed class SensorSamples
