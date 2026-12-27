@@ -22,13 +22,16 @@ internal static class SnapshotCommands
         }
 
         var board = BoardInfo.Read();
-        if (CanAsk(Console.IsInputRedirected || Console.IsErrorRedirected, Environment.IsPrivilegedProcess))
+        if (IsInteractive)
             return BiosSetup.Create(allowUnknownVersion, Console.Error).Ensure(board);
 
         var found = new BiosFolder(ProbeHome.Bios, allowUnknownVersion).Find(board);
         Console.Error.WriteLine(found.Path is null ? found.Note : $"BIOS image: {found.Path}");
         return found.Path;
     }
+
+    public static bool IsInteractive =>
+        CanAsk(Console.IsInputRedirected || Console.IsErrorRedirected, Environment.IsPrivilegedProcess);
 
     internal static bool CanAsk(bool isRedirected, bool isAdministrator) => !isRedirected && isAdministrator;
 
