@@ -173,8 +173,8 @@ internal sealed partial class BiosSetup(
             return false;
         }
 
-        bool IsSameModel(FirmwareImage image) => BiosCatalog.GetModelKey(image.ReadBoard().Model ?? "")
-            .Equals(BiosCatalog.GetModelKey(board.Model?.Trim() ?? ""), StringComparison.OrdinalIgnoreCase);
+        bool IsSameModel(FirmwareImage image) => BoardInfo.GetModelKey(image.ReadBoard().Model ?? "")
+            .Equals(BoardInfo.GetModelKey(board.Model?.Trim() ?? ""), StringComparison.OrdinalIgnoreCase);
     }
 
     private static void OpenBrowser(Uri page)

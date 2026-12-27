@@ -1,9 +1,10 @@
 using System.Runtime.Versioning;
+using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 namespace RigPolice.Probe.Core.Firmware;
 
-public sealed record BoardInfo(string? Vendor, string? Model, string? BiosVersion, string? BiosDate)
+public sealed partial record BoardInfo(string? Vendor, string? Model, string? BiosVersion, string? BiosDate)
 {
     [SupportedOSPlatform("windows")]
     public static BoardInfo Read()
@@ -16,4 +17,10 @@ public sealed record BoardInfo(string? Vendor, string? Model, string? BiosVersio
             key?.GetValue("BIOSVersion") as string,
             key?.GetValue("BIOSReleaseDate") as string);
     }
+
+    public static string GetModelKey(string model) =>
+        MsiBoardCode().Match(model) is { Success: true } code ? code.Value : model;
+
+    [GeneratedRegex(@"\(MS-[0-9A-Z]{4}\)\z")]
+    private static partial Regex MsiBoardCode();
 }

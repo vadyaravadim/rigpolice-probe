@@ -3,7 +3,6 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
-using System.Text.RegularExpressions;
 using RigPolice.Probe.Core.Firmware;
 
 namespace RigPolice.Probe.Cli;
@@ -12,7 +11,7 @@ internal sealed record CatalogImage(string Version, string Date, Uri Url, string
 
 internal sealed record CatalogBoard(string Vendor, string Model, string Socket, IReadOnlyList<CatalogImage> Images);
 
-internal sealed partial class BiosCatalog(IReadOnlyList<CatalogBoard> boards)
+internal sealed class BiosCatalog(IReadOnlyList<CatalogBoard> boards)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -29,7 +28,7 @@ internal sealed partial class BiosCatalog(IReadOnlyList<CatalogBoard> boards)
     public IReadOnlyList<CatalogBoard> Boards => boards;
 
     public CatalogImage? Find(BoardInfo board) => boards
-        .Where(b => IsSame(b.Vendor, board.Vendor) && IsSame(GetModelKey(b.Model), GetModelKey(board.Model ?? "")))
+        .Where(b => IsSame(b.Vendor, board.Vendor) && IsSame(BoardInfo.GetModelKey(b.Model), BoardInfo.GetModelKey(board.Model ?? "")))
         .SelectMany(b => b.Images)
         .FirstOrDefault(i => IsSame(i.Version, board.BiosVersion) && i.Date == board.BiosDate);
 
@@ -47,9 +46,6 @@ internal sealed partial class BiosCatalog(IReadOnlyList<CatalogBoard> boards)
         _ => null,
     };
 
-    public static string GetModelKey(string model) =>
-        MsiBoardCode().Match(model) is { Success: true } code ? code.Value : model;
-
     private static bool IsSame(string expected, string? actual) =>
         expected.Equals(actual?.Trim(), StringComparison.OrdinalIgnoreCase);
 
@@ -65,7 +61,4 @@ internal sealed partial class BiosCatalog(IReadOnlyList<CatalogBoard> boards)
                     ?? throw new InvalidDataException($"{name} is empty.");
             })]);
     }
-
-    [GeneratedRegex(@"\(MS-[0-9A-Z]{4}\)\z")]
-    private static partial Regex MsiBoardCode();
 }
