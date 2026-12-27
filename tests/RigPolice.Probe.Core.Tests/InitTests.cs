@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Compression;
 using RigPolice.Probe.Cli;
 using RigPolice.Probe.Cli.Mcp;
@@ -160,6 +161,79 @@ public sealed class InitTests : IDisposable
     }
 
     [Fact]
+    public void Image_that_another_import_has_just_saved_is_used()
+    {
+        var file = Path.Combine(_path, "E7E13IMS.1C0");
+        Download("7E13v1C.zip", ("E7E13IMS.1C0", Image));
+
+        var (path, output) = Ensure(Msi, "y\n\nn\n", Catalog(Msi, MsiUrl), onOpen: () => File.WriteAllBytes(file, Image));
+
+        Assert.Equal(file, path);
+        Assert.DoesNotContain("already exists", output);
+        Assert.Equal(Image, File.ReadAllBytes(file));
+    }
+
+    [Fact]
+    public async Task Snapshot_does_not_replace_the_output_file()
+    {
+        var file = Path.Combine(_path, "before.json");
+        File.WriteAllText(file, "old");
+
+        var (exitCode, error) = await Run("snapshot", Path.Combine(_path, "missing.rom"), "--output", file);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains($"{file} already exists", error);
+        Assert.Equal("old", File.ReadAllText(file));
+    }
+
+    [Fact]
+    public void File_that_appears_during_the_measurement_is_kept()
+    {
+        var file = Path.Combine(_path, "before.json");
+        var lockName = $@"Local\{Guid.NewGuid()}";
+
+        Assert.Throws<IOException>(() => SnapshotCommands.SaveNew(
+            () =>
+            {
+                File.WriteAllText(file, "old");
+                return Snapshot.Create(Msi);
+            },
+            file, lockName));
+
+        Assert.Equal("old", File.ReadAllText(file));
+    }
+
+    [Fact]
+    public void Snapshot_holds_the_lock_only_while_it_is_taken()
+    {
+        var lockName = $@"Local\{Guid.NewGuid()}";
+
+        SnapshotCommands.SaveNew(
+            () =>
+            {
+                Assert.Throws<InvalidOperationException>(() => Measurement.Start(lockName));
+                return Snapshot.Create(Msi);
+            },
+            Path.Combine(_path, "before.json"), lockName);
+
+        Measurement.Start(lockName).Dispose();
+    }
+
+    [Theory]
+    [InlineData("snapshot", "missing.rom")]
+    [InlineData("sensors")]
+    public async Task Command_is_refused_while_another_measurement_runs(params string[] command)
+    {
+        using var other = new Mutex(false, Measurement.LockName, out _);
+
+        var (exitCode, error) = await Run([.. command, "--output", Path.Combine(_path, "new.json")]);
+
+        Assert.Equal(1, exitCode);
+        Assert.Contains("Another Probe measurement is running", error);
+        Assert.Empty(Directory.GetFiles(_path));
+    }
+
+    [Fact]
     public void Board_of_an_unknown_vendor_gets_the_manual_way()
     {
         var (path, output) = Ensure(Msi with { Vendor = "Other" }, "y\n", new BiosCatalog([]));
@@ -297,6 +371,17 @@ public sealed class InitTests : IDisposable
         Assert.Equal((Path.Combine(_path, "before 1.2.json"), Path.Combine(_path, "a.json")), folder.FindLastTwo());
     }
 
+    private static async Task<(int ExitCode, string Error)> Run(params string[] arguments)
+    {
+        using var process = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "rigprobe.exe"), arguments)
+        {
+            RedirectStandardError = true,
+        })!;
+        var error = await process.StandardError.ReadToEndAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
+        return (process.ExitCode, error);
+    }
+
     private static byte[] Pad(byte[] smbios) => [.. TestImage.Create(smbios, 300, 110), .. new byte[1024 * 1024]];
 
     private void Download(string name, params (string Name, byte[] Content)[] files)
@@ -306,11 +391,15 @@ public sealed class InitTests : IDisposable
         File.SetCreationTimeUtc(file, DateTime.UtcNow.AddHours(1));
     }
 
-    private (string? Path, string Output) Ensure(BoardInfo board, string answers, BiosCatalog catalog, bool allowed = false)
+    private (string? Path, string Output) Ensure(BoardInfo board, string answers, BiosCatalog catalog, bool allowed = false, Action? onOpen = null)
     {
         var output = new StringWriter();
         var setup = new BiosSetup(
-            _path, _downloads, allowed, catalog, page => _opened.Add(page.AbsoluteUri), new StringReader(answers), output);
+            _path, _downloads, allowed, catalog, page =>
+            {
+                _opened.Add(page.AbsoluteUri);
+                onOpen?.Invoke();
+            }, new StringReader(answers), output);
         return (setup.Ensure(board), output.ToString());
     }
 

@@ -70,10 +70,9 @@ internal delegate Task<Snapshot> TakeSnapshot(
 /// </summary>
 internal sealed class ProbeTools(
     SnapshotFolder folder, BiosFolder bios, TakeSnapshot take, Func<PcInfo> readPc, Func<FoundImage> findImage,
-    Func<string?, string> getSnapshotCommand)
+    Func<string?, string> getSnapshotCommand, Func<IDisposable> startMeasurement)
 {
     private const int MaxResults = 50, MaxSeconds = 120;
-    private readonly SemaphoreSlim _measuring = new(1, 1);
 
     [McpServerTool(Name = "list_snapshots", Title = "List snapshots", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Up to 50 saved snapshots, newest first.")]
@@ -96,33 +95,25 @@ internal sealed class ProbeTools(
             throw new McpException($"seconds must be from 1 to {MaxSeconds}.");
 
         // Two measurements at once would disturb each other.
-        if (!await _measuring.WaitAsync(0))
-            throw new McpException("Another snapshot is being taken. Wait until it is finished.");
+        using var measurement = startMeasurement();
 
+        var file = folder.GetNewFile(name);
+        var image = await Task.Run(findImage, cancellationToken);
+        Snapshot snapshot;
         try
         {
-            var file = folder.GetNewFile(name);
-            var image = await Task.Run(findImage, cancellationToken);
-            Snapshot snapshot;
-            try
-            {
-                snapshot = await take(image.Path, seconds, Report, cancellationToken);
-            }
-            catch (UnauthorizedAccessException exception)
-            {
-                throw new McpException(
-                    $"{exception.Message} The user can allow the request on the next try, or run this command in PowerShell opened as administrator, then "
-                    + $"continue with snapshot \"{name}\": {getSnapshotCommand(image.Path)} --output {McpCommand.QuoteForPowerShell(file)} --seconds {seconds}\n{image.Note}");
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-            snapshot.Save(file, FileMode.CreateNew);
-            return Describe(name, snapshot) with { Note = image.Note };
+            snapshot = await take(image.Path, seconds, Report, cancellationToken);
         }
-        finally
+        catch (UnauthorizedAccessException exception)
         {
-            _measuring.Release();
+            throw new McpException(
+                $"{exception.Message} The user can allow the request on the next try, or run this command in PowerShell opened as administrator, then "
+                + $"continue with snapshot \"{name}\": {getSnapshotCommand(image.Path)} --output {McpCommand.QuoteForPowerShell(file)} --seconds {seconds}\n{image.Note}");
         }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        snapshot.Save(file, FileMode.CreateNew);
+        return Describe(name, snapshot) with { Note = image.Note };
 
         void Report(int measured)
         {

@@ -60,6 +60,16 @@ internal static class SnapshotCommands
         Console.Error.WriteLine($"Saved to {path}");
     }
 
+    [SupportedOSPlatform("windows")]
+    public static void TakeAndSave(string? imagePath, int seconds, bool allowUnknownVersion, string path) =>
+        SaveNew(() => Take(imagePath, seconds, allowUnknownVersion), path);
+
+    internal static void SaveNew(Func<Snapshot> take, string path, string lockName = Measurement.LockName)
+    {
+        using var measurement = Measurement.Start(lockName);
+        Save(take(), path, FileMode.CreateNew);
+    }
+
     public static int Diff(string beforePath, string afterPath, bool showAll)
     {
         var before = Snapshot.Load(beforePath);
