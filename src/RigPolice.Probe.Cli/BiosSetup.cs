@@ -66,8 +66,7 @@ internal sealed partial class BiosSetup(
             : "It can open the download from the board vendor in your browser:");
         output.WriteLine($"  {page.AbsoluteUri}");
         output.WriteLine("Probe itself does not go online. The image is only read, never flashed.");
-        output.Write("Open the browser? [y/N] ");
-        if (input.ReadLine()?.Trim().ToUpperInvariant() is not ("Y" or "YES"))
+        if (!Question.Ask("Open the browser?", input, output))
             return false;
 
         var opened = DateTime.UtcNow;

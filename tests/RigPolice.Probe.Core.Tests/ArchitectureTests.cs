@@ -89,7 +89,8 @@ public sealed class ArchitectureTests
             select $"{name}.{reader.GetString(member.Name)}"));
 
     [Theory]
-    [InlineData(@"\bProcess\b", "BiosSetup.cs", "ElevatedSnapshot.cs")]
+    [InlineData(@"\bProcess\b", "BiosSetup.cs", "DriverSetup.cs", "ElevatedSnapshot.cs")]
+    [InlineData(@"\bDriverSetup\b", "DriverSetup.cs", "Program.cs")]
     [InlineData(@"\bSystem\.IO\.Pipes\b", "ElevatedSnapshot.cs")]
     public void Command_line_starts_processes_and_opens_pipes_only_in_known_files(string code, params string[] files)
     {

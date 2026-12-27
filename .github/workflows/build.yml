@@ -28,6 +28,27 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./tools/Test-Release.ps1 -Version $version
         shell: pwsh
+      - name: Check rigprobe without the PawnIO driver
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Test-Snapshot([string]$Warning) {
+              $file = Join-Path $env:RUNNER_TEMP 'snapshot.json'
+              ./artifacts/release/rigprobe-win-x64/rigprobe.exe snapshot --seconds 1 --output $file
+              if ($LASTEXITCODE -ne 0) { throw "rigprobe snapshot: exit code $LASTEXITCODE." }
+              $snapshot = Get-Content $file -Raw | ConvertFrom-Json
+              if (-not ($snapshot.warnings -like "$Warning*")) { throw "The snapshot does not say: $Warning." }
+              $cpu = ($snapshot.sensors | Where-Object name -eq 'CPU Total').device
+              $types = ($snapshot.sensors | Where-Object device -eq $cpu).type | Sort-Object -Unique
+              if ("$types" -cne 'Load') { throw "Expected only the load of $cpu without the driver, found: $types." }
+              Write-Host "OK  $Warning, only the load of $cpu"
+          }
+          Test-Snapshot 'The PawnIO driver is not installed'
+          $output = '' | ./artifacts/release/rigprobe-win-x64/rigprobe.exe init
+          if ("$output" -notlike '*Install PawnIO?*') { throw "rigprobe init does not offer the driver: $output" }
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO'
+          New-Item $key | New-ItemProperty -Name DisplayVersion -Value '2.2.0.0' | Out-Null
+          Test-Snapshot 'The PawnIO driver is installed, but CPU temperatures, clocks, voltages and power could not be read'
+        shell: pwsh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release

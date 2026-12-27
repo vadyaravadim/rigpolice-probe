@@ -62,7 +62,9 @@ try
             Console.WriteLine($"Board: {installed.Vendor} {installed.Model}");
             Console.WriteLine($"BIOS:  {installed.BiosVersion} ({installed.BiosDate})");
             var acceptUnknownVersion = arguments.Has("--allow-unknown-version");
-            if (BiosSetup.Create(acceptUnknownVersion, Console.Out).Ensure(installed) is null)
+            var hasImage = BiosSetup.Create(acceptUnknownVersion, Console.Out).Ensure(installed) is not null;
+            DriverSetup.Create(Console.Out).Offer();
+            if (!hasImage)
                 return ExitCode.Failure;
             Console.WriteLine($"Next: run rigprobe snapshot{(acceptUnknownVersion ? " --allow-unknown-version" : "")} as administrator, before and after a change, then rigprobe diff.");
             return ExitCode.Success;
@@ -143,7 +145,7 @@ static void PrintUsage() => Console.WriteLine("""
     rigprobe - RigPolice Probe
 
     Usage:
-      rigprobe init                                Find the image of the installed BIOS, or help you download it
+      rigprobe init                                Help you get the image of the installed BIOS and the driver for sensors
       rigprobe snapshot [<image>]                  Save BIOS settings, sensors and hardware
       rigprobe diff [<before> <after>] [--all]     Show what changed between two files, or the last two snapshots
 
