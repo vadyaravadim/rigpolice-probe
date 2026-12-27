@@ -42,6 +42,25 @@ public class SnapshotTests
     }
 
     [Fact]
+    public void Keeps_the_warnings_of_both_readings_and_omits_an_empty_list()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            Snapshot.Create(Board, new([], ["No menu."]), 3, new([], ["No driver."])).Save(path);
+            Assert.Equal(["No menu.", "No driver."], Snapshot.Load(path).Warnings);
+
+            Snapshot.Create(Board, new([], []), 3, new([], [])).Save(path);
+            Assert.DoesNotContain("warnings", File.ReadAllText(path));
+            Assert.Null(Snapshot.Load(path).Warnings);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Preserves_package_limits_separately_from_sensors_in_version_one()
     {
         var path = Path.GetTempFileName();
@@ -370,7 +389,7 @@ public class SnapshotTests
         var path = Path.GetTempFileName();
         try
         {
-            Snapshot.Create(Board with { Model = model }, settings: [], seconds: 3, sensors: sensors).Save(path);
+            Snapshot.Create(Board with { Model = model }, settings: new([], []), seconds: 3, sensors: new(sensors, [])).Save(path);
             var json = File.ReadAllText(path);
 
             Assert.Contains($"\"settingsVerified\": {verified}", json);
@@ -402,7 +421,7 @@ public class SnapshotTests
     }
 
     private static Snapshot Create(IReadOnlyList<SnapshotSetting>? settings, IReadOnlyList<SensorSummary>? sensors = null) =>
-        Snapshot.Create(Board, seconds: 3, sensors: sensors) with { Settings = settings };
+        Snapshot.Create(Board, seconds: 3, sensors: sensors is null ? null : new(sensors, [])) with { Settings = settings };
 
     private static SnapshotSetting Setting(string name, int offset, decimal value) =>
         new(name, ["Setup"], BiosSettingKind.Number, value, null, "", "CpuSetup", offset);

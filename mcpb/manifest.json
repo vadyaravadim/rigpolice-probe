@@ -77,7 +77,7 @@
     "allow_unknown_version": {
       "type": "boolean",
       "title": "Accept a BIOS image without a version (ASRock)",
-      "description": "ASRock images do not state their version, so only the build date is checked. Turn this on only if the image is of exactly the installed version.",
+      "description": "ASRock images do not state their version, so only the build date is checked, and the board if the image states it. Turn this on only if the image is of exactly the installed version for this board.",
       "required": false,
       "default": false
     }

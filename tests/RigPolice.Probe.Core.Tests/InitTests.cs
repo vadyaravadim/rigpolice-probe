@@ -185,10 +185,12 @@ public sealed class InitTests : IDisposable
         Assert.Equal(!expected, output.Contains("--allow-unknown-version"));
     }
 
-    [Fact]
-    public void Same_date_image_with_another_checksum_does_not_count()
+    [Theory]
+    [InlineData("Z790 Steel Legend WiFi")]
+    [InlineData("Default string")]
+    public void Same_date_image_with_another_checksum_does_not_count(string model)
     {
-        File.WriteAllBytes(Path.Combine(_path, "other.rom"), TestImage.Create(compress: false));
+        File.WriteAllBytes(Path.Combine(_path, "other.rom"), Pad(TestImage.Smbios(model, "5.26")));
         Download("Z790.zip", ("right.rom", AsrockImage));
 
         var (path, _) = Ensure(Asrock, "y\n\n", Catalog(Asrock, "https://download.asrock.com/Z790.zip"));
@@ -239,6 +241,34 @@ public sealed class InitTests : IDisposable
 
         Assert.Equal(Path.Combine(_path, "E7E13IMS.1C0"), path);
         Assert.Single(Directory.GetFiles(_path));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Image_of_another_board_in_the_folder_is_not_used(bool allowed)
+    {
+        File.WriteAllBytes(Path.Combine(_path, "other.rom"), Pad(TestImage.Smbios("MAG B650 TOMAHAWK WIFI (MS-7D75)", "1.C0")));
+        Download("right.zip", ("E7E13IMS.1C0", Image));
+
+        var (path, _) = Ensure(Msi, "y\n\n", new BiosCatalog([]), allowed);
+
+        Assert.Equal(Path.Combine(_path, "E7E13IMS.1C0"), path);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Image_that_does_not_state_its_board_needs_permission_and_is_not_imported(bool allowed)
+    {
+        var image = Pad(TestImage.Smbios("Default string", "5.27"));
+        Download("Z790.zip", ("Z790.ROM", image));
+
+        Assert.Null(Ensure(Asrock, "y\n\nn\n", new BiosCatalog([]), allowed).Path);
+
+        var file = Path.Combine(_path, "own.rom");
+        File.WriteAllBytes(file, image);
+        Assert.Equal(allowed ? file : null, Ensure(Asrock, "", new BiosCatalog([]), allowed).Path);
     }
 
     [Fact]

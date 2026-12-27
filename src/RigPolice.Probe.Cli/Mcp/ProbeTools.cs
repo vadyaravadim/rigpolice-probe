@@ -13,7 +13,8 @@ namespace RigPolice.Probe.Cli.Mcp;
 internal sealed record SnapshotOverview(
     string Name, DateTimeOffset? TakenAt, BoardInfo Board, int Settings, int Sensors, int? Seconds,
     bool? SettingsVerified, bool? SensorsVerified,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Note = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Note = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Warnings = null);
 
 internal sealed record FoundSnapshots(int Total, IReadOnlyList<SnapshotOverview> Snapshots);
 
@@ -83,7 +84,7 @@ internal sealed class ProbeTools(
     }
 
     [McpServerTool(Name = "take_snapshot", Title = "Take a snapshot", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Save live sensors and hardware, plus BIOS settings with a matching image. See note for missing BIOS settings. "
+    [Description("Save live sensors and hardware, plus BIOS settings with a matching image. See note and warnings for missing data. "
         + "Warn first: the Windows admin prompt may only flash on the taskbar. For load tests ask the user to start the load first.")]
     public async Task<SnapshotOverview> TakeSnapshot(
         [Description("New name: letters, digits, hyphens, underscores.")] string name,
@@ -247,7 +248,8 @@ internal sealed class ProbeTools(
         var current = folder.Load(after);
         var diff = SnapshotDiff.Compare(old, current);
 
-        var warnings = new List<string>();
+        List<string> warnings =
+            [.. old.Warnings?.Select(w => $"Before: {w}") ?? [], .. current.Warnings?.Select(w => $"After: {w}") ?? []];
         if (diff.Settings is null)
             warnings.Add(old.Settings is not { Count: > 0 } || current.Settings is not { Count: > 0 }
                 ? "BIOS settings were not compared: a snapshot has none."
@@ -304,7 +306,7 @@ internal sealed class ProbeTools(
 
     private static SnapshotOverview Describe(string name, Snapshot snapshot) => new(
         name, snapshot.TakenAt, snapshot.Board, snapshot.Settings?.Count ?? 0, snapshot.Sensors?.Count ?? 0,
-        snapshot.Seconds, snapshot.SettingsVerified, snapshot.SensorsVerified);
+        snapshot.Seconds, snapshot.SettingsVerified, snapshot.SensorsVerified, Warnings: snapshot.Warnings);
 
     private static List<ChangedSensor>? ToChanges(IEnumerable<SensorChange>? changes) =>
         changes?.Select(ToChange).ToList();

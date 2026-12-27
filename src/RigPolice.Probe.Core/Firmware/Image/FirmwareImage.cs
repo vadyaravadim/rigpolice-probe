@@ -11,10 +11,12 @@ public enum ImageMatch
     /// <summary>The image was built on another date, so it is another version.</summary>
     None,
 
-    /// <summary>Only the build date matches. ASRock images do not state their version.</summary>
+    /// <summary>The board and build date match, but the version is not in the image, as on ASRock boards.</summary>
     DateOnly,
 
     Exact,
+    OtherBoard,
+    UnknownBoard,
 }
 
 /// <summary>An unpacked BIOS update file.</summary>
@@ -38,18 +40,41 @@ public sealed class FirmwareImage
     /// Settings move between BIOS versions, so an image may only be used with the version it was built for.
     /// The SMBIOS defaults inside the image hold the build date and, for most vendors, the version.
     /// </summary>
-    public ImageMatch Compare(string biosVersion, string biosDate)
+    public ImageMatch Compare(BoardInfo installed)
     {
-        if (biosVersion.Length == 0 || biosDate.Length == 0)
+        if (string.IsNullOrEmpty(installed.BiosVersion) || string.IsNullOrEmpty(installed.BiosDate))
             return ImageMatch.None;
 
-        var version = Encoding.ASCII.GetBytes($"\0{biosVersion}\0{biosDate}\0");
-        var date = Encoding.ASCII.GetBytes($"\0{biosDate}\0");
+        var version = Encoding.ASCII.GetBytes($"\0{installed.BiosVersion}\0{installed.BiosDate}\0");
+        var date = Encoding.ASCII.GetBytes($"\0{installed.BiosDate}\0");
         var sections = _files.SelectMany(f => f.Sections).ToList();
 
-        return sections.Any(s => s.Span.IndexOf(version) >= 0) ? ImageMatch.Exact
-            : sections.Any(s => s.Span.IndexOf(date) >= 0) ? ImageMatch.DateOnly
-            : ImageMatch.None;
+        if (!sections.Any(s => s.Span.IndexOf(date) >= 0))
+            return ImageMatch.None;
+
+        return IsSameModel(installed.Model?.Trim() ?? "") switch
+        {
+            null => ImageMatch.UnknownBoard,
+            false => ImageMatch.OtherBoard,
+            true when sections.Any(s => s.Span.IndexOf(version) >= 0) => ImageMatch.Exact,
+            true => ImageMatch.DateOnly,
+        };
+    }
+
+    private bool? IsSameModel(string installed)
+    {
+        if (!IsIdentity(installed))
+            return null;
+
+        try
+        {
+            return BoardInfo.GetModelKey(ReadBoard().Model ?? "")
+                .Equals(BoardInfo.GetModelKey(installed), StringComparison.OrdinalIgnoreCase);
+        }
+        catch (InvalidDataException)
+        {
+            return null;
+        }
     }
 
     public BoardInfo ReadBoard()
@@ -84,11 +109,11 @@ public sealed class FirmwareImage
         }
 
         return found ?? throw new InvalidDataException("Cannot identify the board from SMBIOS in the BIOS image.");
-
-        static bool IsIdentity(string text) => text.Length > 0 && !text.Any(char.IsControl) &&
-            !text.Contains('?') && text.ToUpperInvariant() is not
-                ("DEFAULT STRING" or "TO BE FILLED BY O.E.M." or "UNKNOWN" or "SYSTEM PRODUCT NAME" or "BASE BOARD PRODUCT NAME");
     }
+
+    private static bool IsIdentity(string text) => text.Length > 0 && !text.Any(char.IsControl) &&
+        !text.Contains('?') && text.ToUpperInvariant() is not
+            ("DEFAULT STRING" or "TO BE FILLED BY O.E.M." or "UNKNOWN" or "SYSTEM PRODUCT NAME" or "BASE BOARD PRODUCT NAME");
 
     public IReadOnlyList<BiosSetting> ReadSettings() =>
         [.. HiiReader.FindForms(_files).SelectMany(form => new IfrParser(form).Parse())];

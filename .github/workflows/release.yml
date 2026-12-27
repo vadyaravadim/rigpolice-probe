@@ -8,8 +8,28 @@ jobs:
     uses: $/.github/workflows/build.yml
     permissions:
       contents: read
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      checks: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Require the checks of this commit
+        run: |
+          for workflow in ci codeql gitleaks; do
+            run=$(gh run list --workflow "$workflow.yml" --commit "$GITHUB_SHA" --event push --limit 1 --json databaseId --jq '.[].databaseId')
+            if [ -z "$run" ]; then
+              echo "::error::$workflow did not run for $GITHUB_SHA on main."
+              exit 1
+            fi
+            gh run watch "$run" --exit-status --compact --interval 10
+          done
   release:
-    needs: build
+    needs: [build, checks]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

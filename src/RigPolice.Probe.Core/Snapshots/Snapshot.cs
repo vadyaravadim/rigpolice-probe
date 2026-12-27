@@ -27,6 +27,8 @@ public sealed record SnapshotSetting(
     public FirmwareDefault? ManufacturingDefault { get; init; }
 }
 
+public sealed record Reading<T>(IReadOnlyList<T> Values, IReadOnlyList<string> Warnings);
+
 /// <summary>Facts about one PC at one moment. The JSON form is a contract: a breaking change needs a new version.</summary>
 /// <param name="Settings">BIOS settings, or null when they were not read.</param>
 /// <param name="Seconds">How long the sensors were measured.</param>
@@ -46,6 +48,7 @@ public sealed record Snapshot(
     PcInfo? Pc = null)
 {
     public IntelRapl? IntelRapl { get; init; }
+    public IReadOnlyList<string>? Warnings { get; init; }
 
     private const int CurrentVersion = 1;
 
@@ -59,14 +62,20 @@ public sealed record Snapshot(
 
     public static Snapshot Create(
         BoardInfo board,
-        IEnumerable<BiosSettingValue>? settings = null,
+        Reading<BiosSettingValue>? settings = null,
         int? seconds = null,
-        IReadOnlyList<SensorSummary>? sensors = null,
-        PcInfo? pc = null) =>
-        new(CurrentVersion, DateTimeOffset.Now, board, settings?.Select(ToSnapshot).ToList(), seconds, sensors,
+        Reading<SensorSummary>? sensors = null,
+        PcInfo? pc = null)
+    {
+        List<string> warnings = [.. settings?.Warnings ?? [], .. sensors?.Warnings ?? []];
+        return new(CurrentVersion, DateTimeOffset.Now, board, settings?.Values.Select(ToSnapshot).ToList(), seconds, sensors?.Values,
             settings is null ? null : VerifiedBoards.Contains(board.Model),
-            sensors is null ? null : KnownBoards.AreVerified(board.Model, sensors),
-            pc);
+            sensors is null ? null : KnownBoards.AreVerified(board.Model, sensors.Values),
+            pc)
+        {
+            Warnings = warnings.Count > 0 ? warnings : null,
+        };
+    }
 
     public void Save(string path, FileMode mode = FileMode.Create)
     {

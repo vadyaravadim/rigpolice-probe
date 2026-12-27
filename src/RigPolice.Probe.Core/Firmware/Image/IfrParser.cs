@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace RigPolice.Probe.Core.Firmware.Image;
 
@@ -15,7 +16,7 @@ internal static class IfrOpcode
 /// Reads choices, numbers and toggles. Passwords, texts, dates and ordered lists are left out.
 /// Visibility conditions are ignored, so settings that the BIOS menu hides are included.
 /// </summary>
-internal sealed class IfrParser(HiiForm form)
+internal sealed partial class IfrParser(HiiForm form)
 {
     private const int MaxDepth = 256;
     private const int QuestionHeader = 11;
@@ -262,7 +263,11 @@ internal sealed class IfrParser(HiiForm form)
         return path;
     }
 
-    private string Text(ReadOnlySpan<byte> id) => form.Texts.GetValueOrDefault(UInt16(id), "").Trim();
+    private string Text(ReadOnlySpan<byte> id) =>
+        TerminalCodes().Replace(form.Texts.GetValueOrDefault(UInt16(id), ""), "").Trim();
+
+    [GeneratedRegex(@"\e\{p[^#\e]*#.*|\e\{[^#\e]*#|\e\[[0-9;]*m|[\p{Cc}-[\t\r\n]]", RegexOptions.Singleline)]
+    private static partial Regex TerminalCodes();
 
     private static int UInt16(ReadOnlySpan<byte> data) => BinaryPrimitives.ReadUInt16LittleEndian(data);
 

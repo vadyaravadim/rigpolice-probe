@@ -63,6 +63,11 @@ internal static class SnapshotCommands
         var after = Snapshot.Load(afterPath);
         var diff = SnapshotDiff.Compare(before, after);
 
+        foreach (var warning in before.Warnings ?? [])
+            Console.Error.WriteLine($"Warning: {beforePath}: {warning}");
+        foreach (var warning in after.Warnings ?? [])
+            Console.Error.WriteLine($"Warning: {afterPath}: {warning}");
+
         Console.WriteLine("BIOS settings");
         if (diff.CrossVersion is { } versions)
         {

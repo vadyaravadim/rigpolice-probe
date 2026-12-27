@@ -31,15 +31,15 @@ internal static class SensorCommands
 
     public static int Read(int seconds, string? output)
     {
-        var sensors = Measure(seconds);
+        var reading = Measure(seconds);
 
         if (output is not null)
         {
-            SnapshotCommands.Save(Snapshot.Create(BoardInfo.Read(), seconds: seconds, sensors: sensors), output);
+            SnapshotCommands.Save(Snapshot.Create(BoardInfo.Read(), seconds: seconds, sensors: reading), output);
             return ExitCode.Success;
         }
 
-        foreach (var device in sensors.GroupBy(s => s.Device))
+        foreach (var device in reading.Values.GroupBy(s => s.Device))
         {
             Console.WriteLine();
             Console.WriteLine(device.Key);
@@ -52,19 +52,20 @@ internal static class SensorCommands
         return ExitCode.Success;
     }
 
-    public static IReadOnlyList<SensorSummary> Measure(
+    public static Reading<SensorSummary> Measure(
         int seconds, Action<int>? onSecond = null, CancellationToken cancellationToken = default)
     {
         if (!Environment.IsPrivilegedProcess)
             throw new UnauthorizedAccessException("Reading sensors requires administrator rights.");
 
         var board = BoardInfo.Read().Model;
-        if (!SensorReader.IsDriverInstalled)
-            Console.Error.WriteLine("""
-                Warning: the PawnIO driver is not installed. CPU temperatures, clocks and power
-                and all motherboard sensors will be missing. Install it from https://pawnio.eu or with:
-                  winget install --id namazso.PawnIO --exact
-                """);
+        List<string> warnings = SensorReader.IsDriverInstalled ? [] :
+        [
+            "The PawnIO driver is not installed, so CPU temperatures, clocks and power and all motherboard sensors are missing. "
+            + "Install it from https://pawnio.eu or with: winget install --id namazso.PawnIO --exact",
+        ];
+        foreach (var warning in warnings)
+            Console.Error.WriteLine($"Warning: {warning}");
 
         Console.Error.WriteLine($"Measuring for {seconds} s...");
         var sensors = SensorReader.Read(board, seconds, onSecond, cancellationToken);
@@ -72,6 +73,6 @@ internal static class SensorCommands
         if (SensorReader.IsDriverInstalled && !KnownBoards.AreVerified(board, sensors))
             Console.Error.WriteLine(
                 "Warning: motherboard sensors are not verified on this board, so their names and values may be wrong.");
-        return sensors;
+        return new(sensors, warnings);
     }
 }

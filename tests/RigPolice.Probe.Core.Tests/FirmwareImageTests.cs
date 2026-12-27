@@ -26,7 +26,7 @@ public class FirmwareImageTests
     {
         var image = FirmwareImage.Parse(TestImage.Create());
         var values = Values(image, new byte[8]);
-        var snapshot = Snapshot.Create(new BoardInfo("MSI", "Board", "1", null), values);
+        var snapshot = Snapshot.Create(new BoardInfo("MSI", "Board", "1", null), new(values, []));
         var path = Path.GetTempFileName();
         try
         {
@@ -67,12 +67,87 @@ public class FirmwareImageTests
         Assert.Empty(Values(FirmwareImage.Parse(TestImage.Create()), new byte[9]));
 
     [Theory]
-    [InlineData("1.C0", "08/25/2026", ImageMatch.Exact)]
-    [InlineData("1.B0", "08/25/2026", ImageMatch.DateOnly)]
-    [InlineData("1.C0", "01/01/2026", ImageMatch.None)]
-    [InlineData("", "", ImageMatch.None)]
-    public void Compares_version_and_date(string version, string date, ImageMatch expected) =>
-        Assert.Equal(expected, FirmwareImage.Parse(TestImage.Create()).Compare(version, date));
+    [InlineData("CPU Load-Line Calibration\e{p200#\e[1;37;mLevel %d\e[;;m", "CPU Load-Line Calibration")]
+    [InlineData("\e{a1#\e{f3#\e{w1121#+0.82V PCH Voltage\e{p200#\e[1;37;m%d.%03dV\e[;;m", "+0.82V PCH Voltage")]
+    [InlineData("\e{a1 #RAS# to CAS# Delay", "RAS# to CAS# Delay")]
+    [InlineData("\e[;31;mOC Mode\e[;;m", "OC Mode")]
+    [InlineData("\e]0;Title\aOC\e{ Mode", "]0;TitleOC{ Mode")]
+    [InlineData("Boot Option #%d", "Boot Option #%d")]
+    [InlineData("First line\r\nSecond line", "First line\r\nSecond line")]
+    public void Reads_names_without_terminal_codes(string name, string expected)
+    {
+        var image = FirmwareImage.Parse(TestImage.Create(TestImage.Smbios("Board", "1.C0"), 300, 110, name: name));
+
+        Assert.Equal(expected, image.ReadSettings()[0].Name);
+    }
+
+    [Theory]
+    [InlineData("Board", "1.C0", "08/25/2026", ImageMatch.Exact)]
+    [InlineData("Board", "1.B0", "08/25/2026", ImageMatch.DateOnly)]
+    [InlineData("Board", "1.C0", "01/01/2026", ImageMatch.None)]
+    [InlineData("Board", "", "", ImageMatch.None)]
+    [InlineData("Other", "1.C0", "08/25/2026", ImageMatch.OtherBoard)]
+    [InlineData("Other", "1.B0", "08/25/2026", ImageMatch.OtherBoard)]
+    [InlineData("Default string", "1.C0", "08/25/2026", ImageMatch.UnknownBoard)]
+    [InlineData(null, "1.C0", "08/25/2026", ImageMatch.UnknownBoard)]
+    public void Compares_board_version_and_date(string? model, string version, string date, ImageMatch expected) =>
+        Assert.Equal(expected, FirmwareImage.Parse(TestImage.Create()).Compare(new BoardInfo("Vendor", model, version, date)));
+
+    [Theory]
+    [InlineData("Board WIFI II (MS-7E13)", "Board II (MS-7E13)", ImageMatch.Exact)]
+    [InlineData("Board", " BOARD ", ImageMatch.Exact)]
+    [InlineData("Board (MS-7E13)", "Board (MS-7E12)", ImageMatch.OtherBoard)]
+    [InlineData("Default string", "Board", ImageMatch.UnknownBoard)]
+    public void Compares_the_model_that_the_image_states(string model, string installed, ImageMatch expected) =>
+        Assert.Equal(expected, FirmwareImage.Parse(TestImage.Create(TestImage.Smbios(model, "1.C0"), 300, 110))
+            .Compare(new BoardInfo("Vendor", installed, "1.C0", "08/25/2026")));
+
+    [Theory]
+    [InlineData("Other", "1.C0", "08/25/2026", true, "This image is for Board, but Vendor Other is installed.")]
+    [InlineData("Board", "1.C0", "01/01/2026", true, "This image is not BIOS 1.C0 (01/01/2026)")]
+    [InlineData("Board", "1.B0", "08/25/2026", false, "--allow-unknown-version")]
+    [InlineData(null, "1.C0", "08/25/2026", false, "--allow-unknown-version")]
+    public void Does_not_read_variables_with_a_wrong_or_unconfirmed_image(
+        string? model, string version, string date, bool allowed, string message)
+    {
+        var error = Assert.Throws<InvalidDataException>(() => BiosCommands.ReadValues(
+            new BoardInfo("Vendor", model, version, date), TestImage.Create(), allowed, new BiosCatalog([]),
+            () => throw new InvalidOperationException()));
+
+        Assert.Contains(message, error.Message);
+    }
+
+    [Theory]
+    [InlineData("Board", "1.C0", false, false)]
+    [InlineData("Board", "1.B0", true, false)]
+    [InlineData("Board", "1.B0", false, true)]
+    [InlineData("Default string", "1.C0", true, false)]
+    public void Reads_values_with_an_exact_allowed_or_catalog_image(string model, string version, bool allowed, bool isKnown)
+    {
+        var content = TestImage.Create(TestImage.Smbios(model, "1.C0"), 300, 110);
+        var board = new BoardInfo("Vendor", "Board", version, "08/25/2026");
+        var known = new CatalogImage(version, "08/25/2026", new Uri("https://example.com/bios.zip"), BiosCatalog.Hash(content));
+        var catalog = new BiosCatalog(isKnown ? [new CatalogBoard("Vendor", "Board", "AM5", [known])] : []);
+
+        var reading = BiosCommands.ReadValues(board, content, allowed, catalog, () => [CpuSetup(new byte[8])]);
+
+        Assert.Equal(4, reading.Values.Count);
+        Assert.Null(Snapshot.Create(board, reading).Warnings);
+    }
+
+    [Fact]
+    public void Snapshot_tells_which_part_of_the_image_was_not_read()
+    {
+        byte[] unknown = [.. new byte[16], 24, 0, 1, 0];
+        byte[] content = [.. TestImage.Create(), .. TestImage.Volume(TestImage.Section(0x02, unknown))];
+        var board = new BoardInfo("Vendor", "Board", "1.C0", "08/25/2026");
+
+        var reading = BiosCommands.ReadValues(board, content, false, new BiosCatalog([]), () => []);
+
+        var warning = Assert.Single(Snapshot.Create(board, reading).Warnings!);
+        Assert.StartsWith("Part of the BIOS image was not read", warning);
+        Assert.Contains("unknown encoding", warning);
+    }
 
     [Fact]
     public void Compares_only_static_defaults_in_two_images_in_argument_order()
@@ -245,6 +320,8 @@ public class FirmwareImageTests
     }
 
     private static IReadOnlyList<BiosSettingValue> Values(FirmwareImage image, byte[] data) =>
-        BiosSettingValue.Read(image.ReadSettings(),
-            [new UefiVariable("CpuSetup", TestImage.CpuSetupGuid, UefiVariableAttributes.None, data)]);
+        BiosSettingValue.Read(image.ReadSettings(), [CpuSetup(data)]);
+
+    private static UefiVariable CpuSetup(byte[] data) =>
+        new("CpuSetup", TestImage.CpuSetupGuid, UefiVariableAttributes.None, data);
 }

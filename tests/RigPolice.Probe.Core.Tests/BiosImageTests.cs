@@ -46,7 +46,8 @@ public class BiosImageTests(ITestOutputHelper output)
 
         Assert.Equal(
             expected.VersionInImage ? ImageMatch.Exact : ImageMatch.DateOnly,
-            image.Compare(expected.BiosVersion, expected.BiosDate));
+            image.Compare(board with { BiosVersion = expected.BiosVersion, BiosDate = expected.BiosDate }));
+        Assert.DoesNotContain(settings, s => s.Name.Contains('\e') || s.Options.Any(o => o.Label.Contains('\e')));
         Assert.True(expected.Settings == settings.Count,
             $"{expected.Board}: expected {expected.Settings} settings, found {settings.Count}.");
         Assert.Contains(settings, s => s.Name == expected.Sample.Name
