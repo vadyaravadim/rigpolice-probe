@@ -6,6 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
+        The quickest way is `rigprobe report`, run as administrator. It suggests settings and prints a link that fills in most of this form.
         Compare **5 settings** that Probe reads with what your BIOS menu shows. At least 2 of them should differ from the default, for example XMP/EXPO, a power limit or a fan setting.
         Please do not attach the BIOS image: it belongs to the vendor.
   - type: input

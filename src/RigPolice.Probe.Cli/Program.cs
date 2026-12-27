@@ -99,9 +99,20 @@ try
             arguments.Allow("--output", "--seconds");
             return SensorCommands.Read(arguments.Seconds(DefaultSeconds), arguments["--output"]);
 
+        case ["report"] or ["report", _]:
+            arguments.Allow("--output", "--allow-unknown-version");
+            var acceptUnknownImage = arguments.Has("--allow-unknown-version");
+            if ((arguments.Words.ElementAtOrDefault(1) ?? SnapshotCommands.FindImage(acceptUnknownImage)) is not { } reportImage)
+                return ExitCode.Failure;
+
+            return BoardReport.Save(
+                reportImage,
+                arguments["--output"] ?? Path.Combine(Directory.CreateDirectory(ProbeHome.Root).FullName, "report.txt"),
+                acceptUnknownImage);
+
         case ["bios", "check"]:
             arguments.Allow("--all");
-            return BiosCommands.Check(arguments.Has("--all"));
+            return BiosCommands.Check(arguments.Has("--all"), Console.Out);
 
         case ["bios", "read", var biosImage]:
             arguments.Allow("--find", "--output", "--allow-unknown-version");
@@ -145,16 +156,18 @@ static void PrintUsage() => Console.WriteLine("""
       rigprobe bios identify <image>               Print the board, version and checksum of a BIOS image
       rigprobe bios check [--all]                  Check whether Windows can read the BIOS settings
       rigprobe bios read <image> [--find <text>]   Print BIOS settings, all or by name and menu
+      rigprobe report [<image>]                    Prepare a board report: settings to compare and a filled-in form link
 
     Options:
-      --output <file>            Save as JSON (snapshot, sensors, bios read)
+      --output <file>            Save as JSON (snapshot, sensors, bios read) or text (report)
       --seconds <1-3600>         How long to measure sensors (sensors, snapshot)
       --allow-unknown-version    Accept an image that does not state its version, as on ASRock boards
       --version                  Print the version of rigprobe
 
-    Without <image>, snapshot uses the one in %USERPROFILE%\rigprobe\bios. Without --output, it saves
-    to %USERPROFILE%\rigprobe\snapshots, where diff finds the last two.
-    For snapshot and bios read, <image> must match the installed BIOS exactly.
+    Without <image>, snapshot and report use the one in %USERPROFILE%\rigprobe\bios. Without --output,
+    snapshot saves to %USERPROFILE%\rigprobe\snapshots, where diff finds the last two, and report saves
+    to %USERPROFILE%\rigprobe\report.txt.
+    For snapshot, bios read and report, <image> must match the installed BIOS exactly.
     For bios diff, use two unpacked BIOS files from the board vendor.
     It is only read, never flashed.
     """);

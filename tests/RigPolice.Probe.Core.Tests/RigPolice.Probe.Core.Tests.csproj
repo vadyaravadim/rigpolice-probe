@@ -20,4 +20,7 @@
     <ProjectReference Include="..\..\src\RigPolice.Probe.Cli\RigPolice.Probe.Cli.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="../../.github/ISSUE_TEMPLATE/board-report.yml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
