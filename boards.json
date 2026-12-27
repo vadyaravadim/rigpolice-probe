@@ -1,0 +1,68 @@
+[
+  {
+    "id": "msi-mag-b760m-mortar-ii",
+    "vendor": "MSI",
+    "model": "MAG B760M MORTAR II (MS-7E13)",
+    "bios": "1.C0",
+    "settings": "verified",
+    "sensors": "verified"
+  },
+  {
+    "id": "msi-mag-b650-tomahawk-wifi",
+    "vendor": "MSI",
+    "model": "MAG B650 TOMAHAWK WIFI (MS-7D75)",
+    "bios": "1.Q0",
+    "settings": "menus",
+    "sensors": "untested"
+  },
+  {
+    "id": "asus-rog-strix-z790-e-gaming-wifi",
+    "vendor": "ASUS",
+    "model": "ROG STRIX Z790-E GAMING WIFI",
+    "bios": "3202",
+    "settings": "menus",
+    "sensors": "untested"
+  },
+  {
+    "id": "asus-rog-strix-b650e-f-gaming-wifi",
+    "vendor": "ASUS",
+    "model": "ROG STRIX B650E-F GAMING WIFI",
+    "bios": "3881",
+    "settings": "menus",
+    "sensors": "untested"
+  },
+  {
+    "id": "asrock-z790-steel-legend-wifi",
+    "vendor": "ASRock",
+    "model": "Z790 Steel Legend WiFi",
+    "bios": "23.01",
+    "settings": "menus",
+    "sensors": "untested"
+  },
+  {
+    "id": "asrock-b650-steel-legend-wifi",
+    "vendor": "ASRock",
+    "model": "B650 Steel Legend WiFi",
+    "bios": "4.70",
+    "settings": "menus",
+    "sensors": "untested"
+  },
+  {
+    "id": "gigabyte-z790-aorus-elite-ax",
+    "vendor": "Gigabyte",
+    "model": "Z790 AORUS ELITE AX",
+    "bios": "F17",
+    "settings": "menus",
+    "sensors": "untested",
+    "revision": "1.0"
+  },
+  {
+    "id": "gigabyte-b650-aorus-elite-ax",
+    "vendor": "Gigabyte",
+    "model": "B650 AORUS ELITE AX",
+    "bios": "F42",
+    "settings": "menus",
+    "sensors": "untested",
+    "revision": "1.0/1.1"
+  }
+]

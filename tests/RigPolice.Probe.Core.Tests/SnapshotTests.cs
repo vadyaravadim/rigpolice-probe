@@ -359,7 +359,7 @@ public class SnapshotTests
 
     [Theory]
     [InlineData("MAG B760M MORTAR II (MS-7E13)", "true")]
-    [InlineData("ROG STRIX Z790-E GAMING WIFI", "false")]
+    [InlineData("Unknown board", "false")]
     public void File_says_whether_values_were_verified_on_this_board(string model, string verified)
     {
         SensorSummary[] sensors =

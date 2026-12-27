@@ -10,8 +10,8 @@ export, not the import: see [Probe and SCEWIN](#probe-and-scewin).
 
 **Values are verified on one board: MSI MAG B760M MORTAR II (MS-7E13).** When Probe reads settings on any
 other board, it prints a warning, and saved files carry `settingsVerified` and `sensorsVerified`. Tried it on your board?
-[Send a board report](#send-a-board-report),
-even if everything works.
+[Send a board report](https://github.com/vadyaravadim/rigpolice-probe/blob/main/docs/board-report.md),
+even if everything works. Checked boards are listed in [boards.json](https://github.com/vadyaravadim/rigpolice-probe/blob/main/boards.json).
 
 **You need** administrator rights to read settings and sensors. BIOS settings also need the BIOS image of exactly the
 installed version. `rigprobe init` opens the right vendor page in your browser and finds the downloaded file. CPU and motherboard sensors need the PawnIO driver. The program is not code
@@ -336,6 +336,8 @@ value nor a group of similar settings establishes which setting the firmware act
 | 3 | Access denied, usually because administrator rights are required |
 
 ### Send a board report
+
+Follow the [step-by-step guide with screenshots](https://github.com/vadyaravadim/rigpolice-probe/blob/main/docs/board-report.md). In short:
 
 ```
 rigprobe report

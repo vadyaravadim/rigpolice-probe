@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using RigPolice.Probe.Cli;
+using RigPolice.Probe.Core.Firmware;
 
 namespace RigPolice.Probe.Core.Tests;
 
@@ -46,7 +47,7 @@ public sealed class BiosCatalogTests
         });
 
         var keys = BiosCatalog.Embedded.Boards.SelectMany(b => b.Images.Select(i =>
-            $"{b.Vendor}|{BiosCatalog.GetModelKey(b.Model)}|{i.Version}".ToUpperInvariant())).ToList();
+            $"{b.Vendor}|{BoardInfo.GetModelKey(b.Model)}|{i.Version}".ToUpperInvariant())).ToList();
         Assert.Equal(keys.Count, keys.Distinct().Count());
     }
 
