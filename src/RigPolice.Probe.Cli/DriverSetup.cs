@@ -17,7 +17,7 @@ internal sealed class DriverSetup(bool isInstalled, Func<int> install, TextReade
 
         output.WriteLine();
         output.WriteLine("CPU and motherboard sensors need the PawnIO driver, which is not installed. BIOS settings do not need it.");
-        output.WriteLine("winget can download and install it. Some anti-cheats have blocked older versions of this driver.");
+        output.WriteLine("winget can download and install it.");
         if (!Question.Ask("Install PawnIO?", input, output))
             return;
 

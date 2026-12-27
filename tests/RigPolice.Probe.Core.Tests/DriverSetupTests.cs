@@ -18,7 +18,7 @@ public class DriverSetupTests
 
         Assert.Equal(expected, installs);
         Assert.EndsWith("Install PawnIO? [y/N] ", output);
-        Assert.Contains("winget can download and install it. Some anti-cheats have blocked older versions of this driver.", output);
+        Assert.Contains("winget can download and install it.", output);
     }
 
     [Fact]
