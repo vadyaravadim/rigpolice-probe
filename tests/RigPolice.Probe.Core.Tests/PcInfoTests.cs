@@ -68,6 +68,29 @@ public class PcInfoTests
         Assert.Null(change.After);
     }
 
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""{"pcie":[],"displays":[]}""")]
+    [InlineData("""{"memory":[],"displays":[]}""")]
+    [InlineData("""{"memory":[],"pcie":[]}""")]
+    public void Diff_leaves_out_hardware_when_a_list_was_removed_by_hand(string pc)
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, $$"""{"formatVersion":1,"board":{"model":"X"},"pc":{{pc}} }""");
+            var trimmed = Snapshot.Load(path);
+            var full = Create(new PcInfo([Module], [Card], [Monitor]));
+
+            Assert.Null(SnapshotDiff.Compare(trimmed, full).Pc);
+            Assert.Null(SnapshotDiff.Compare(full, trimmed).Pc);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     private static Snapshot Create(PcInfo pc) => Snapshot.Create(new BoardInfo("MSI", "Board", "1", "01/01/2026"), pc: pc);
 
     private static byte[] Memory(ushort size, uint extendedSize)

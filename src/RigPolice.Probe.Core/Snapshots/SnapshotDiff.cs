@@ -55,7 +55,7 @@ public sealed record SensorChange(SensorSummary Before, SensorSummary After);
 /// <param name="Sensors">Sensors whose average changed, or null when a snapshot has none.</param>
 /// <param name="MainSensors">The most important of them, with core clocks averaged. Null when a snapshot has no sensors.</param>
 /// <param name="Loads">CPU and GPU load, also when unchanged. Null when a snapshot has no sensors.</param>
-/// <param name="Pc">Changes in memory, PCI Express and displays, or null when a snapshot has none of them.</param>
+/// <param name="Pc">Changes in memory, PCI Express and displays, or null when a snapshot lacks any of them.</param>
 public sealed record SnapshotDiff(
     IReadOnlyList<SettingChange>? Settings,
     IReadOnlyList<SensorChange>? Sensors,
@@ -90,7 +90,9 @@ public sealed record SnapshotDiff(
             }
         }
 
-        var pc = before.Pc is not null && after.Pc is not null ? PcDiff.Compare(before.Pc, after.Pc) : null;
+        var pc = before.Pc is { Memory: not null, Pcie: not null, Displays: not null } &&
+            after.Pc is { Memory: not null, Pcie: not null, Displays: not null }
+                ? PcDiff.Compare(before.Pc, after.Pc) : null;
 
         var limits = IntelRaplComparison.Compare(before, after);
         if (before.Sensors is not { } old || after.Sensors is not { } current)

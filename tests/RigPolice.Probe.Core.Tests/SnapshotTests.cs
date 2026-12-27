@@ -28,9 +28,10 @@ public class SnapshotTests
 
     [Theory]
     [InlineData("\"settings\":[null]", "settings[0]")]
-    [InlineData("\"settings\":[{\"value\":1,\"path\":[]}]", "settings[0].name")]
-    [InlineData("\"settings\":[{\"value\":1,\"name\":\"X\"}]", "settings[0].path")]
-    [InlineData("\"settings\":[{\"value\":1,\"name\":\"X\",\"path\":[null]}]", "settings[0].path")]
+    [InlineData("\"settings\":[{\"value\":1,\"offset\":1,\"path\":[]}]", "settings[0].name")]
+    [InlineData("\"settings\":[{\"value\":1,\"offset\":1,\"name\":\"X\"}]", "settings[0].path")]
+    [InlineData("\"settings\":[{\"value\":1,\"offset\":1,\"name\":\"X\",\"path\":[null]}]", "settings[0].path")]
+    [InlineData("\"settings\":[{\"value\":1,\"offset\":1,\"name\":\"X\",\"path\":[]}]", "settings[0].variable")]
     [InlineData("\"sensors\":[null]", "sensors[0]")]
     [InlineData("\"sensors\":[{\"min\":1,\"average\":1,\"max\":1,\"type\":\"Clock\",\"name\":\"X\",\"unit\":\"MHz\"}]", "sensors[0].device")]
     [InlineData("\"sensors\":[{\"min\":1,\"average\":1,\"max\":1,\"device\":\"X\",\"name\":\"X\",\"unit\":\"MHz\"}]", "sensors[0].type")]
@@ -58,6 +59,7 @@ public class SnapshotTests
 
     [Theory]
     [InlineData("\"settings\":[{\"name\":\"X\",\"path\":[]}]", "value")]
+    [InlineData("\"settings\":[{\"name\":\"X\",\"path\":[],\"variable\":\"Setup\",\"value\":1}]", "offset")]
     [InlineData("\"sensors\":[{\"device\":\"X\",\"type\":\"Clock\",\"name\":\"X\",\"unit\":\"MHz\",\"min\":1,\"max\":1}]", "average")]
     [InlineData("\"pc\":{\"memory\":[{}]}", "sizeGb")]
     public void Refuses_a_missing_number_instead_of_reading_zero(string part, string missing)
