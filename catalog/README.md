@@ -22,7 +22,7 @@ You need PowerShell 7.4 or later and the .NET 10 SDK. Copy the download link fro
 
 `-Url` takes several links separated by commas. The script downloads each file, reads the board, version and date from the image,
 and creates or updates one file per board. Do not edit these values by hand. Then open a pull request that changes only
-these files: CI refuses other changes beside them. It downloads only the
+these files: in pull requests from forks, CI refuses other changes beside them. It downloads only the
 added or changed images and compares every value except `socket`, which the reviewer checks.
 A weekly job checks that all links still work.
 
