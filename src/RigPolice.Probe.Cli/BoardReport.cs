@@ -105,7 +105,7 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
     private static string Name(BiosSettingValue value) =>
         string.Join(" > ", value.Setting.Path.Append(value.Setting.Name).Select(Clean));
 
-    private static string Clean(string text) => Spaces().Replace(Placeholders().Replace(text, ""), " ").Trim();
+    internal static string Clean(string text) => Spaces().Replace(Placeholders().Replace(text, ""), " ").Trim();
 
     private static string Text(BiosSettingValue value) => value.Label is { } label ? Clean(label) : $"{value.Value}";
 

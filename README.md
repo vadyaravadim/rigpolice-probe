@@ -41,6 +41,7 @@ Setup > Overclocking > DigitALL Power > CPU Loadline Saturation Control = Auto (
 > This page describes 0.2.0-beta.3 and later. In 0.1.0 there is no `init`, `report`, `bios diff` or `power-limits`, no comparison
 > across BIOS versions and no `compare_bios_images` for AI clients. There, download the BIOS image yourself and name the files:
 > `rigprobe snapshot <image> --output before.json`, then `rigprobe diff before.json after.json`.
+> `report --link` and `report --html` need a version after 0.2.0-beta.2.
 > Betas are marked Pre-release on the [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page.
 
 Download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and unpack it.
@@ -175,6 +176,35 @@ For example, a comparison might show:
 Older snapshots still work. Missing defaults and defaults computed by firmware expressions are unknown,
 not zero. Probe compares only defaults known on both sides. The BIOS can override these defaults at runtime:
 they do not tell you what `Auto` applied. Sensor readings are separate measurements.
+
+### Share your settings on a forum
+
+```
+rigprobe snapshot
+rigprobe report --link
+```
+
+This prints a link to a short report of the last snapshot, so you can post it with a question instead of a stack of BIOS
+photos. It also prints the link as Markdown and BBCode. The report shows the board, CPU, graphics card, memory, main sensor
+readings and changed settings from the overclocking menu, or from all menus if none are there. It also says how many settings
+changed in total.
+
+The whole report is inside the link, after `#`. Probe sends nothing, and browsers do not send that part to the server:
+rigpolice.com only has the page that draws it. Anyone with the link can read the report, and you cannot take it back.
+Anyone can also edit a link, so a report is not proof of the values in it.
+
+For the full report, make a file:
+
+```
+rigprobe report --html
+```
+
+It saves one web page, `%USERPROFILE%\rigprobe\report.html`. It shows the board, hardware, main sensor readings, BIOS settings that differ from the default and a
+searchable list of all settings. The page works offline and loads nothing from the internet. If the forum does not accept
+`.html` files, attach it in a zip or take a screenshot of the top part. To choose the files yourself, use
+`rigprobe report --html before.json --output before.html` or `rigprobe report --link before.json`.
+
+Neither has serial numbers, but look through the report before you share it: it lists your hardware and BIOS settings.
 
 ### Use with an AI client
 
@@ -435,7 +465,7 @@ If the image or the PC does not state its board model, this option is needed too
 ## Uninstall
 
 Run `winget uninstall --id RigPolice.Probe --exact` in a regular terminal, or delete the folder if you used the zip. Also delete
-`%USERPROFILE%\rigprobe`, which holds your snapshots, board report and BIOS images. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
+`%USERPROFILE%\rigprobe`, which holds your snapshots, reports and BIOS images. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
 If you installed the PawnIO driver only for Probe, remove it with `winget uninstall --id namazso.PawnIO --exact`.
 
 ## Limits

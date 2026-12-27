@@ -3,7 +3,7 @@ namespace RigPolice.Probe.Cli;
 /// <summary>Splits a command line into words and options such as "--seconds 60" or "--all".</summary>
 internal sealed class Arguments
 {
-    private static readonly string[] Flags = ["--all", "--allow-unknown-version"];
+    private static readonly string[] Flags = ["--all", "--allow-unknown-version", "--html", "--link"];
     private readonly Dictionary<string, string> _options = [];
 
     public string[] Words { get; }

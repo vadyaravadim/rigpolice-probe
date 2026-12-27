@@ -26,6 +26,55 @@ public class SnapshotTests
         Assert.Null(SnapshotDiff.Compare(unknown, unknown).IntelRapl);
     }
 
+    [Theory]
+    [InlineData("\"settings\":[null]", "settings[0]")]
+    [InlineData("\"settings\":[{\"value\":1,\"path\":[]}]", "settings[0].name")]
+    [InlineData("\"settings\":[{\"value\":1,\"name\":\"X\"}]", "settings[0].path")]
+    [InlineData("\"settings\":[{\"value\":1,\"name\":\"X\",\"path\":[null]}]", "settings[0].path")]
+    [InlineData("\"sensors\":[null]", "sensors[0]")]
+    [InlineData("\"sensors\":[{\"min\":1,\"average\":1,\"max\":1,\"type\":\"Clock\",\"name\":\"X\",\"unit\":\"MHz\"}]", "sensors[0].device")]
+    [InlineData("\"sensors\":[{\"min\":1,\"average\":1,\"max\":1,\"device\":\"X\",\"name\":\"X\",\"unit\":\"MHz\"}]", "sensors[0].type")]
+    [InlineData("\"sensors\":[{\"min\":1,\"average\":1,\"max\":1,\"device\":\"X\",\"type\":\"Clock\",\"unit\":\"MHz\"}]", "sensors[0].name")]
+    [InlineData("\"sensors\":[{\"min\":1,\"average\":1,\"max\":1,\"device\":\"X\",\"type\":\"Clock\",\"name\":\"X\"}]", "sensors[0].unit")]
+    [InlineData("\"warnings\":[null]", "warnings[0]")]
+    [InlineData("\"pc\":{\"memory\":[null]}", "pc.memory[0]")]
+    [InlineData("\"pc\":{\"pcie\":[{\"generation\":1,\"lanes\":1,\"maxGeneration\":1,\"maxLanes\":1,\"name\":\"X\"}]}", "pc.pcie[0].kind")]
+    [InlineData("\"pc\":{\"pcie\":[{\"generation\":1,\"lanes\":1,\"maxGeneration\":1,\"maxLanes\":1,\"kind\":\"X\"}]}", "pc.pcie[0].name")]
+    [InlineData("\"pc\":{\"displays\":[{\"width\":1,\"height\":1,\"refreshRate\":1,\"maxRefreshRate\":1}]}", "pc.displays[0].name")]
+    public void Names_the_missing_value_of_a_damaged_file(string part, string missing)
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, $$"""{"formatVersion":1,"board":{"model":"X"},{{part}} }""");
+
+            Assert.EndsWith($"is damaged: {missing} is missing.", Assert.Throws<InvalidDataException>(() => Snapshot.Load(path)).Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Theory]
+    [InlineData("\"settings\":[{\"name\":\"X\",\"path\":[]}]", "value")]
+    [InlineData("\"sensors\":[{\"device\":\"X\",\"type\":\"Clock\",\"name\":\"X\",\"unit\":\"MHz\",\"min\":1,\"max\":1}]", "average")]
+    [InlineData("\"pc\":{\"memory\":[{}]}", "sizeGb")]
+    public void Refuses_a_missing_number_instead_of_reading_zero(string part, string missing)
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, $$"""{"formatVersion":1,"board":{"model":"X"},{{part}} }""");
+
+            Assert.Contains($"'{missing}'", Assert.Throws<InvalidDataException>(() => Snapshot.Load(path)).Message);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void Omits_unavailable_package_limits()
     {

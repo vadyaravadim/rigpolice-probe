@@ -17,7 +17,7 @@ public sealed record SnapshotSetting(
     string Name,
     IReadOnlyList<string> Path,
     BiosSettingKind Kind,
-    decimal Value,
+    [property: JsonRequired] decimal Value,
     string? Label,
     string Help,
     string Variable,
@@ -99,8 +99,26 @@ public sealed record Snapshot(
 
         if (snapshot is not { Board: not null, FormatVersion: CurrentVersion })
             throw new InvalidDataException($"{path} is not a snapshot of version {CurrentVersion}.");
+        if (snapshot.FindMissingValue() is { } missing)
+            throw new InvalidDataException($"{path} is damaged: {missing} is missing.");
 
         return snapshot;
+    }
+
+    private string? FindMissingValue()
+    {
+        return Find("settings", Settings, s => s.Name is null ? "name" : s.Path is null || s.Path.Contains(null!) ? "path" : null)
+            ?? Find("sensors", Sensors, s =>
+                s.Device is null ? "device" : s.Type is null ? "type" : s.Name is null ? "name" : s.Unit is null ? "unit" : null)
+            ?? Find("warnings", Warnings, _ => null)
+            ?? Find("pc.memory", Pc?.Memory, _ => null)
+            ?? Find("pc.pcie", Pc?.Pcie, d => d.Kind is null ? "kind" : d.Name is null ? "name" : null)
+            ?? Find("pc.displays", Pc?.Displays, d => d.Name is null ? "name" : null);
+
+        static string? Find<T>(string list, IReadOnlyList<T>? items, Func<T, string?> findField) => items?
+            .Select((item, index) => item is null ? $"{list}[{index}]"
+                : findField(item) is { } field ? $"{list}[{index}].{field}" : null)
+            .FirstOrDefault(missing => missing is not null);
     }
 
     private static SnapshotSetting ToSnapshot(BiosSettingValue value) => new(
