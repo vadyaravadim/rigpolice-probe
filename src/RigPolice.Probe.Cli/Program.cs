@@ -1,5 +1,6 @@
 using RigPolice.Probe.Cli;
 using RigPolice.Probe.Cli.Mcp;
+using RigPolice.Probe.Core.Firmware;
 
 const int DefaultSeconds = 3, SnapshotSeconds = 10;
 
@@ -25,10 +26,26 @@ try
         return SnapshotCommands.Diff(before, after, arguments.Has("--all"));
     }
 
+    if (arguments.Words is ["diff"])
+    {
+        arguments.Allow("--all");
+        var (older, newer) = new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName).FindLastTwo();
+        Console.WriteLine($"Before: {older}");
+        Console.WriteLine($"After:  {newer}");
+        Console.WriteLine();
+        return SnapshotCommands.Diff(older, newer, arguments.Has("--all"));
+    }
+
     if (arguments.Words is ["bios", "diff", var oldImage, var newImage])
     {
         arguments.Allow();
         return BiosCommands.Diff(oldImage, newImage, Console.Out, Console.Error);
+    }
+
+    if (arguments.Words is ["bios", "identify", var unknownImage])
+    {
+        arguments.Allow();
+        return BiosCommands.Identify(unknownImage, Console.Out);
     }
 
     if (!OperatingSystem.IsWindows())
@@ -39,6 +56,17 @@ try
 
     switch (arguments.Words)
     {
+        case ["init"]:
+            arguments.Allow("--allow-unknown-version");
+            var installed = BoardInfo.Read();
+            Console.WriteLine($"Board: {installed.Vendor} {installed.Model}");
+            Console.WriteLine($"BIOS:  {installed.BiosVersion} ({installed.BiosDate})");
+            var acceptUnknownVersion = arguments.Has("--allow-unknown-version");
+            if (BiosSetup.Create(acceptUnknownVersion, Console.Out).Ensure(installed) is null)
+                return ExitCode.Failure;
+            Console.WriteLine($"Next: run rigprobe snapshot{(acceptUnknownVersion ? " --allow-unknown-version" : "")} as administrator, before and after a change, then rigprobe diff.");
+            return ExitCode.Success;
+
         case ["snapshot"] or ["snapshot", _]:
             arguments.Allow("--output", "--pipe", "--seconds", "--allow-unknown-version");
             var image = arguments.Words.ElementAtOrDefault(1);
@@ -47,8 +75,12 @@ try
             if (arguments["--pipe"] is { } pipe)
                 return SnapshotCommands.Send(pipe, image, seconds, allowUnknownVersion);
 
-            var output = arguments["--output"] ?? throw new ArgumentException("snapshot needs --output <file>.");
-            SnapshotCommands.Save(SnapshotCommands.Take(image, seconds, allowUnknownVersion), output);
+            var output = arguments["--output"] ?? new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName)
+                .GetNewFile($"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}");
+            image ??= SnapshotCommands.FindImage(allowUnknownVersion);
+
+            SnapshotCommands.Save(SnapshotCommands.Take(image, seconds, allowUnknownVersion), output,
+                arguments.Has("--output") ? FileMode.Create : FileMode.CreateNew);
             return ExitCode.Success;
 
         case ["mcp"]:
@@ -100,8 +132,9 @@ static void PrintUsage() => Console.WriteLine("""
     rigprobe - RigPolice Probe
 
     Usage:
-      rigprobe snapshot [<image>] --output <file>  Save sensors and hardware, and BIOS settings if an image is given
-      rigprobe diff <before> <after> [--all]       Show what changed between two saved files
+      rigprobe init                                Find the image of the installed BIOS, or help you download it
+      rigprobe snapshot [<image>]                  Save BIOS settings, sensors and hardware
+      rigprobe diff [<before> <after>] [--all]     Show what changed between two files, or the last two snapshots
 
       rigprobe mcp [--folder <folder>]             Let an AI client take, read and compare snapshots
 
@@ -109,15 +142,18 @@ static void PrintUsage() => Console.WriteLine("""
       rigprobe sensors                             Print temperatures, voltages, power, clocks and fans
       rigprobe pc                                  Print memory, PCI Express links and displays
       rigprobe bios diff <before> <after>          Compare defaults and menus in two BIOS images
+      rigprobe bios identify <image>               Print the board, version and checksum of a BIOS image
       rigprobe bios check [--all]                  Check whether Windows can read the BIOS settings
       rigprobe bios read <image> [--find <text>]   Print BIOS settings, all or by name and menu
 
     Options:
-      --output <file>            Save as JSON (sensors, bios read)
+      --output <file>            Save as JSON (snapshot, sensors, bios read)
       --seconds <1-3600>         How long to measure sensors (sensors, snapshot)
       --allow-unknown-version    Accept an image that does not state its version, as on ASRock boards
       --version                  Print the version of rigprobe
 
+    Without <image>, snapshot uses the one in %USERPROFILE%\rigprobe\bios. Without --output, it saves
+    to %USERPROFILE%\rigprobe\snapshots, where diff finds the last two.
     For snapshot and bios read, <image> must match the installed BIOS exactly.
     For bios diff, use two unpacked BIOS files from the board vendor.
     It is only read, never flashed.

@@ -77,6 +77,18 @@ internal static class BiosCommands
         static string Name(BiosSetting setting) => string.Join(" > ", setting.Path.Append(setting.Name));
     }
 
+    public static int Identify(string path, TextWriter output)
+    {
+        var content = File.ReadAllBytes(path);
+        var board = FirmwareImage.Parse(content).ReadBoard();
+        output.WriteLine($"Vendor:  {board.Vendor}");
+        output.WriteLine($"Model:   {board.Model}");
+        output.WriteLine($"Version: {board.BiosVersion}");
+        output.WriteLine($"Date:    {board.BiosDate}");
+        output.WriteLine($"SHA-256: {BiosCatalog.Hash(content)}");
+        return ExitCode.Success;
+    }
+
     [SupportedOSPlatform("windows")]
     public static int Check(bool listAll)
     {
@@ -127,7 +139,8 @@ internal static class BiosCommands
     public static IReadOnlyList<BiosSettingValue> ReadValues(string imagePath, bool allowUnknownVersion)
     {
         var board = BoardInfo.Read();
-        var image = FirmwareImage.Parse(File.ReadAllBytes(imagePath));
+        var content = File.ReadAllBytes(imagePath);
+        var image = FirmwareImage.Parse(content);
 
         switch (image.Compare(board.BiosVersion ?? "", board.BiosDate ?? ""))
         {
@@ -136,7 +149,7 @@ internal static class BiosCommands
                     $"This image is not BIOS {board.BiosVersion} ({board.BiosDate}), which is installed. "
                     + "Values would be wrong, so nothing was read.");
 
-            case ImageMatch.DateOnly when !allowUnknownVersion:
+            case ImageMatch.DateOnly when !allowUnknownVersion && !BiosCatalog.Embedded.Confirms(content, board):
                 throw new InvalidDataException(
                     $"The build date matches, but version {board.BiosVersion} is not found in the image. If you are sure that it is "
                     + "the installed version for this board, add --allow-unknown-version.");

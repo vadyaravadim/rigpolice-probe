@@ -1,0 +1,13 @@
+{
+  "vendor": "ASUSTeK COMPUTER INC.",
+  "model": "ROG STRIX B650E-F GAMING WIFI",
+  "socket": "AM5",
+  "images": [
+    {
+      "version": "3881",
+      "date": "06/17/2026",
+      "url": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-B650E-F-GAMING-WIFI-ASUS-3881.ZIP",
+      "sha256": "309294a1b204a1e3717e768d2debddbd72c03d0ca6254ab41049d0b884a6bd4f"
+    }
+  ]
+}

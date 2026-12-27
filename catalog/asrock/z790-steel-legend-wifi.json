@@ -1,0 +1,13 @@
+{
+  "vendor": "ASRock",
+  "model": "Z790 Steel Legend WiFi",
+  "socket": "LGA1700",
+  "images": [
+    {
+      "version": "23.01",
+      "date": "12/09/2026",
+      "url": "https://download.asrock.com/BIOS/1700/Z790%20Steel%20Legend%20WiFi(23.01)ROM.zip",
+      "sha256": "825d9d777047cc68c991639cef211b79dbc6050c5a3227e37ef17d82c2979123"
+    }
+  ]
+}
