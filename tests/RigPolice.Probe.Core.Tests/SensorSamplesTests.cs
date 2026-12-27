@@ -50,6 +50,30 @@ public class SensorSamplesTests
     }
 
     [Theory]
+    [InlineData("Temperature", 0, false)]
+    [InlineData("Temperature", -20, false)]
+    [InlineData("Voltage", 0, false)]
+    [InlineData("Temperature", 45, true)]
+    [InlineData("Power", 30, true)]
+    [InlineData("Voltage", 1.2, true)]
+    public void Keeps_only_the_load_of_a_cpu_that_the_driver_did_not_read(string type, double value, bool wasRead)
+    {
+        var samples = new SensorSamples();
+        samples.Add("/amdcpu/0/load/0", "CPU", "Load", "CPU Core", "%", 5);
+        samples.Add("/amdcpu/0/voltage/0", "CPU", "Voltage", "Core (SVI2 TFN)", "V", 1.55f);
+        samples.Add("/amdcpu/0/clock/0", "CPU", "Clock", "Core #1", "MHz", 3600);
+        samples.Add("/amdcpu/0/other/0", "CPU", type, "Other", "", value);
+        samples.Add("/gpu-amd/0/load/0", "GPU", "Load", "GPU Core", "%", 5);
+        samples.Add("/gpu-amd/0/temperature/0", "GPU", "Temperature", "GPU Hot Spot", "°C", 50);
+        samples.Add("/lpc/nct6687d/0/voltage/4", "Board", "Voltage", "CPU VDD2", "V", 1.1);
+
+        var sensors = samples.Summarize();
+        string[] cpu = wasRead ? ["CPU Core", "Core (SVI2 TFN)", "Core #1", "Other"] : ["CPU Core"];
+        Assert.Equal([.. cpu, "GPU Core", "GPU Hot Spot", "CPU VDD2"], sensors.Select(s => s.Name));
+        Assert.Equal(wasRead, CpuSensors.WereRead(sensors));
+    }
+
+    [Theory]
     [InlineData(Mortar, "/lpc/nct6687d/0/voltage/4", "CPU VDD2")]
     [InlineData(Mortar, "/lpc/nct6687d/0/voltage/5", "DIMM")]
     [InlineData("Another board", "/lpc/nct6687d/0/voltage/4", "DIMM")]

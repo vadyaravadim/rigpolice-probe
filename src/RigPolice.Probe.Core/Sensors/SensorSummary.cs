@@ -30,14 +30,14 @@ internal sealed class SensorSamples
         values.Add(number);
     }
 
-    public IReadOnlyList<SensorSummary> Summarize() =>
+    public IReadOnlyList<SensorSummary> Summarize() => CpuSensors.DropFalseReadings(
     [
         // A device that does not report its temperature or power shows zero.
         .. _samples.Where(s => s.Key.Type is not ("Temperature" or "Power") || s.Value.Any(v => v != 0))
             .Select(s => new SensorSummary(
             s.Key.Device, s.Key.Type, s.Key.Name, s.Key.Unit,
             Round(s.Value.Min()), Round(s.Value.Average()), Round(s.Value.Max())))
-    ];
+    ]);
 
     private static double Round(double value) => Math.Round(value, 3);
 }

@@ -59,20 +59,27 @@ internal static class SensorCommands
             throw new UnauthorizedAccessException("Reading sensors requires administrator rights.");
 
         var board = BoardInfo.Read().Model;
-        List<string> warnings = SensorReader.IsDriverInstalled ? [] :
-        [
-            "The PawnIO driver is not installed, so CPU temperatures, clocks and power and all motherboard sensors are missing. "
-            + "Install it from https://pawnio.eu or with: winget install --id namazso.PawnIO --exact",
-        ];
-        foreach (var warning in warnings)
-            Console.Error.WriteLine($"Warning: {warning}");
+        List<string> warnings = [];
+        if (!SensorReader.IsDriverInstalled)
+            Warn("The PawnIO driver is not installed, so CPU temperatures, clocks, voltages and power and all motherboard sensors are missing. "
+                + "Install it from https://pawnio.eu or with: winget install --id namazso.PawnIO --exact");
 
         Console.Error.WriteLine($"Measuring for {seconds} s...");
         var sensors = SensorReader.Read(board, seconds, onSecond, cancellationToken);
 
-        if (SensorReader.IsDriverInstalled && !KnownBoards.AreVerified(board, sensors))
+        if (SensorReader.IsDriverInstalled && !CpuSensors.WereRead(sensors))
+            Warn("The PawnIO driver is installed, but CPU temperatures, clocks, voltages and power could not be read. "
+                + "Motherboard sensors may be missing too. Restart Windows or reinstall the driver. "
+                + "An anti-cheat may block it, or the CPU may be too new for Probe.");
+        else if (SensorReader.IsDriverInstalled && !KnownBoards.AreVerified(board, sensors))
             Console.Error.WriteLine(
                 "Warning: motherboard sensors are not verified on this board, so their names and values may be wrong.");
         return new(sensors, warnings);
+
+        void Warn(string text)
+        {
+            warnings.Add(text);
+            Console.Error.WriteLine($"Warning: {text}");
+        }
     }
 }
