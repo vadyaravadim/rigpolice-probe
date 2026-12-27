@@ -1,5 +1,7 @@
 # RigPolice Probe: read-only BIOS settings export for Windows
 
+**[⭐ Star Probe on GitHub](https://github.com/vadyaravadim/rigpolice-probe)** if it is useful to you: stars help other people who tune their PC find it.
+
 Probe reads your BIOS settings from Windows and saves them to a file, together with voltages, temperatures and PC hardware.
 Then it compares two files and lists what changed. It is a free command line tool by
 [RigPolice](https://rigpolice.com/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe) for people who tune
@@ -466,3 +468,8 @@ Images and expected results are listed in `tests/RigPolice.Probe.Core.Tests/bios
 ## License
 
 [Apache 2.0](LICENSE). See also [third-party notices](THIRD-PARTY-NOTICES.md).
+
+---
+
+Did Probe help you find a changed setting? **[⭐ Star it on GitHub](https://github.com/vadyaravadim/rigpolice-probe)**, or
+[send a board report](https://github.com/vadyaravadim/rigpolice-probe/blob/main/docs/board-report.md) to help verify more boards.
