@@ -33,6 +33,12 @@ Setup > Overclocking > DigitALL Power > CPU Loadline Saturation Control = Auto (
 
 ## Run
 
+> [!NOTE]
+> This page describes 0.2.0-beta.1 and later. In 0.1.0 there is no `init`, `report`, `bios diff` or `power-limits`, no comparison
+> across BIOS versions and no `compare_bios_images` for AI clients. There, download the BIOS image yourself and name the files:
+> `rigprobe snapshot <image> --output before.json`, then `rigprobe diff before.json after.json`.
+> Betas are marked Pre-release on the [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page.
+
 Download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and unpack it.
 Open a terminal as administrator in that folder and run `.\rigprobe.exe --help`. The examples below say `rigprobe`: with the
 zip, type `.\rigprobe.exe` instead. AI clients need the full path, see [Use with an AI client](#use-with-an-ai-client).
