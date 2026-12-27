@@ -53,8 +53,8 @@ public sealed class ArchitectureTests
         "kernel32.dll!GetCurrentProcess", "kernel32.dll!GetFirmwareType", "kernel32.dll!GetSystemFirmwareTable",
         "ntdll.dll!NtEnumerateSystemEnvironmentValuesEx", "user32.dll!DisplayConfigGetDeviceInfo", "user32.dll!EnumDisplaySettingsW",
         "user32.dll!GetDisplayConfigBufferSizes", "user32.dll!QueryDisplayConfig")]
-    [InlineData("rigprobe.dll", "shell32.dll!SHGetKnownFolderPath")]
-    public void Windows_functions_are_only_the_known_reading_ones(string assembly, params string[] functions) =>
+    [InlineData("rigprobe.dll", "shell32.dll!SHGetKnownFolderPath", "shell32.dll!ShellExecuteExW")]
+    public void Windows_functions_are_only_the_known_ones(string assembly, params string[] functions) =>
         Assert.Equal(functions, Read(assembly, reader =>
             from handle in reader.MethodDefinitions
             let method = reader.GetMethodDefinition(handle)
@@ -76,7 +76,7 @@ public sealed class ArchitectureTests
         "InvalidDataException..ctor", "Marshal.GetLastPInvokeError", "Marshal.GetLastSystemError", "Marshal.SetLastPInvokeError",
         "Marshal.SetLastSystemError", "MemoryStream..ctor", "Stream.ReadExactly", "Stream.Write", "Type.GetTypeFromHandle",
         "Type.get_Assembly", "Type.op_Equality")]
-    [InlineData("rigprobe.dll", @"^(LibreHardwareMonitor|Microsoft\.Win32)\.")]
+    [InlineData("rigprobe.dll", @"^(LibreHardwareMonitor|Microsoft\.Win32)\.", "SafeWaitHandle..ctor")]
     public void Only_known_members_reach_sensors_the_registry_files_and_other_code(
         string assembly, string types, params string[] members) =>
         Assert.Equal(members, Read(assembly, reader =>
@@ -89,7 +89,8 @@ public sealed class ArchitectureTests
             select $"{name}.{reader.GetString(member.Name)}"));
 
     [Theory]
-    [InlineData(@"\bProcess\b", "BiosSetup.cs", "DriverSetup.cs", "ElevatedSnapshot.cs")]
+    [InlineData(@"\bProcess\b", "BiosSetup.cs", "DriverSetup.cs", "ShellProcess.cs")]
+    [InlineData(@"\bShellProcess\b", "ElevatedSnapshot.cs", "ShellProcess.cs")]
     [InlineData(@"\bDriverSetup\b", "DriverSetup.cs", "Program.cs")]
     [InlineData(@"\bSystem\.IO\.Pipes\b", "ElevatedSnapshot.cs")]
     public void Command_line_starts_processes_and_opens_pipes_only_in_known_files(string code, params string[] files)

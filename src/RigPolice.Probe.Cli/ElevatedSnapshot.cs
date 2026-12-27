@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.Versioning;
 using System.Security.Principal;
@@ -17,27 +16,14 @@ internal static class ElevatedSnapshot
     [SupportedOSPlatform("windows")]
     public static async Task Start(string program, IEnumerable<string> arguments)
     {
-        var start = new ProcessStartInfo(program)
-        {
-            UseShellExecute = true,
-            Verb = "runas",
-            WindowStyle = ProcessWindowStyle.Hidden,
-        };
-        foreach (var argument in arguments)
-            start.ArgumentList.Add(argument);
-
-        Process? started;
         try
         {
-            started = Process.Start(start);
+            await ShellProcess.Run(program, arguments, "runas");
         }
         catch (Win32Exception exception)
         {
             throw new UnauthorizedAccessException($"Windows did not give Probe administrator rights: {exception.Message}", exception);
         }
-
-        using var process = started ?? throw new InvalidOperationException("Windows did not start Probe.");
-        await process.WaitForExitAsync();
     }
 
     public static async Task<Snapshot> Receive(Func<string, Task> start, Action<int> onSecond, CancellationToken cancellationToken)

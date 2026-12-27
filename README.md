@@ -3,7 +3,9 @@
 Probe reads your BIOS settings from Windows and saves them to a file, together with voltages, temperatures and PC hardware.
 Then it compares two files and lists what changed. It is a free command line tool by
 [RigPolice](https://rigpolice.com/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe) for people who tune
-their PC, and it works with AI agents too.
+their PC, and it works with AI agents too. See the
+[BIOS settings reader page](https://rigpolice.com/system/bios-settings-reader/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe)
+for a short guide and the list of checked motherboards.
 
 **It only reads settings.** Probe cannot change, unlock or restore them. If you are looking for SCEWIN, Probe covers the
 export, not the import: see [Probe and SCEWIN](#probe-and-scewin).
@@ -178,9 +180,9 @@ they do not tell you what `Auto` applied. Sensor readings are separate measureme
 read sensors and compare snapshots. It cannot change the BIOS or Windows, and Probe itself opens no network connection. The client
 does send the answers to its AI model.
 
-For clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
+For Claude Desktop and other clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
 [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code, Codex,
-opencode or Pi, run the command for your client.
+ChatGPT desktop, Google Antigravity, opencode or Pi, run the command for your client.
 
 Claude Code:
 
@@ -188,10 +190,19 @@ Claude Code:
 claude mcp add --scope user rigprobe -- rigprobe mcp
 ```
 
-Codex:
+Codex and ChatGPT desktop, which share their MCP settings:
 
 ```
 codex mcp add rigprobe -- rigprobe mcp
+```
+
+Without the Codex CLI, open Settings > MCP servers > Add server in ChatGPT, choose STDIO, enter the command `rigprobe` and the
+argument `mcp`, save and select Restart.
+
+Google Antigravity, with the Antigravity CLI:
+
+```
+agy mcp add rigprobe -- rigprobe mcp
 ```
 
 opencode:
@@ -207,7 +218,7 @@ pi mcp add rigprobe -- rigprobe mcp
 ```
 
 Other clients need the same command and argument in their MCP settings. If you use the zip, write the full path of
-`rigprobe.exe` after `--` instead of `rigprobe`.
+`rigprobe.exe` instead of the command `rigprobe`, after `--` or in the command field.
 
 Start the client as usual, not as administrator. Only taking a snapshot needs administrator rights, so Windows asks you
 each time. The request may only blink on the taskbar, and it says "Unknown publisher" because the file is not signed yet.
