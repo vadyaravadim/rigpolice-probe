@@ -158,7 +158,17 @@ internal static class SnapshotCommands
 
         Console.WriteLine();
         Console.WriteLine("Two snapshots show what changed, not why: load, room temperature and noise also move the readings.");
+        PrintStarRequest(Console.Out, Console.IsOutputRedirected);
         return ExitCode.Success;
+    }
+
+    internal static void PrintStarRequest(TextWriter output, bool isRedirected)
+    {
+        if (isRedirected)
+            return;
+
+        output.WriteLine();
+        output.WriteLine("Useful? A star on GitHub helps others find it: https://github.com/vadyaravadim/rigpolice-probe");
     }
 
     private static void PrintSensors(IReadOnlyCollection<SensorChange> sensors)
