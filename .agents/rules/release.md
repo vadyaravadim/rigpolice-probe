@@ -1,0 +1,16 @@
+---
+paths:
+  - '.github/workflows/release.yml'
+  - '.github/workflows/build.yml'
+  - 'tools/Publish.ps1'
+  - 'tools/Test-Release.ps1'
+  - 'mcpb/**'
+---
+
+# RigPolice Probe: release
+
+- A `v*` tag on a commit from `main` ships the release. A tag with a hyphen, such as `v0.2.0-beta.1`, is a beta.
+- Every release publishes its entry to the official MCP Registry. Only stable releases go to winget.
+- No NuGet package: it would need the .NET SDK, and Probe ships as one exe that needs no installation of .NET.
+- The exe is not code signed. The release carries `SHA256SUMS.txt`, and the README says that Windows may show a warning.
+- The README names a winget command as working only after winget-pkgs has accepted the package.
