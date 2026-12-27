@@ -16,10 +16,7 @@ public sealed record BiosSettingValue(BiosSetting Setting, decimal Value, string
                 || setting.Location.Read(variable.Span) is not { } value)
                 continue;
 
-            var label = setting.Kind == BiosSettingKind.Toggle
-                ? value == 0 ? "Disabled" : "Enabled"
-                : setting.Options.FirstOrDefault(option => option.Value == value && option.Label.Length > 0)?.Label;
-            values.Add(new BiosSettingValue(setting, value, label));
+            values.Add(new BiosSettingValue(setting, value, setting.LabelFor(value)));
         }
 
         return values;

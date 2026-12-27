@@ -1,4 +1,5 @@
 using System.Text;
+using RigPolice.Probe.Core.Pc;
 
 namespace RigPolice.Probe.Core.Firmware.Image;
 
@@ -49,6 +50,44 @@ public sealed class FirmwareImage
         return sections.Any(s => s.Span.IndexOf(version) >= 0) ? ImageMatch.Exact
             : sections.Any(s => s.Span.IndexOf(date) >= 0) ? ImageMatch.DateOnly
             : ImageMatch.None;
+    }
+
+    internal BoardInfo ReadBoard()
+    {
+        ReadOnlySpan<byte> biosHeader = [0, 0x1A, 0, 0, 1, 2];
+        BoardInfo? found = null;
+        foreach (var section in _files.SelectMany(file => file.Sections))
+        {
+            var rest = section.Span;
+            while (rest.IndexOf(biosHeader) is var index && index >= 0)
+            {
+                var tables = rest[index..];
+                rest = tables[biosHeader.Length..];
+                if (!SmbiosStructure.TryRead(ref tables, out var bios, out var biosTexts) ||
+                    !SmbiosStructure.TryRead(ref tables, out var system, out _) || system[0] != 1 ||
+                    !SmbiosStructure.TryRead(ref tables, out var board, out var texts) ||
+                    board.Length < 15 || board[0] != 2 || board[13] != 0x0A)
+                    continue;
+
+                var vendor = SmbiosStructure.Text(board, 4, texts);
+                var model = SmbiosStructure.Text(board, 5, texts);
+                var version = SmbiosStructure.Text(bios, 5, biosTexts);
+                var date = SmbiosStructure.Text(bios, 8, biosTexts);
+                if (!IsIdentity(vendor) || !IsIdentity(model) || !IsIdentity(version) || !IsIdentity(date))
+                    throw new InvalidDataException("Incomplete SMBIOS identity in the BIOS image.");
+
+                var candidate = new BoardInfo(vendor, model, version, date);
+                if (found is not null && found != candidate)
+                    throw new InvalidDataException("Conflicting SMBIOS identities in the BIOS image.");
+                found = candidate;
+            }
+        }
+
+        return found ?? throw new InvalidDataException("Cannot identify the board from SMBIOS in the BIOS image.");
+
+        static bool IsIdentity(string text) => text.Length > 0 && !text.Any(char.IsControl) &&
+            !text.Contains('?') && text.ToUpperInvariant() is not
+                ("DEFAULT STRING" or "TO BE FILLED BY O.E.M." or "UNKNOWN" or "SYSTEM PRODUCT NAME" or "BASE BOARD PRODUCT NAME");
     }
 
     public IReadOnlyList<BiosSetting> ReadSettings() =>

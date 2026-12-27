@@ -73,6 +73,21 @@ The average may be unchanged. It is not the applied
 limit or proof of a setting's effect. MCP exposes this context as `relatedMeasurement` in
 `find_settings` and `compare_snapshots`. Missing or ambiguous readings are omitted.
 
+For example, these **synthetic snapshots** show why an unchanged setting can still be worth checking after an update:
+
+```text
+[High] CPU > Power Limit 1
+  Configured: Auto (0) -> Auto (0)
+  Default: 125 -> 253
+  Related average (Processor, CPU Package): 75 -> 83 W
+
+Intel RAPL, programmed package limits (effective limits unknown)
+  PL1: 125 W (enabled) -> 253 W (enabled)
+```
+
+The saved choice stayed on Auto. The firmware default and the programmed limit both changed.
+The average is what the CPU drew during each measurement, not a way to determine the limit.
+
 This is a real diff of two 10-second snapshots of an idle PC, shortened. No setting was changed between them:
 
 ```
@@ -225,6 +240,26 @@ Probe reads only the two files. It does not flash the board, read UEFI variables
 It compares static standard and manufacturing defaults using the same High and Medium matching rules as
 snapshot comparisons. It counts uncertain and unmatched entries separately and skips unknown defaults.
 It cannot tell what settings you have saved or what the firmware will apply.
+
+**With an AI client**, put both unpacked files in `%USERPROFILE%\rigprobe\bios` and ask
+*"Compare E7E13IMS.1B0 with E7E13IMS.1C0 before I update. Which defaults and menu options changed?"*
+The MCP tool `compare_bios_images` takes `before` and `after` relative to that folder, including subfolders
+such as `7E13v1B/E7E13IMS.1B0`. Use the actual file names, not absolute paths or links.
+It returns up to 50 changed defaults and 50 menu changes per call. If either total is larger,
+use `skip: 50`, then `skip: 100`, and so on. The totals cover both complete files.
+
+For example, comparing the MSI MS-7E13 images above gave this result (shortened):
+
+```text
+Compared: 4036 standard, 2174 manufacturing defaults.
+Uncertain entries: 3042. Unmatched entries: 1.
+Changed settings: 1
+  [High] Setup > Chipset > System Agent (SA) Configuration > Control Iommu Pre-boot Behavior
+    Default: Enable IOMMU during boot (1) -> Auto (2)
+```
+
+In the Overclocking menu the same stored option is labelled `Compatible Mode` in the newer image.
+Neither label tells you whether IOMMU is active after boot.
 
 The report also lists added and removed menu entries, probable renames, changes to option labels or codes,
 and edits to help text. A probable rename needs a unique candidate in both directions in the same menu,

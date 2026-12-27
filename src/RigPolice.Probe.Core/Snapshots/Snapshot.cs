@@ -7,6 +7,12 @@ using RigPolice.Probe.Core.Sensors;
 
 namespace RigPolice.Probe.Core.Snapshots;
 
+public sealed record FirmwareDefault([property: JsonRequired] decimal Value, string? Label)
+{
+    internal static FirmwareDefault? From(BiosSetting setting, decimal? value) =>
+        value is { } number ? new FirmwareDefault(number, setting.LabelFor(number)) : null;
+}
+
 public sealed record SnapshotSetting(
     string Name,
     IReadOnlyList<string> Path,
@@ -15,7 +21,11 @@ public sealed record SnapshotSetting(
     string? Label,
     string Help,
     string Variable,
-    int Offset);
+    int Offset) : ISettingDefinition
+{
+    public FirmwareDefault? Default { get; init; }
+    public FirmwareDefault? ManufacturingDefault { get; init; }
+}
 
 /// <summary>Facts about one PC at one moment. The JSON form is a contract: a breaking change needs a new version.</summary>
 /// <param name="Settings">BIOS settings, or null when they were not read.</param>
@@ -35,6 +45,8 @@ public sealed record Snapshot(
     bool? SensorsVerified = null,
     PcInfo? Pc = null)
 {
+    public IntelRapl? IntelRapl { get; init; }
+
     private const int CurrentVersion = 1;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -84,5 +96,9 @@ public sealed record Snapshot(
 
     private static SnapshotSetting ToSnapshot(BiosSettingValue value) => new(
         value.Setting.Name, value.Setting.Path, value.Setting.Kind, value.Value, value.Label, value.Setting.Help,
-        value.Setting.Location.Variable, value.Setting.Location.Offset);
+        value.Setting.Location.Variable, value.Setting.Location.Offset)
+    {
+        Default = FirmwareDefault.From(value.Setting, value.Setting.DefaultValue),
+        ManufacturingDefault = FirmwareDefault.From(value.Setting, value.Setting.ManufacturingDefaultValue),
+    };
 }

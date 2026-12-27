@@ -33,8 +33,16 @@ public class BiosImageTests(ITestOutputHelper output)
         }
 
         var image = FirmwareImage.Parse(File.ReadAllBytes(path));
+        var board = image.ReadBoard();
+        Assert.Equal(expected.BiosDate, board.BiosDate);
+        if (expected.VersionInImage)
+            Assert.Equal(expected.BiosVersion, board.BiosVersion);
+        Assert.Contains(expected.Board.Split(' ')[1], board.Model);
         var settings = image.ReadSettings();
-        output.WriteLine($"{expected.Board}: {settings.Count} settings");
+        var standard = settings.Count(s => s.DefaultValue.HasValue);
+        var manufacturing = settings.Count(s => s.ManufacturingDefaultValue.HasValue);
+        output.WriteLine($"{expected.Board}: {settings.Count} settings, {standard} standard, {manufacturing} manufacturing defaults");
+        Assert.Contains(settings, s => s.DefaultValue is { } value && s.Options.Any(o => o.Value == value));
 
         Assert.Equal(
             expected.VersionInImage ? ImageMatch.Exact : ImageMatch.DateOnly,

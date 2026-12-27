@@ -6,6 +6,14 @@ public enum BiosSettingKind { Choice, Number, Toggle }
 
 public sealed record BiosOption(string Label, decimal Value);
 
+internal interface ISettingDefinition
+{
+    string Name { get; }
+    string Help { get; }
+    IReadOnlyList<string> Path { get; }
+    BiosSettingKind Kind { get; }
+}
+
 /// <summary>A BIOS menu setting and where its value is stored.</summary>
 public sealed record BiosSetting(
     string Name,
@@ -13,7 +21,15 @@ public sealed record BiosSetting(
     IReadOnlyList<string> Path,
     BiosSettingKind Kind,
     BiosSettingLocation Location,
-    IReadOnlyList<BiosOption> Options);
+    IReadOnlyList<BiosOption> Options) : ISettingDefinition
+{
+    public decimal? DefaultValue { get; init; }
+    public decimal? ManufacturingDefaultValue { get; init; }
+
+    internal string? LabelFor(decimal value) => Kind == BiosSettingKind.Toggle
+        ? value == 0 ? "Disabled" : "Enabled"
+        : Options.FirstOrDefault(option => option.Value == value && option.Label.Length > 0)?.Label;
+}
 
 public sealed record BiosSettingLocation(
     string Variable, Guid VendorGuid, int VariableSize, int Offset, int Size, bool IsSigned)

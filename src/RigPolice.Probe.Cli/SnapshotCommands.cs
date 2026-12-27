@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Pc;
+using RigPolice.Probe.Core.Sensors;
 using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Cli;
@@ -19,7 +20,10 @@ internal static class SnapshotCommands
         var settings = imagePath is null ? null : BiosCommands.ReadValues(imagePath, allowUnknownVersion);
         var sensors = SensorCommands.Measure(seconds, onSecond, cancellationToken);
 
-        return Snapshot.Create(BoardInfo.Read(), settings, seconds, sensors, PcInfo.Read());
+        return Snapshot.Create(BoardInfo.Read(), settings, seconds, sensors, PcInfo.Read()) with
+        {
+            IntelRapl = IntelRapl.Read(),
+        };
     }
 
     [SupportedOSPlatform("windows")]
@@ -39,15 +43,57 @@ internal static class SnapshotCommands
         var diff = SnapshotDiff.Compare(before, after);
 
         Console.WriteLine("BIOS settings");
+        if (diff.CrossVersion is { } versions)
+        {
+            Console.WriteLine($"  {before.Board.Model}, cross-version: {before.Board.BiosVersion} -> {after.Board.BiosVersion}");
+            Console.WriteLine($"  Before: {beforePath}");
+            Console.WriteLine($"  After:  {afterPath}");
+            Console.WriteLine($"  Heuristic matches: {versions.High} High, {versions.Medium} Medium.");
+            Console.WriteLine("  Defaults are compared only when known on both sides. Auto does not tell us what the BIOS applied.");
+        }
         if (diff.Settings is null)
-            Console.WriteLine(SnapshotDiff.HaveSameBios(before, after)
+            Console.WriteLine(before.Settings is not { Count: > 0 } || after.Settings is not { Count: > 0 }
                 ? "  Not compared: a file has no BIOS settings."
-                : "  Not compared: the files are from different boards or BIOS versions.");
+                : "  Not compared: board or firmware identity differs or is incomplete.");
         else if (diff.Settings.Count == 0)
-            Console.WriteLine("  No changes.");
+            Console.WriteLine(diff.CrossVersion is null ? "  No changes." : "  No changes among matched settings.");
         else
-            foreach (var (old, current) in diff.Settings)
-                Console.WriteLine($"  {string.Join(" > ", current.Path.Append(current.Name))}: {Format(old)} -> {Format(current)}");
+            foreach (var change in diff.Settings)
+            {
+                var confidence = change.Confidence is null ? "" : $"[{change.Confidence}] ";
+                var current = change.After;
+                var name = string.Join(" > ", current.Path.Append(current.Name));
+                var configured = $"{Format(change.Before)} -> {Format(current)}";
+                if (change.Default is null && change.ManufacturingDefault is null)
+                    Console.WriteLine($"  {confidence}{name}: {configured}");
+                else
+                {
+                    Console.WriteLine($"  {confidence}{name}");
+                    Console.WriteLine($"    Configured: {configured}");
+                    PrintDefaults(Console.Out, change.Default, change.ManufacturingDefault);
+                }
+                if (MainSensors.RelatedMeasurement(change, before, after) is { } pair)
+                    Console.WriteLine($"    Related average ({pair.After.Device}, {pair.After.Name}): "
+                        + $"{pair.Before.Average:0.###} -> {pair.After.Average:0.###} {pair.After.Unit}");
+            }
+
+        if (diff.CrossVersion is { } report)
+        {
+            PrintUnresolved("Uncertain", report.Uncertain);
+            PrintUnresolved("Unmatched", report.Unmatched);
+        }
+
+        if (diff.IntelRapl is { } limits)
+        {
+            Console.WriteLine();
+            Console.WriteLine("Intel RAPL, programmed package limits (effective limits unknown)");
+            var (first, second) = limits;
+            Console.WriteLine($"  PL1: {Power(first.Pl1Watts, first.Pl1Enabled)} -> {Power(second.Pl1Watts, second.Pl1Enabled)}");
+            Console.WriteLine($"  PL2: {Power(first.Pl2Watts, first.Pl2Enabled)} -> {Power(second.Pl2Watts, second.Pl2Enabled)}");
+            Console.WriteLine($"  Tau (PL1): {first.TauSeconds} -> {second.TauSeconds} s");
+
+            static string Power(double watts, bool enabled) => $"{watts} W ({(enabled ? "enabled" : "disabled")})";
+        }
 
         if (diff.Pc is not null)
         {
@@ -100,6 +146,28 @@ internal static class SnapshotCommands
         }
     }
 
-    private static string Format(SnapshotSetting setting) =>
-        setting.Label is null ? $"{setting.Value}" : $"{setting.Label} ({setting.Value})";
+    private static void PrintUnresolved(string title, IReadOnlyList<UnresolvedSetting> entries)
+    {
+        Console.WriteLine($"  {title} entries: {entries.Count}");
+        foreach (var (setting, isBefore) in entries)
+            Console.WriteLine($"    {(isBefore ? "Before" : "After")}: {string.Join(" > ", setting.Path.Append(setting.Name))}: {Format(setting)}");
+    }
+
+    internal static void PrintDefaults(TextWriter output, DefaultChange? standard, DefaultChange? manufacturing)
+    {
+        if (standard is not null)
+            output.WriteLine($"    Default: {Format(standard.Before)} -> {Format(standard.After)}");
+        if (manufacturing is not null)
+            output.WriteLine($"    Manufacturing default: {Format(manufacturing.Before)} -> {Format(manufacturing.After)}");
+    }
+
+    private static string Format(FirmwareDefault value) =>
+        value.Label is null ? $"{value.Value}" : $"{value.Label} ({value.Value})";
+
+    private static string Format(SnapshotSetting setting)
+    {
+        if (setting.Label is not null)
+            return $"{setting.Label} ({setting.Value})";
+        return ConfiguredValue.From(setting) is { } value ? $"{setting.Value} ({value.Display})" : $"{setting.Value}";
+    }
 }

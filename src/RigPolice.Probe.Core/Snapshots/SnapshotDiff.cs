@@ -1,8 +1,49 @@
 using RigPolice.Probe.Core.Sensors;
+using RigPolice.Probe.Core.Firmware;
 
 namespace RigPolice.Probe.Core.Snapshots;
 
-public sealed record SettingChange(SnapshotSetting Before, SnapshotSetting After);
+public sealed record DefaultChange(FirmwareDefault Before, FirmwareDefault After)
+{
+    internal static DefaultChange? Compare(FirmwareDefault? first, FirmwareDefault? second, BiosSettingKind kind, bool sameBios) =>
+        first is not null && second is not null &&
+        Differs(first.Value, first.Label, second.Value, second.Label, kind, sameBios)
+            ? new DefaultChange(first, second)
+            : null;
+
+    internal static bool Differs(decimal first, string? firstLabel, decimal second, string? secondLabel,
+        BiosSettingKind kind, bool sameBios)
+    {
+        if (sameBios)
+            return first != second;
+        if (firstLabel is not null && secondLabel is not null)
+            return !string.Equals(firstLabel, secondLabel, StringComparison.OrdinalIgnoreCase);
+        return kind != BiosSettingKind.Choice && firstLabel is null && secondLabel is null && first != second;
+    }
+}
+
+public sealed record SettingChange(SnapshotSetting Before, SnapshotSetting After)
+{
+    public MatchConfidence? Confidence { get; init; }
+
+    public bool ConfiguredChanged => DefaultChange.Differs(
+        Before.Value, Before.Label, After.Value, After.Label, Before.Kind, Confidence is null);
+    public DefaultChange? Default => DefaultChange.Compare(Before.Default, After.Default, Before.Kind, Confidence is null);
+    public DefaultChange? ManufacturingDefault => DefaultChange.Compare(
+        Before.ManufacturingDefault, After.ManufacturingDefault, Before.Kind, Confidence is null);
+
+    internal bool HasChanges => ConfiguredChanged || Default is not null || ManufacturingDefault is not null;
+}
+
+public sealed record IntelRaplComparison(IntelRapl Before, IntelRapl After)
+{
+    public bool Changed => Before != After;
+
+    internal static IntelRaplComparison? Compare(Snapshot before, Snapshot after) =>
+        before.IntelRapl is { } first && after.IntelRapl is { } second &&
+        VersionComparison.HaveSameBoard(before.Board, after.Board)
+            ? new(first, second) : null;
+}
 
 public sealed record SensorChange(SensorSummary Before, SensorSummary After);
 
@@ -29,26 +70,38 @@ public sealed record SnapshotDiff(
     public bool HasDifferentLoad =>
         Loads?.Any(l => Math.Abs(l.After.Average - l.Before.Average) > SimilarLoad) == true;
 
-    /// <summary>Settings move between BIOS versions, so they are compared only within one version of one board.</summary>
+    public IntelRaplComparison? IntelRapl { get; init; }
+    public VersionComparison? CrossVersion { get; init; }
+
     public static bool HaveSameBios(Snapshot before, Snapshot after) => before.Board == after.Board;
 
     public static SnapshotDiff Compare(Snapshot before, Snapshot after)
     {
-        var settings = HaveSameBios(before, after) && before.Settings is { Count: > 0 } && after.Settings is { Count: > 0 }
-            ? CompareSettings(before.Settings, after.Settings)
-            : null;
+        VersionComparison? crossVersion = null;
+        IReadOnlyList<SettingChange>? settings = null;
+        if (before.Settings is { Count: > 0 } first && after.Settings is { Count: > 0 } second)
+        {
+            if (HaveSameBios(before, after))
+                settings = CompareSettings(first, second);
+            else if (VersionComparison.CanCompare(before.Board, after.Board))
+            {
+                crossVersion = VersionComparison.Compare(first, second);
+                settings = crossVersion.Changes;
+            }
+        }
 
         var pc = before.Pc is not null && after.Pc is not null ? PcDiff.Compare(before.Pc, after.Pc) : null;
 
+        var limits = IntelRaplComparison.Compare(before, after);
         if (before.Sensors is not { } old || after.Sensors is not { } current)
-            return new SnapshotDiff(settings, null, null, null, pc);
+            return new SnapshotDiff(settings, null, null, null, pc) { CrossVersion = crossVersion, IntelRapl = limits };
 
         return new SnapshotDiff(
             settings,
             OnlyChanged(Pair(old, current)),
             OnlyChanged(Pair(Snapshots.MainSensors.Select(old), Snapshots.MainSensors.Select(current))),
             [.. Pair(Snapshots.MainSensors.SelectLoads(old), Snapshots.MainSensors.SelectLoads(current))],
-            pc);
+            pc) { CrossVersion = crossVersion, IntelRapl = limits };
     }
 
     private static List<SettingChange> CompareSettings(
@@ -60,8 +113,9 @@ public sealed record SnapshotDiff(
         return
         [
             .. after.DistinctBy(Location)
-                .Where(setting => old.TryGetValue(Location(setting), out var previous) && previous.Value != setting.Value)
+                .Where(setting => old.ContainsKey(Location(setting)))
                 .Select(setting => new SettingChange(old[Location(setting)], setting))
+                .Where(change => change.HasChanges)
         ];
 
         static (string, int) Location(SnapshotSetting setting) => (setting.Variable, setting.Offset);
