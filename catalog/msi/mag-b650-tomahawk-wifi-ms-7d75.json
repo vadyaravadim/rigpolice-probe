@@ -1,0 +1,13 @@
+{
+  "vendor": "Micro-Star International Co., Ltd.",
+  "model": "MAG B650 TOMAHAWK WIFI (MS-7D75)",
+  "socket": "AM5",
+  "images": [
+    {
+      "version": "1.Q0",
+      "date": "05/19/2026",
+      "url": "https://download.msi.com/bos_exe/mb/7D75v1Q.zip",
+      "sha256": "bb4b52b4496b1debfa34636c14d7e9e5b2576c5fade62b7c48f1428bda211db2"
+    }
+  ]
+}

@@ -14,7 +14,7 @@ other board, it prints a warning, and saved files carry `settingsVerified` and `
 even if everything works.
 
 **You need** administrator rights to read settings and sensors. BIOS settings also need the BIOS image of exactly the
-installed version, from the board vendor. CPU and motherboard sensors need the PawnIO driver. The program is not code
+installed version. `rigprobe init` opens the right vendor page in your browser and finds the downloaded file. CPU and motherboard sensors need the PawnIO driver. The program is not code
 signed yet.
 
 ```
@@ -57,10 +57,31 @@ Requires 64-bit Windows booted in UEFI mode. No .NET installation is needed. Som
 ### Compare before and after
 
 ```
-rigprobe snapshot <image> --seconds 60 --output before.json
-rigprobe snapshot <image> --seconds 60 --output after.json
-rigprobe diff before.json after.json
+rigprobe init
+rigprobe snapshot --seconds 60
+rigprobe snapshot --seconds 60
+rigprobe diff
 ```
+
+Run `init` once, and again after a BIOS update. It reads the board model and BIOS version and looks for a matching image in
+`%USERPROFILE%\rigprobe\bios`. If there is none and you answer `y`, it opens the vendor site in your browser. When the download
+is finished, press Enter: Probe finds the zip in your Downloads folder, checks it and copies the image. The zip stays where it is.
+If a direct link no longer works, use the support page that Probe shows next to it.
+`snapshot` offers the same if the image is missing. If you answer `n`, it saves everything except BIOS settings.
+
+Change a setting and reboot between the two snapshots. They are saved in `%USERPROFILE%\rigprobe\snapshots`, and `diff`
+compares the last two. Snapshots taken by an AI client in that folder count too.
+
+| Installed BIOS version | What `init` opens | What it checks |
+|---|---|---|
+| In the [catalog](catalog/README.md) | The file itself | Build date and SHA-256 |
+| Other MSI and ASUS | The support page of the board | Board, version and build date |
+| Other Gigabyte | The download center: search for your board | Board, version and build date |
+| Other ASRock | The BIOS search page | Board and build date only, so add `--allow-unknown-version`, see [Safety](#safety) |
+
+You can [add a BIOS version to the catalog](catalog/README.md#add-a-bios-version).
+
+To choose the files yourself, use `rigprobe snapshot <image> --output before.json` and `rigprobe diff before.json after.json`.
 
 A snapshot holds BIOS settings, sensor readings, memory, PCI Express links and displays. The diff lists what changed in
 settings and hardware, then CPU and GPU load and the main readings: voltage, power, temperatures and average core
@@ -182,9 +203,9 @@ Start the client as usual, not as administrator. Only taking a snapshot needs ad
 each time. The request may only blink on the taskbar, and it says "Unknown publisher" because the file is not signed yet.
 If you refuse, the client gets a command that you can run yourself in PowerShell opened as administrator.
 
-To add BIOS settings to new snapshots, download the image of the installed BIOS version from the board vendor and unpack
-it into `%USERPROFILE%\rigprobe\bios`. Probe finds the right file there itself. After a BIOS update, add the new image. For
-ASRock boards also add `--allow-unknown-version` after `mcp`, see [Safety](#safety). Snapshots are saved in
+To add BIOS settings to new snapshots, run `rigprobe init`, or download the image of the installed BIOS version from the
+board vendor and unpack it into `%USERPROFILE%\rigprobe\bios`. Probe finds the right file there itself. After a BIOS update, add the new image. For
+ASRock BIOS versions that are not in the catalog also add `--allow-unknown-version` after `mcp`, see [Safety](#safety). Snapshots are saved in
 `%USERPROFILE%\rigprobe\snapshots`; `--folder <folder>` changes that.
 
 **What to ask.** Probe only reads, so the agent measures and explains, and you change settings yourself. Three useful workflows:
@@ -286,7 +307,7 @@ rigprobe bios check
 ```
 
 Read them. Windows returns settings as raw bytes; their names and meanings are only in the BIOS image.
-Download the image from the board vendor. It must be exactly the installed version.
+Get the image with `rigprobe init` or from the board vendor. It must be exactly the installed version.
 
 ```
 rigprobe bios read <image> --find loadline
@@ -361,15 +382,16 @@ No. Probe reads the sensors itself through LibreHardwareMonitor.
 
 ## Safety
 
-Probe never writes to firmware and opens no network connection. If you use it with an AI client, that client sends the
+Probe never writes to firmware and opens no network connection. If you agree, `rigprobe init` and `rigprobe snapshot` open the
+vendor site in your browser, and the browser downloads the file. Probe does not check the vendor's signature. If you use it with an AI client, that client sends the
 answers to its AI model. Probe refuses an image whose version differs
-from the installed BIOS. ASRock images do not state their version, so they need
-`--allow-unknown-version`, which checks only the build date.
+from the installed BIOS. ASRock images do not state their version, so an image
+that is not in the catalog needs `--allow-unknown-version`, which checks only the build date.
 
 ## Uninstall
 
 Run `winget uninstall --id RigPolice.Probe --exact` in a regular terminal, or delete the folder if you used the zip. Also delete
-`%USERPROFILE%\rigprobe` if you used Probe with an AI client. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
+`%USERPROFILE%\rigprobe`, which holds your snapshots and BIOS images. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
 If you installed the PawnIO driver only for Probe, remove it with `winget uninstall --id namazso.PawnIO --exact`.
 
 ## Limits

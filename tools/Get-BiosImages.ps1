@@ -16,14 +16,17 @@ $failed = 0
 
 foreach ($image in $list) {
     $path = Join-Path $target $image.file
-    if ((Test-Path $path) -and (Get-FileHash $path).Hash -eq $image.sha256) {
+    $source = (Get-Content (Join-Path $root "catalog/$($image.catalog)") -Raw | ConvertFrom-Json).images |
+        Where-Object version -EQ $image.biosVersion
+    if (-not $source) { throw "$($image.catalog) has no version $($image.biosVersion)." }
+    if ((Test-Path $path) -and (Get-FileHash $path).Hash -eq $source.sha256) {
         Write-Host "OK       $($image.board)"
         continue
     }
 
     $zipPath = [IO.Path]::GetTempFileName()
     try {
-        Invoke-WebRequest $image.url -OutFile $zipPath -UseBasicParsing
+        Invoke-WebRequest $source.url -OutFile $zipPath -UseBasicParsing
         $zip = [IO.Compression.ZipFile]::OpenRead($zipPath)
         try {
             $entry = $zip.Entries | Where-Object Name -eq $image.file | Select-Object -First 1
@@ -32,7 +35,7 @@ foreach ($image in $list) {
         }
         finally { $zip.Dispose() }
 
-        if ((Get-FileHash $path).Hash -ne $image.sha256) {
+        if ((Get-FileHash $path).Hash -ne $source.sha256) {
             Remove-Item $path
             throw 'The checksum does not match.'
         }

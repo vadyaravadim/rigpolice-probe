@@ -1,0 +1,67 @@
+{
+  "vendor": "Gigabyte Technology Co., Ltd.",
+  "model": "B650 AORUS ELITE AX",
+  "socket": "AM5",
+  "images": [
+    {
+      "version": "F42",
+      "date": "12/07/2026",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42.zip",
+      "sha256": "99bf5e069d12119d6d5a4508bd22771498afaec7729fccd6b0f2d97d0c1db34a"
+    },
+    {
+      "version": "F42e",
+      "date": "10/20/2026",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f42e.zip",
+      "sha256": "929964b34a5588414ab73a15dd251e7d7a39411cf646ab57c095dd66d7fc48c3"
+    },
+    {
+      "version": "F41",
+      "date": "05/21/2026",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f41.zip",
+      "sha256": "d135c6cc4c4f6f5536ad60c92f4d2b15cc1cdd197653fb8be0f6174cd46e525b"
+    },
+    {
+      "version": "F40",
+      "date": "02/06/2026",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f40.zip",
+      "sha256": "0dab1e6f111d58d8a2dcfb2658c35a89e7f27726142362a9e2d6a5e9f62e62ef"
+    },
+    {
+      "version": "F38",
+      "date": "12/17/2025",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f38.zip",
+      "sha256": "d121a3399bd4b6fcc1d64059086aa03f3be1f8b0f5490d90b0eb910f3a2a868a"
+    },
+    {
+      "version": "F37",
+      "date": "11/20/2025",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f37.zip",
+      "sha256": "d34a19bc3538610a16302298a24dcfc7b3d901949b19c3bf8a35194794bbcf65"
+    },
+    {
+      "version": "F36",
+      "date": "07/31/2025",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f36.zip",
+      "sha256": "26079afd35abb9d11f698a6ad31612e8f4d80b3b04d5a3be88083e5a226e26bc"
+    },
+    {
+      "version": "F34",
+      "date": "05/23/2025",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f34.zip",
+      "sha256": "83171214d411d9cea6bb5e3edb39d95f65ed455f6bb1be69c505b257d5d42739"
+    },
+    {
+      "version": "F33",
+      "date": "03/12/2025",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f33.zip",
+      "sha256": "657a1f50dbb8fbd2b4b80a09edada6a13f5c2db8fea423fef835293a21024a8c"
+    },
+    {
+      "version": "F32",
+      "date": "02/05/2025",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_b650-aorus-elite-ax_8arpl105_f32.zip",
+      "sha256": "25b9b692213f6407fba18055d1e379b7fc4306960d7a53fe5f54f0745ecde21a"
+    }
+  ]
+}

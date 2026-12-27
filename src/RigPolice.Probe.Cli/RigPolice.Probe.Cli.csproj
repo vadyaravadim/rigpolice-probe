@@ -6,10 +6,14 @@
     <AssemblyTitle>RigPolice Probe</AssemblyTitle>
     <Company>RigPolice</Company>
     <Copyright>Copyright 2026 RigPolice Probe contributors</Copyright>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\RigPolice.Probe.Core\RigPolice.Probe.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\catalog\**\*.json" LogicalName="catalog/$([System.String]::Copy('%(RecursiveDir)').Replace('\', '/'))%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />
