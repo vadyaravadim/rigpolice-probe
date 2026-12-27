@@ -27,7 +27,8 @@ Open the browser? [y/N]
 ```
 
 Type `y`, download the file, return to the terminal and press Enter. Probe finds the zip in your Downloads folder and checks it.
-You are done when it prints `BIOS image:` and a path. For a report, skip the `Next:` line below it. The image is only read, never flashed.
+You are done when it prints `BIOS image:` and a path. The image is only read, never flashed. If Probe then offers to install the PawnIO
+driver, press Enter to skip it: a report does not need it. Skip the `Next:` line too.
 
 On an ASRock board Probe may say that the image does not state its version. If you are sure that you downloaded the installed version,
 add `--allow-unknown-version` to this command and to the next one.

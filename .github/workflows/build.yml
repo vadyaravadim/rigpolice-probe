@@ -43,6 +43,8 @@ jobs:
               Write-Host "OK  $Warning, only the load of $cpu"
           }
           Test-Snapshot 'The PawnIO driver is not installed'
+          $output = '' | ./artifacts/release/rigprobe-win-x64/rigprobe.exe init
+          if ("$output" -notlike '*Install PawnIO?*') { throw "rigprobe init does not offer the driver: $output" }
           $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO'
           New-Item $key | New-ItemProperty -Name DisplayVersion -Value '2.2.0.0' | Out-Null
           Test-Snapshot 'The PawnIO driver is installed, but CPU temperatures, clocks, voltages and power could not be read'
