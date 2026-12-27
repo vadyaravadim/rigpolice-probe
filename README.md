@@ -95,6 +95,7 @@ compares the last two. Snapshots taken by an AI client in that folder count too.
 You can [add a BIOS version to the catalog](catalog/README.md#add-a-bios-version).
 
 To choose the files yourself, use `rigprobe snapshot <image> --output before.json` and `rigprobe diff before.json after.json`.
+`snapshot` does not replace an existing file.
 With `<image>`, `snapshot` asks no questions.
 
 A snapshot holds BIOS settings, sensor readings, memory, PCI Express links and displays. If a part of the BIOS image could not
@@ -255,6 +256,9 @@ Other clients need the same command and argument in their MCP settings. If you u
 Start the client as usual, not as administrator. Only taking a snapshot needs administrator rights, so Windows asks you
 each time. The request may only blink on the taskbar, and it says "Unknown publisher" because the file is not signed yet.
 If you refuse, the client gets a command that you can run yourself in PowerShell opened as administrator.
+
+Several clients can use Probe at the same time, but only one measurement runs on the PC at once. A `snapshot` or `sensors` started
+during another one, from a client or a terminal, fails at once without asking for administrator rights.
 
 To add BIOS settings to new snapshots, run `rigprobe init`, or download the image of the installed BIOS version from the
 board vendor and unpack it into `%USERPROFILE%\rigprobe\bios`. Probe finds the right file there itself. After a BIOS update, add the new image. For

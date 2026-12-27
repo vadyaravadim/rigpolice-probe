@@ -1,4 +1,6 @@
 using System.IO.Pipelines;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Text.Json;
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
@@ -16,6 +18,7 @@ namespace RigPolice.Probe.Core.Tests;
 public sealed class McpTests : IDisposable
 {
     private readonly string _path = Directory.CreateTempSubdirectory("rigprobe").FullName;
+    private readonly string _lock = $@"Local\{Guid.NewGuid()}";
 
     public void Dispose() => Directory.Delete(_path, recursive: true);
 
@@ -122,7 +125,7 @@ public sealed class McpTests : IDisposable
                 throw new UnauthorizedAccessException("Refused.");
             },
             () => new PcInfo([], [], []), () => new FoundImage(@"C:\bios.rom", "Note."),
-            image => McpCommand.GetSnapshotCommand("rigprobe.exe", image, false));
+            image => McpCommand.GetSnapshotCommand("rigprobe.exe", image, false), () => Measurement.Start(_lock));
 
         var exception = await Assert.ThrowsAsync<McpException>(() => tools.TakeSnapshot("one", 1));
 
@@ -160,7 +163,7 @@ public sealed class McpTests : IDisposable
     {
         var tools = new ProbeTools(
             new SnapshotFolder(_path), new BiosFolder(_path, false), (_, _, _, _) => Task.FromResult(Create(50)), () => new PcInfo([], [], []),
-            () => new FoundImage(null, "Put the image here."), _ => "");
+            () => new FoundImage(null, "Put the image here."), _ => "", () => Measurement.Start(_lock));
 
         Assert.Equal("Put the image here.", (await tools.TakeSnapshot("one", 1)).Note);
     }
@@ -806,6 +809,47 @@ public sealed class McpTests : IDisposable
     }
 
     [Fact]
+    public async Task Another_server_is_refused_at_once_while_a_measurement_runs()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var finish = new ManualResetEventSlim();
+        int asked = 0, searched = 0;
+        var first = CreateTools((_, _, _) =>
+        {
+            started.SetResult();
+            finish.Wait(TimeSpan.FromSeconds(30));
+            return Create(50);
+        });
+        await using var second = await Session.Start(CreateTools(
+            (_, _, _) => { asked++; return Create(50); }, () => { searched++; return new FoundImage(null, null); }));
+        var arguments = new Dictionary<string, object?> { ["name"] = "two", ["seconds"] = 1 };
+
+        var running = first.TakeSnapshot("one", 1);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var refused = await second.Client.CallToolAsync("take_snapshot", arguments);
+        var (askedWhileRunning, searchedWhileRunning) = (asked, searched);
+        finish.Set();
+        await running;
+
+        Assert.True(refused.IsError);
+        Assert.Contains("Another Probe measurement is running", Assert.IsType<TextContentBlock>(refused.Content[0]).Text);
+        Assert.Equal(0, askedWhileRunning);
+        Assert.Equal(0, searchedWhileRunning);
+        await second.Call("take_snapshot", arguments);
+        Assert.Equal(1, asked);
+        Assert.Equal(1, searched);
+    }
+
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void Measurement_of_a_process_with_more_rights_is_noticed()
+    {
+        using var other = MutexAcl.Create(false, _lock, out _, new MutexSecurity());
+
+        Assert.Throws<InvalidOperationException>(() => Measurement.Start(_lock));
+    }
+
+    [Fact]
     public void List_skips_other_files()
     {
         File.WriteAllText(Path.Combine(_path, "package.json"), "{}");
@@ -816,12 +860,12 @@ public sealed class McpTests : IDisposable
 
     private static BoardInfo Installed(string version, string date) => new("MSI", "Board", version, date);
 
-    private ProbeTools CreateTools(Func<int, Action<int>, CancellationToken, Snapshot> take) => new(
+    private ProbeTools CreateTools(Func<int, Action<int>, CancellationToken, Snapshot> take, Func<FoundImage>? findImage = null) => new(
         new SnapshotFolder(_path), new BiosFolder(_path, false),
         (_, seconds, onSecond, cancellationToken) => Task.Run(() => take(seconds, onSecond, cancellationToken), cancellationToken),
         () => new PcInfo([new MemoryModule("A2", 32, "DDR5", "A-DATA", "AX5U", null, 6400, null)], [], []),
-        () => new FoundImage(null, null),
-        image => McpCommand.GetSnapshotCommand("rigprobe.exe", image, false));
+        findImage ?? (() => new FoundImage(null, null)),
+        image => McpCommand.GetSnapshotCommand("rigprobe.exe", image, false), () => Measurement.Start(_lock));
 
     private static void AssertFollows(JsonElement root, JsonElement schema, JsonElement value, string path)
     {

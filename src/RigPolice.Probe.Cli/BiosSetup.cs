@@ -139,14 +139,16 @@ internal sealed partial class BiosSetup(
 
     private static void Save(byte[] content, string path)
     {
-        if (File.Exists(path))
-            throw new InvalidDataException($"{path} already exists, but it is not the right image. Move it away and try again.");
-
         var temporary = Path.GetTempFileName();
         try
         {
             File.WriteAllBytes(temporary, content);
             File.Move(temporary, path);
+        }
+        catch (IOException) when (File.Exists(path))
+        {
+            if (!File.ReadAllBytes(path).AsSpan().SequenceEqual(content))
+                throw new InvalidDataException($"{path} already exists, but it is not the right image. Move it away and try again.");
         }
         finally
         {
