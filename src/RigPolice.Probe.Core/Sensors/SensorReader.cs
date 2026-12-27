@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.Versioning;
 using LibreHardwareMonitor.Hardware;
 using Microsoft.Win32;
@@ -40,29 +41,47 @@ public static class SensorReader
         {
             computer.Open();
 
-            // Power and load are differences between two readings, so the first one is not used.
-            foreach (var hardware in computer.Hardware)
-                Update(hardware);
-
             var samples = new SensorSamples();
-            for (var i = 0; i < seconds; i++)
+            var clock = Stopwatch.StartNew();
+            // Power and load are differences between two readings, so the first one is not used.
+            Repeat(seconds, () => clock.Elapsed, Wait, second =>
             {
-                cancellationToken.WaitHandle.WaitOne(Interval);
-                cancellationToken.ThrowIfCancellationRequested();
                 foreach (var hardware in computer.Hardware)
                 {
                     Update(hardware);
-                    Collect(board, hardware, samples);
+                    if (second > 0)
+                        Collect(board, hardware, samples);
                 }
 
-                onSecond?.Invoke(i + 1);
-            }
+                if (second > 0)
+                    onSecond?.Invoke(second);
+            });
 
             return samples.Summarize();
         }
         finally
         {
             computer.Close();
+        }
+
+        void Wait(TimeSpan time)
+        {
+            cancellationToken.WaitHandle.WaitOne(time);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+    }
+
+    internal static void Repeat(int seconds, Func<TimeSpan> clock, Action<TimeSpan> wait, Action<int> read)
+    {
+        for (var second = 0; second <= seconds; second++)
+        {
+            var started = clock();
+            read(second);
+            if (second == seconds)
+                break;
+
+            var rest = Interval - (clock() - started);
+            wait(rest > TimeSpan.Zero ? rest : TimeSpan.Zero);
         }
     }
 
