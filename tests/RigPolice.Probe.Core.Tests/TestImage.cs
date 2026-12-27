@@ -15,9 +15,18 @@ internal static class TestImage
         ["Setup", "Overclocking", "CPU AC Loadline", "Sets the AC loadline.", "Hyper-Threading", "Disabled", "Enabled", "Offset", "Lock"];
 
     /// <summary>A volume whose only file holds an LZMA section with a nested volume, as real images do.</summary>
-    public static byte[] Create(bool compress = true)
+    public static byte[] Create(bool compress = true) => Create(Smbios("Board", "1.C0"), 300, 110, compress);
+
+    public static byte[] Smbios(string model, string version) =>
+    [
+        0, 26, 0, 0, 1, 2, 0, 0, 3, .. new byte[17], .. Encoding.ASCII.GetBytes($"AMI\0{version}\008/25/2026\0\0"),
+        1, 27, 1, 0, .. new byte[23], 0, 0,
+        2, 15, 2, 0, 1, 2, .. new byte[7], 10, 0, .. Encoding.ASCII.GetBytes($"Vendor\0{model}\0\0"),
+    ];
+
+    public static byte[] Create(byte[] smbios, ushort standard, ushort manufacturing, bool compress = true)
     {
-        byte[] sections = [.. Section(0x18, "AMI\01.C0\008/25/2026\0"u8.ToArray()), .. Section(0x10, [.. Forms(), .. Strings()])];
+        byte[] sections = [.. Section(0x18, smbios), .. Section(0x10, [.. Forms(standard, manufacturing), .. Strings()])];
         var inner = Section(0x17, Volume(sections));
         return Volume(compress ? LzmaSection(inner) : inner);
     }
@@ -72,7 +81,7 @@ internal static class TestImage
         return Section(0x02, body);
     }
 
-    private static byte[] Forms()
+    private static byte[] Forms(ushort standard, ushort manufacturing)
     {
         byte[] opcodes =
         [
@@ -83,14 +92,23 @@ internal static class TestImage
             .. Op(0x29, false, []),
             .. Op(0x01, true, [.. U16(20), .. U16(2)]),
             .. Op(0x07, true, [.. Question(3, 4, 1, 2), 0x11, .. new byte[6]]), // 16-bit unsigned.
+            .. Op(0x5B, false, [.. U16(0), 1, .. U16(standard)]),
+            .. Op(0x5B, false, [.. U16(1), 1, .. U16(manufacturing)]),
+            .. Op(0x5B, false, [.. U16(2), 1, .. U16(80)]),
             .. Op(0x29, false, []),
             .. Op(0x05, true, [.. Question(5, 0, 1, 4), 0x10, .. new byte[3]]),
-            .. Op(0x09, false, [.. U16(6), 0, 0, 0]),
-            .. Op(0x09, false, [.. U16(7), 0, 0, 1]),
+            .. Op(0x09, false, [.. U16(6), 0x20, 0, 0]),
+            .. Op(0x09, false, [.. U16(7), 0x10, 0, 1]),
             .. Op(0x29, false, []),
             .. Op(0x07, true, [.. Question(8, 0, 1, 5), 0x00, .. new byte[3]]), // 8-bit signed.
+            .. Op(0x5B, false, [.. U16(0), 0, 0xF9]),
+            .. Op(0x5B, false, [.. U16(1), 1, 0xAB]),
             .. Op(0x29, false, []),
-            .. Op(0x06, false, [.. Question(9, 0, 1, 6), 0]),
+            .. Op(0x06, true, [.. Question(9, 0, 1, 6), 2]),
+            .. Op(0x5B, false, [.. U16(0), 4, 1]),
+            .. Op(0x5B, true, [.. U16(1), 8]),
+            .. Op(0x29, false, []),
+            .. Op(0x29, false, []),
             .. Op(0x07, false, [.. Question(0, 0, 1, 7), 0x10, .. new byte[3]]), // No name.
             .. Op(0x29, false, []),
             .. Op(0x29, false, []),

@@ -1,6 +1,5 @@
 using System.Buffers.Binary;
 using System.Runtime.Versioning;
-using System.Text;
 
 namespace RigPolice.Probe.Core.Pc;
 
@@ -27,22 +26,10 @@ internal static class SmbiosMemory
     {
         var modules = new List<MemoryModule>();
 
-        while (tables.Length >= 4 && tables[0] != EndOfTable)
+        while (SmbiosStructure.TryRead(ref tables, out var data, out var texts) && data[0] != EndOfTable)
         {
-            var length = tables[1];
-            if (length < 4 || length > tables.Length)
-                break;
-
-            // The texts of a structure follow it and end with an empty one.
-            var texts = tables[length..];
-            var end = texts.IndexOf("\0\0"u8);
-            if (end < 0)
-                break;
-
-            if (tables[0] == MemoryDevice && ReadModule(tables[..length], texts[..end]) is { } module)
+            if (data[0] == MemoryDevice && ReadModule(data, texts) is { } module)
                 modules.Add(module);
-
-            tables = texts[(end + 2)..];
         }
 
         return modules;
@@ -54,14 +41,14 @@ internal static class SmbiosMemory
             return null; // Empty slot.
 
         return new MemoryModule(
-            Text(data, 0x10, texts),
+            SmbiosStructure.Text(data, 0x10, texts),
             size,
             data[0x12] switch
             {
                 0x18 => "DDR3", 0x1A => "DDR4", 0x1E => "LPDDR4", 0x22 => "DDR5", 0x23 => "LPDDR5", _ => "Other",
             },
-            Text(data, 0x17, texts),
-            Text(data, 0x1A, texts),
+            SmbiosStructure.Text(data, 0x17, texts),
+            SmbiosStructure.Text(data, 0x1A, texts),
             Number(data, 0x15),
             Number(data, 0x20),
             Number(data, 0x26) / 1000.0);
@@ -85,20 +72,4 @@ internal static class SmbiosMemory
         data.Length >= offset + 2 && BinaryPrimitives.ReadUInt16LittleEndian(data[offset..]) is > 0 and < 0xFFFF and var value
             ? value
             : null;
-
-    private static string Text(ReadOnlySpan<byte> data, int offset, ReadOnlySpan<byte> texts)
-    {
-        var number = offset < data.Length ? data[offset] : 0;
-        for (var i = 1; number > 0; i++)
-        {
-            var end = texts.IndexOf((byte)0);
-            if (i == number)
-                return Encoding.ASCII.GetString(end < 0 ? texts : texts[..end]).Trim();
-            if (end < 0)
-                break;
-            texts = texts[(end + 1)..];
-        }
-
-        return "";
-    }
 }

@@ -25,6 +25,12 @@ try
         return SnapshotCommands.Diff(before, after, arguments.Has("--all"));
     }
 
+    if (arguments.Words is ["bios", "diff", var oldImage, var newImage])
+    {
+        arguments.Allow();
+        return BiosCommands.Diff(oldImage, newImage, Console.Out, Console.Error);
+    }
+
     if (!OperatingSystem.IsWindows())
     {
         Console.Error.WriteLine("rigprobe only supports Windows for now.");
@@ -48,6 +54,10 @@ try
         case ["mcp"]:
             arguments.Allow("--folder", "--allow-unknown-version");
             return await McpCommand.Run(arguments["--folder"], arguments.Has("--allow-unknown-version"));
+
+        case ["power-limits"]:
+            arguments.Allow();
+            return SensorCommands.PrintPowerLimits();
 
         case ["pc"]:
             arguments.Allow();
@@ -95,8 +105,10 @@ static void PrintUsage() => Console.WriteLine("""
 
       rigprobe mcp [--folder <folder>]             Let an AI client take, read and compare snapshots
 
+      rigprobe power-limits                        Print programmed Intel RAPL package limits
       rigprobe sensors                             Print temperatures, voltages, power, clocks and fans
       rigprobe pc                                  Print memory, PCI Express links and displays
+      rigprobe bios diff <before> <after>          Compare defaults and menus in two BIOS images
       rigprobe bios check [--all]                  Check whether Windows can read the BIOS settings
       rigprobe bios read <image> [--find <text>]   Print BIOS settings, all or by name and menu
 
@@ -106,6 +118,7 @@ static void PrintUsage() => Console.WriteLine("""
       --allow-unknown-version    Accept an image that does not state its version, as on ASRock boards
       --version                  Print the version of rigprobe
 
-    <image> is the BIOS file from the board vendor, of exactly the installed version.
+    For snapshot and bios read, <image> must match the installed BIOS exactly.
+    For bios diff, use two unpacked BIOS files from the board vendor.
     It is only read, never flashed.
     """);

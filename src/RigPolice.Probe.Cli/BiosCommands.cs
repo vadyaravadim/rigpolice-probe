@@ -5,9 +5,79 @@ using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Cli;
 
-[SupportedOSPlatform("windows")]
 internal static class BiosCommands
 {
+    public static int Diff(string beforePath, string afterPath, TextWriter output, TextWriter errors)
+    {
+        var before = Load(beforePath);
+        var after = Load(afterPath);
+        var diff = FirmwareImageDiff.Compare(before, after);
+        output.WriteLine($"Board (SMBIOS): {diff.Before.Vendor} {diff.Before.Model}");
+        output.WriteLine($"Before: {beforePath} (SMBIOS {diff.Before.BiosVersion}, {diff.Before.BiosDate})");
+        output.WriteLine($"After:  {afterPath} (SMBIOS {diff.After.BiosVersion}, {diff.After.BiosDate})");
+        output.WriteLine("Static firmware defaults and menus. Matches are heuristic; no installed settings were read.");
+        output.WriteLine($"Compared: {diff.StandardCompared} standard, {diff.ManufacturingCompared} manufacturing defaults.");
+        output.WriteLine($"Uncertain entries: {diff.Uncertain}. Unmatched entries: {diff.Unmatched}.");
+        output.WriteLine($"Changed settings: {diff.Changes.Count}");
+        foreach (var change in diff.Changes)
+        {
+            output.WriteLine($"  [{change.Confidence}] {string.Join(" > ", change.Path.Append(change.Name))}");
+            SnapshotCommands.PrintDefaults(output, change.Default, change.ManufacturingDefault);
+        }
+        PrintMenu(output, diff.Menu);
+        diff.RequireComparableDefaults();
+        return ExitCode.Success;
+
+        FirmwareImage Load(string path)
+        {
+            var image = FirmwareImage.Parse(File.ReadAllBytes(path));
+            foreach (var warning in image.Warnings)
+                errors.WriteLine($"Warning: {path}: {warning}");
+            return image;
+        }
+    }
+
+    internal static void PrintMenu(TextWriter output, FirmwareMenuDiff menu)
+    {
+        output.WriteLine($"Added settings: {menu.Added.Count}");
+        foreach (var setting in menu.Added)
+            output.WriteLine($"  + {Name(setting)}");
+        output.WriteLine($"Removed settings: {menu.Removed.Count}");
+        foreach (var setting in menu.Removed)
+            output.WriteLine($"  - {Name(setting)}");
+        output.WriteLine($"Probable renames: {menu.Renamed.Count}");
+        foreach (var pair in menu.Renamed)
+            output.WriteLine($"  {Name(pair.Before)} -> {pair.After.Name}");
+
+        output.WriteLine($"Changed options: {menu.ChangedOptions.Count}");
+        foreach (var pair in menu.ChangedOptions)
+        {
+            output.WriteLine($"  {Name(pair.After)}");
+            foreach (var option in pair.Before.Options.Except(pair.After.Options))
+                output.WriteLine($"    - {option.Label} ({option.Value})");
+            foreach (var option in pair.After.Options.Except(pair.Before.Options))
+                output.WriteLine($"    + {option.Label} ({option.Value})");
+        }
+        output.WriteLine($"Changed help: {menu.ChangedHelp.Count}");
+        foreach (var pair in menu.ChangedHelp)
+        {
+            output.WriteLine($"  {Name(pair.After)}");
+            output.WriteLine($"    - {pair.Before.Help}");
+            output.WriteLine($"    + {pair.After.Help}");
+        }
+        output.WriteLine($"Changed alias groups: {menu.Aliases.Count}");
+        foreach (var group in menu.Aliases)
+        {
+            var location = group.Entries[0].Location;
+            output.WriteLine($"  {(group.IsBefore ? "Before" : "After")} {location.Variable}+{location.Offset}");
+            foreach (var setting in group.Entries)
+                output.WriteLine($"    {Name(setting)}");
+        }
+
+        static string Name(BiosSetting setting) => string.Join(" > ", setting.Path.Append(setting.Name));
+    }
+
+    [SupportedOSPlatform("windows")]
     public static int Check(bool listAll)
     {
         var board = BoardInfo.Read();
@@ -35,6 +105,7 @@ internal static class BiosCommands
         return readable ? ExitCode.Success : ExitCode.SettingsHidden;
     }
 
+    [SupportedOSPlatform("windows")]
     public static int Read(string imagePath, string? find, string? output, bool allowUnknownVersion)
     {
         var values = ReadValues(imagePath, allowUnknownVersion);
@@ -52,6 +123,7 @@ internal static class BiosCommands
     }
 
     /// <exception cref="InvalidDataException">The image is not of the installed BIOS version.</exception>
+    [SupportedOSPlatform("windows")]
     public static IReadOnlyList<BiosSettingValue> ReadValues(string imagePath, bool allowUnknownVersion)
     {
         var board = BoardInfo.Read();
@@ -91,7 +163,8 @@ internal static class BiosCommands
     {
         var name = string.Join(" > ", value.Setting.Path.Append(value.Setting.Name));
         var text = value.Label is null ? $"{value.Value}" : $"{value.Label} ({value.Value})";
-        return $"{name} = {text}";
+        var configured = ConfiguredValue.From(value.Setting.Name, value.Setting.Help, value.Setting.Kind, value.Value, value.Label);
+        return configured is null ? $"{name} = {text}" : $"{name} = {text} (configured: {configured.Display})";
     }
 
     private static void PrintVariables(string title, IEnumerable<UefiVariable> variables)

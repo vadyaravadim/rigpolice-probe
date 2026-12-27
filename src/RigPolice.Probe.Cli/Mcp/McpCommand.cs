@@ -17,6 +17,7 @@ internal static partial class McpCommand
 {
     private const string Instructions = """
         RigPolice Probe reads facts about this Windows PC. It cannot change the BIOS or Windows, so the user changes settings.
+        For two unpacked BIOS files, use compare_bios_images with the names the user provides, not a live snapshot.
         To compare a change: take a snapshot under load, let the user change one setting and reboot, take another snapshot
         under the same load, then compare them. Two snapshots do not separate an effect from noise.
         If "verified" is not true, tell the user that values on this board were not checked and may be wrong.
@@ -40,7 +41,7 @@ internal static partial class McpCommand
         var program = Environment.ProcessPath ?? throw new InvalidOperationException("The path of rigprobe is unknown.");
 
         var tools = new ProbeTools(
-            new SnapshotFolder(folder),
+            new SnapshotFolder(folder), biosFolder,
             (image, seconds, onSecond, cancellationToken) => Environment.IsPrivilegedProcess
                 ? Task.Run(
                     () => SnapshotCommands.Take(image, seconds, allowUnknownVersion, onSecond, cancellationToken), cancellationToken)

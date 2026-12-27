@@ -7,7 +7,7 @@ internal static class IfrOpcode
 {
     public const byte Form = 0x01, Subtitle = 0x02, OneOf = 0x05, CheckBox = 0x06, Numeric = 0x07,
         OneOfOption = 0x09, FormSet = 0x0E, Reference = 0x0F, VarStore = 0x24, VarStoreEfi = 0x26,
-        End = 0x29;
+        End = 0x29, Default = 0x5B;
 }
 
 /// <summary>
@@ -19,6 +19,9 @@ internal sealed class IfrParser(HiiForm form)
 {
     private const int MaxDepth = 256;
     private const int QuestionHeader = 11;
+    private const int Standard = 0, Manufacturing = 1;
+    private const byte OptionDefault = 0x10, OptionManufacturing = 0x20;
+    private const byte CheckboxDefault = 0x01, CheckboxManufacturing = 0x02;
 
     private readonly Dictionary<int, VariableStore> _stores = [];
     private readonly Dictionary<int, string> _formTitles = [];
@@ -39,6 +42,22 @@ internal sealed class IfrParser(HiiForm form)
         public required int Size { get; init; }
         public required bool IsSigned { get; init; }
         public List<BiosOption> Options { get; } = [];
+        public DefaultSource StandardDefault { get; } = new();
+        public DefaultSource ManufacturingDefault { get; } = new();
+    }
+
+    private sealed class DefaultSource
+    {
+        private bool? _explicit;
+        public decimal? Value { get; private set; }
+
+        public void Set(decimal? value, bool isExplicit = false)
+        {
+            if (_explicit == true && !isExplicit)
+                return;
+            Value = _explicit == isExplicit && Value != value ? null : value;
+            _explicit = isExplicit;
+        }
     }
 
     private readonly record struct Scope(byte Opcode, string? Subtitle, bool IsQuestion);
@@ -97,7 +116,11 @@ internal sealed class IfrParser(HiiForm form)
                     _ => BiosSettingKind.Number,
                 },
                 new BiosSettingLocation(store.Name, store.Guid, store.Size, question.Offset, question.Size, question.IsSigned),
-                question.Options);
+                question.Options)
+            {
+                DefaultValue = question.StandardDefault.Value,
+                ManufacturingDefaultValue = question.ManufacturingDefault.Value,
+            };
         }
     }
 
@@ -153,12 +176,39 @@ internal sealed class IfrParser(HiiForm form)
                 case IfrOpcode.OneOf or IfrOpcode.Numeric or IfrOpcode.CheckBox when body.Length > QuestionHeader:
                     current = ReadQuestion(opcode, body, formId, scopes);
                     _questions.Add(current);
+                    if (opcode == IfrOpcode.CheckBox)
+                    {
+                        current.StandardDefault.Set((body[QuestionHeader] & CheckboxDefault) != 0 ? 1 : 0);
+                        current.ManufacturingDefault.Set((body[QuestionHeader] & CheckboxManufacturing) != 0 ? 1 : 0);
+                    }
                     isQuestion = true;
+                    if (!opensScope)
+                        current = null;
                     break;
 
                 case IfrOpcode.OneOfOption when current is not null && body.Length >= 4:
-                    if (ReadTypedValue(body[3], body[4..], current.IsSigned) is { } optionValue)
+                    var option = ReadTypedValue(body[3], body[4..], current.IsSigned);
+                    if (option is { } optionValue)
                         current.Options.Add(new BiosOption(Text(body), optionValue));
+                    if (current.Opcode == IfrOpcode.OneOf)
+                    {
+                        if ((body[2] & OptionDefault) != 0)
+                            current.StandardDefault.Set(option);
+                        if ((body[2] & OptionManufacturing) != 0)
+                            current.ManufacturingDefault.Set(option);
+                    }
+                    break;
+
+                case IfrOpcode.Default when current is not null && body.Length >= 2:
+                    var source = UInt16(body) switch
+                    {
+                        Standard => current.StandardDefault,
+                        Manufacturing => current.ManufacturingDefault,
+                        _ => null,
+                    };
+                    source?.Set(!opensScope && body.Length >= 3
+                        ? ReadTypedValue(body[2], body[3..], current.IsSigned)
+                        : null, isExplicit: true);
                     break;
             }
 

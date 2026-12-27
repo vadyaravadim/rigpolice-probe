@@ -20,6 +20,69 @@ public sealed class McpTests : IDisposable
     public void Dispose() => Directory.Delete(_path, recursive: true);
 
     [Fact]
+    public async Task Compares_explicit_images_offline_in_argument_order()
+    {
+        var subfolder = Directory.CreateDirectory(Path.Combine(_path, "update"));
+        File.WriteAllBytes(Path.Combine(subfolder.FullName, "first.rom"), TestImage.Create(TestImage.Smbios("Board", "1.C0"), 110, 50));
+        var second = TestImage.Create(TestImage.Smbios("Board", "1.B0"), 80, 60, compress: false);
+        var help = second.AsSpan().IndexOf(System.Text.Encoding.Unicode.GetBytes("Sets the AC loadline."));
+        System.Text.Encoding.Unicode.GetBytes("Sets the AC loadline!").CopyTo(second, help);
+        File.WriteAllBytes(Path.Combine(_path, "second.rom"), second);
+        await using var session = await Session.Start(CreateTools((_, _, _) => throw new InvalidOperationException()));
+
+        var result = await session.Call("compare_bios_images", new() { ["before"] = "update/first.rom", ["after"] = "second.rom" });
+
+        using var json = JsonDocument.Parse(result);
+        var root = json.RootElement;
+        Assert.Equal("1.C0", root.GetProperty("before").GetProperty("biosVersion").GetString());
+        Assert.Equal("1.B0", root.GetProperty("after").GetProperty("biosVersion").GetString());
+        Assert.Equal(4, root.GetProperty("standardCompared").GetInt32());
+        Assert.Equal(2, root.GetProperty("manufacturingCompared").GetInt32());
+        var change = Assert.Single(root.GetProperty("changes").EnumerateArray());
+        Assert.Equal("CPU AC Loadline", change.GetProperty("name").GetString());
+        Assert.Equal("high", change.GetProperty("confidence").GetString());
+        Assert.Equal(110, change.GetProperty("default").GetProperty("before").GetProperty("value").GetInt32());
+        Assert.Equal(80, change.GetProperty("default").GetProperty("after").GetProperty("value").GetInt32());
+        Assert.Equal(60, change.GetProperty("manufacturingDefault").GetProperty("after").GetProperty("value").GetInt32());
+        Assert.False(change.TryGetProperty("configured", out _));
+        var entry = Assert.Single(root.GetProperty("menu").EnumerateArray());
+        Assert.Equal("help", entry.GetProperty("kind").GetString());
+        Assert.Equal("Sets the AC loadline.", entry.GetProperty("before")[0].GetString());
+        Assert.Equal("Sets the AC loadline!", entry.GetProperty("after")[0].GetString());
+        var schema = Assert.NotNull((await session.Client.ListToolsAsync()).Single(t => t.Name == "compare_bios_images").ProtocolTool.OutputSchema);
+        AssertFollows(schema, schema, root, "compare_bios_images");
+
+        using var next = JsonDocument.Parse(await session.Call("compare_bios_images",
+            new() { ["before"] = @"update\first.rom", ["after"] = "second.rom", ["skip"] = 1 }));
+        Assert.Equal(1, next.RootElement.GetProperty("totalChanges").GetInt32());
+        Assert.Equal(1, next.RootElement.GetProperty("totalMenuChanges").GetInt32());
+        Assert.Empty(next.RootElement.GetProperty("changes").EnumerateArray());
+        Assert.Empty(next.RootElement.GetProperty("menu").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("../first.rom")]
+    [InlineData(@"..\first.rom")]
+    [InlineData(@"C:\first.rom")]
+    [InlineData("/first.rom")]
+    [InlineData("first.rom:other")]
+    [InlineData("*.rom")]
+    [InlineData("missing.rom")]
+    [InlineData("other.rom")]
+    public async Task Rejects_unavailable_or_unrelated_images(string after)
+    {
+        File.WriteAllBytes(Path.Combine(_path, "first.rom"), TestImage.Create());
+        File.WriteAllBytes(Path.Combine(_path, "other.rom"), TestImage.Create(TestImage.Smbios("Other", "1.B0"), 80, 60));
+        await using var session = await Session.Start(CreateTools((_, _, _) => throw new InvalidOperationException()));
+
+        var result = await session.Client.CallToolAsync("compare_bios_images", new Dictionary<string, object?>
+            { ["before"] = "first.rom", ["after"] = after });
+
+        Assert.True(result.IsError);
+        Assert.Contains(after == "other.rom" ? "Different boards" : "BIOS folder", Assert.IsType<TextContentBlock>(result.Content[0]).Text);
+    }
+
+    [Fact]
     public void Finds_the_image_of_the_installed_bios()
     {
         File.WriteAllText(Path.Combine(_path, "readme.txt"), "not an image");
@@ -52,7 +115,7 @@ public sealed class McpTests : IDisposable
     {
         string? used = null;
         var tools = new ProbeTools(
-            new SnapshotFolder(_path),
+            new SnapshotFolder(_path), new BiosFolder(_path, false),
             (image, _, _, _) =>
             {
                 used = image;
@@ -96,7 +159,7 @@ public sealed class McpTests : IDisposable
     public async Task Snapshot_without_settings_says_how_to_add_them()
     {
         var tools = new ProbeTools(
-            new SnapshotFolder(_path), (_, _, _, _) => Task.FromResult(Create(50)), () => new PcInfo([], [], []),
+            new SnapshotFolder(_path), new BiosFolder(_path, false), (_, _, _, _) => Task.FromResult(Create(50)), () => new PcInfo([], [], []),
             () => new FoundImage(null, "Put the image here."), _ => "");
 
         Assert.Equal("Put the image here.", (await tools.TakeSnapshot("one", 1)).Note);
@@ -175,7 +238,7 @@ public sealed class McpTests : IDisposable
         await using var session = await Session.Start(CreateTools((_, _, _) => Create(loadline)));
 
         Assert.Equal(
-            ["compare_snapshots", "find_settings", "list_snapshots", "read_hardware", "read_sensors", "take_snapshot"],
+            ["compare_bios_images", "compare_snapshots", "find_settings", "list_snapshots", "read_hardware", "read_sensors", "take_snapshot"],
             (await session.Client.ListToolsAsync()).Select(t => t.Name).Order());
 
         await session.Call("take_snapshot", new() { ["name"] = "before", ["seconds"] = 1 });
@@ -341,6 +404,185 @@ public sealed class McpTests : IDisposable
     }
 
     [Fact]
+    public void Cross_version_results_keep_uncertain_and_unmatched_entries_out_of_changes()
+    {
+        var before = Create(50);
+        var setting = Assert.Single(before.Settings!);
+        var after = Create(80) with { Board = before.Board with { BiosVersion = "2" } };
+        (before with { Settings = [setting, setting with { Name = "XMP", Offset = 4 }] })
+            .Save(Path.Combine(_path, "one.json"));
+        (after with { Settings = [Assert.Single(after.Settings!), setting with { Name = "XMP", Offset = 4, Path = ["Other"] },
+            setting with { Name = "Extra", Offset = 6 }] }).Save(Path.Combine(_path, "two.json"));
+        var tools = CreateTools((_, _, _) => Create(50));
+
+        var result = tools.CompareSnapshots("one", "two");
+
+        Assert.Equal("High", Assert.Single(result.Settings!).Confidence);
+        var report = Assert.IsType<VersionReport>(result.CrossVersion);
+        Assert.Equal(("1", "2", 1, 0), (report.BeforeBios, report.AfterBios, report.HighMatches, report.MediumMatches));
+        Assert.Equal(["before", "after"], report.Uncertain.Select(s => s.Side));
+        Assert.Equal("Extra", Assert.Single(report.Unmatched).Name);
+        var filtered = tools.CompareSnapshots("two", "one", "Extra");
+        Assert.Empty(filtered.Settings!);
+        Assert.Equal("before", Assert.Single(filtered.CrossVersion!.Unmatched).Side);
+        Assert.Empty(filtered.CrossVersion.Uncertain);
+    }
+
+    [Fact]
+    public void Cross_version_lists_share_the_setting_limit_and_warn_when_truncated()
+    {
+        var before = Create(50);
+        var setting = Assert.Single(before.Settings!);
+        var settings = Enumerable.Range(0, 51).Select(i => setting with { Name = $"Setting {i}", Offset = i }).ToList();
+        (before with { Settings = settings }).Save(Path.Combine(_path, "one.json"));
+        (before with
+        {
+            Board = before.Board with { BiosVersion = "2" },
+            Settings = [.. settings.Take(50).Select(s => s with { Value = 80 })]
+        }).Save(Path.Combine(_path, "two.json"));
+        var tools = CreateTools((_, _, _) => Create(50));
+
+        var result = tools.CompareSnapshots("one", "two");
+
+        Assert.Equal(50, result.Settings!.Count);
+        Assert.Equal(1, result.CrossVersion!.TotalUnmatched);
+        Assert.Empty(result.CrossVersion.Unmatched);
+        Assert.Contains(result.Warnings, warning => warning.Contains("50"));
+        var filtered = tools.CompareSnapshots("one", "two", "Setting 50");
+        Assert.Equal("Setting 50", Assert.Single(filtered.CrossVersion!.Unmatched).Name);
+    }
+
+    [Theory]
+    [InlineData(125, 0)]
+    [InlineData(253, 1)]
+    public async Task Reports_programmed_power_changes_independently_of_auto_and_defaults(int newDefault, int changes)
+    {
+        const string before = """
+            {
+              "formatVersion":1,"board":{"vendor":"Vendor","model":"Board","biosVersion":"A"},
+              "settings":[{"name":"Power Limit 1","path":["CPU"],"kind":"number","value":0,"label":"Auto",
+                "help":"","variable":"Setup","offset":1,"default":{"value":125}}],
+              "intelRapl":{"pl1Watts":125,"pl2Watts":253,"tauSeconds":56,"pl1Enabled":true,"pl2Enabled":true},
+              "sensors":[{"device":"Processor","type":"Load","name":"CPU Total","unit":"%","min":1,"average":5,"max":10},
+                {"device":"Processor","type":"Power","name":"CPU Package","unit":"W","min":20,"average":75,"max":100}]
+            }
+            """;
+        var after = before.Replace("\"A\"", "\"B\"").Replace("\"offset\":1", "\"offset\":7")
+            .Replace("\"value\":125", $"\"value\":{newDefault}").Replace("\"pl1Watts\":125", "\"pl1Watts\":253")
+            .Replace("\"average\":75", "\"average\":83");
+        File.WriteAllText(Path.Combine(_path, "before.json"), before);
+        File.WriteAllText(Path.Combine(_path, "after.json"), after);
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
+
+        var result = await session.Call("compare_snapshots", new() { ["before"] = "before", ["after"] = "after" });
+
+        using var json = JsonDocument.Parse(result);
+        var root = json.RootElement;
+        Assert.Equal(changes, root.GetProperty("totalSettings").GetInt32());
+        Assert.True(root.TryGetProperty("intelRapl", out var programmed));
+        Assert.Equal(125, programmed.GetProperty("before").GetProperty("pl1Watts").GetInt32());
+        Assert.Equal(253, programmed.GetProperty("after").GetProperty("pl1Watts").GetInt32());
+        Assert.True(programmed.GetProperty("changed").GetBoolean());
+        if (changes == 1)
+        {
+            var setting = root.GetProperty("settings")[0];
+            Assert.Equal("High", setting.GetProperty("confidence").GetString());
+            Assert.Equal("Auto (0)", setting.GetProperty("before").GetString());
+            Assert.Equal("Auto (0)", setting.GetProperty("after").GetString());
+            Assert.Equal(253, setting.GetProperty("default").GetProperty("after").GetProperty("value").GetInt32());
+            Assert.Equal(83, setting.GetProperty("relatedMeasurement").GetProperty("after").GetDouble());
+        }
+        var schema = Assert.NotNull((await session.Client.ListToolsAsync()).Single(t => t.Name == "compare_snapshots").ProtocolTool.OutputSchema);
+        AssertFollows(schema, schema, root, "compare_snapshots");
+    }
+
+    [Fact]
+    public async Task Links_package_power_even_when_the_setting_filter_excludes_sensors()
+    {
+        var before = Create(50) with
+        {
+            Settings = [new SnapshotSetting("PPT Limit [mW]", ["Precision Boost Overdrive"], BiosSettingKind.Number,
+                125000, null, "Adjust total CPU socket power delivery capability.", "Limits", 1)],
+            Sensors =
+            [
+                new("Processor", "Load", "CPU Total", "%", 4, 5, 6),
+                new("Processor", "Temperature", "CPU Package", "°C", 40, 45, 50),
+                new("Processor", "Power", "Package", "W", 60, 75, 90),
+            ],
+        };
+        var after = before with { Settings = [before.Settings[0] with { Value = 150000 }] };
+        before.Save(Path.Combine(_path, "before.json"));
+        after.Save(Path.Combine(_path, "after.json"));
+        await using var session = await Session.Start(CreateTools((_, _, _) => before));
+
+        var found = await session.Call("find_settings", new() { ["snapshot"] = "before", ["text"] = "PPT" });
+        var compared = await session.Call("compare_snapshots", new() { ["before"] = "before", ["after"] = "after", ["text"] = "PPT" });
+
+        using var result = JsonDocument.Parse(found);
+        var row = result.RootElement.GetProperty("settings")[0];
+        Assert.Equal("125 W", row.GetProperty("configured").GetProperty("display").GetString());
+        Assert.True(row.TryGetProperty("relatedMeasurement", out var reading));
+        Assert.Equal(75, reading.GetProperty("average").GetDouble());
+        Assert.Equal("Power", reading.GetProperty("type").GetString());
+        using var comparison = JsonDocument.Parse(compared);
+        var changed = comparison.RootElement.GetProperty("settings")[0];
+        Assert.Equal("125 W", changed.GetProperty("configuredBefore").GetProperty("display").GetString());
+        Assert.Equal("150 W", changed.GetProperty("configuredAfter").GetProperty("display").GetString());
+        Assert.False(comparison.RootElement.TryGetProperty("intelRapl", out _));
+        var pair = changed.GetProperty("relatedMeasurement");
+        Assert.Equal(75, pair.GetProperty("before").GetDouble());
+        Assert.Equal(75, pair.GetProperty("after").GetDouble());
+        Assert.Equal(0, comparison.RootElement.GetProperty("totalSensors").GetInt32());
+        foreach (var tool in await session.Client.ListToolsAsync())
+        {
+            if (tool.Name is not ("find_settings" or "compare_snapshots"))
+                continue;
+            var schema = Assert.NotNull(tool.ProtocolTool.OutputSchema);
+            AssertFollows(schema, schema, tool.Name == "find_settings" ? result.RootElement : comparison.RootElement, tool.Name);
+        }
+    }
+
+    [Fact]
+    public async Task Reports_configured_units_without_changing_the_saved_value_or_guessing_from_names()
+    {
+        var snapshot = Create(50);
+        var setting = Assert.Single(snapshot.Settings!);
+        var documented = setting with { Help = "AC Loadline defined in 1/100 mOhms.", Offset = 4 };
+        var source = snapshot with { Settings = [setting, documented] };
+        source.Save(Path.Combine(_path, "one.json"));
+        await using var session = await Session.Start(CreateTools((_, _, _) => source));
+
+        var result = await session.Call("find_settings", new() { ["snapshot"] = "one", ["text"] = "loadline" });
+
+        Assert.Contains("\"value\":50", result);
+        using var json = JsonDocument.Parse(result);
+        var rows = json.RootElement.GetProperty("settings");
+        Assert.Equal(2, json.RootElement.GetProperty("total").GetInt32());
+        Assert.False(rows[0].TryGetProperty("configured", out _));
+        Assert.Equal("0.50 mΩ", rows[1].GetProperty("configured").GetProperty("display").GetString());
+        var schema = Assert.NotNull((await session.Client.ListToolsAsync()).Single(t => t.Name == "find_settings").ProtocolTool.OutputSchema);
+        AssertFollows(schema, schema, json.RootElement, "find_settings");
+        Assert.Contains("1/100 mOhms", result);
+        Assert.DoesNotContain("\"help\":", result);
+    }
+
+    [Fact]
+    public void Missing_help_in_an_old_file_keeps_the_raw_number()
+    {
+        File.WriteAllText(Path.Combine(_path, "old.json"), """
+            {"formatVersion":1,"board":{"model":"X"},"settings":[
+              {"name":"AC Loadline","path":[],"kind":"number","value":50,"variable":"Cpu","offset":4}]}
+            """);
+        var tools = CreateTools((_, _, _) => Create(50));
+
+        var found = Assert.Single(tools.FindSettings("old", "loadline").Settings);
+
+        Assert.Equal(50, found.Value);
+        Assert.Null(found.Configured);
+    }
+
+
+    [Fact]
     public void Long_setting_lists_are_cut_and_say_so()
     {
         CreateMany(1).Save(Path.Combine(_path, "one.json"));
@@ -415,10 +657,44 @@ public sealed class McpTests : IDisposable
         Assert.Equal(expected, McpCommand.QuoteForPowerShell(path));
 
     [Fact]
-    public async Task Every_answer_follows_its_output_schema()
+    public void Reports_default_changes_separately_from_configured_values()
     {
-        Create(50).Save(Path.Combine(_path, "one.json"));
-        Create(80).Save(Path.Combine(_path, "two.json"));
+        var before = Create(50);
+        var setting = Assert.Single(before.Settings!);
+        (before with { Settings = [setting with { Default = new(80, null), ManufacturingDefault = new(90, null) }] })
+            .Save(Path.Combine(_path, "one.json"));
+        (before with
+        {
+            Board = before.Board with { BiosVersion = "2" },
+            Settings = [setting with { Default = new(110, null), ManufacturingDefault = new(90, null) }]
+        }).Save(Path.Combine(_path, "two.json"));
+        var tools = CreateTools((_, _, _) => Create(50));
+
+        var found = Assert.Single(tools.FindSettings("one", "loadline").Settings);
+        var changed = Assert.Single(tools.CompareSnapshots("one", "two").Settings!);
+
+        Assert.Equal(80m, found.Default!.Value);
+        Assert.Equal(90m, found.ManufacturingDefault!.Value);
+        Assert.Equal(("50", "50"), (changed.Before, changed.After));
+        Assert.Equal(new DefaultChange(new(80, null), new(110, null)), changed.Default);
+        Assert.Null(changed.ManufacturingDefault);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("2")]
+    public async Task Every_answer_follows_its_output_schema(string version)
+    {
+        File.WriteAllBytes(Path.Combine(_path, "one.rom"), TestImage.Create());
+        var first = Create(50);
+        var second = Create(80);
+        (first with { Settings = [Assert.Single(first.Settings!) with { Default = new(80, null) }] })
+            .Save(Path.Combine(_path, "one.json"));
+        (second with
+        {
+            Board = second.Board with { BiosVersion = version },
+            Settings = [Assert.Single(second.Settings!) with { Default = new(110, null) }]
+        }).Save(Path.Combine(_path, "two.json"));
         await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
         var tools = await session.Client.ListToolsAsync();
         var calls = new Dictionary<string, Dictionary<string, object?>>
@@ -428,6 +704,7 @@ public sealed class McpTests : IDisposable
             ["find_settings"] = new() { ["snapshot"] = "one", ["text"] = "loadline", ["includeHelp"] = true },
             ["read_sensors"] = new() { ["snapshot"] = "one" },
             ["compare_snapshots"] = new() { ["before"] = "one", ["after"] = "two" },
+            ["compare_bios_images"] = new() { ["before"] = "one.rom", ["after"] = "one.rom" },
             ["read_hardware"] = [],
         };
 
@@ -520,7 +797,7 @@ public sealed class McpTests : IDisposable
     private static BoardInfo Installed(string version, string date) => new("MSI", "Board", version, date);
 
     private ProbeTools CreateTools(Func<int, Action<int>, CancellationToken, Snapshot> take) => new(
-        new SnapshotFolder(_path),
+        new SnapshotFolder(_path), new BiosFolder(_path, false),
         (_, seconds, onSecond, cancellationToken) => Task.Run(() => take(seconds, onSecond, cancellationToken), cancellationToken),
         () => new PcInfo([new MemoryModule("A2", 32, "DDR5", "A-DATA", "AX5U", null, 6400, null)], [], []),
         () => new FoundImage(null, null),
