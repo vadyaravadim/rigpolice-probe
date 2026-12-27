@@ -1,11 +1,15 @@
 # RigPolice Probe: read-only BIOS settings export for Windows
 
+**[⭐ Star Probe on GitHub](https://github.com/vadyaravadim/rigpolice-probe)** if it is useful to you: stars help other people who tune their PC find it.
+
 Probe reads your BIOS settings from Windows and saves them to a file, together with voltages, temperatures and PC hardware.
 Then it compares two files and lists what changed. It is a free command line tool by
 [RigPolice](https://rigpolice.com/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe) for people who tune
-their PC, and it works with AI agents too.
+their PC, and it works with AI agents too. See the
+[BIOS settings reader page](https://rigpolice.com/system/bios-settings-reader/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe)
+for a short guide and the list of checked motherboards.
 
-**It only reads.** Probe cannot change, unlock or restore a setting. If you are looking for SCEWIN, Probe covers the
+**It only reads settings.** Probe cannot change, unlock or restore them. If you are looking for SCEWIN, Probe covers the
 export, not the import: see [Probe and SCEWIN](#probe-and-scewin).
 
 **Values are verified on one board: MSI MAG B760M MORTAR II (MS-7E13).** When Probe reads settings on any
@@ -14,8 +18,8 @@ other board, it prints a warning, and saved files carry `settingsVerified` and `
 even if everything works. Checked boards are listed in [boards.json](https://github.com/vadyaravadim/rigpolice-probe/blob/main/boards.json).
 
 **You need** administrator rights to read settings and sensors. BIOS settings also need the BIOS image of exactly the
-installed version. `rigprobe init` opens the right vendor page in your browser and finds the downloaded file. CPU and motherboard sensors need the PawnIO driver. The program is not code
-signed yet.
+installed version. `rigprobe snapshot` offers to open the right vendor page in your browser and finds the downloaded file. CPU and motherboard sensors
+need the PawnIO driver, which `snapshot` also offers to install. The program is not code signed yet.
 
 ```
 > rigprobe bios read E7E13IMS.1C0 --find loadline
@@ -34,7 +38,7 @@ Setup > Overclocking > DigitALL Power > CPU Loadline Saturation Control = Auto (
 ## Run
 
 > [!NOTE]
-> This page describes 0.2.0-beta.1 and later. In 0.1.0 there is no `init`, `report`, `bios diff` or `power-limits`, no comparison
+> This page describes 0.2.0-beta.3 and later. In 0.1.0 there is no `init`, `report`, `bios diff` or `power-limits`, no comparison
 > across BIOS versions and no `compare_bios_images` for AI clients. There, download the BIOS image yourself and name the files:
 > `rigprobe snapshot <image> --output before.json`, then `rigprobe diff before.json after.json`.
 > `report --link` and `report --html` need a version after 0.2.0-beta.2.
@@ -64,22 +68,24 @@ Requires 64-bit Windows booted in UEFI mode. No .NET installation is needed. Som
 ### Compare before and after
 
 ```
-rigprobe init
 rigprobe snapshot --seconds 60
 rigprobe snapshot --seconds 60
 rigprobe diff
 ```
 
-Run `init` once, and again after a BIOS update. It reads the board model and BIOS version and looks for a matching image in
+Run `snapshot` in a terminal opened as administrator. It reads the board model and BIOS version and looks for a matching image in
 `%USERPROFILE%\rigprobe\bios`. If there is none and you answer `y`, it opens the vendor site in your browser. When the download
 is finished, press Enter: Probe finds the zip in your Downloads folder, checks it and copies the image. The zip stays where it is.
 If a direct link no longer works, use the support page that Probe shows next to it.
-`snapshot` offers the same if the image is missing. If you answer `n`, it saves everything except BIOS settings.
+If you answer `n`, `snapshot` saves everything except BIOS settings.
+If the PawnIO driver is not installed, `snapshot` also offers to install it with winget: [CPU and motherboard sensors](#sensors) need it.
+
+To prepare the image and the driver without taking a snapshot, for example for an [AI client](#use-with-an-ai-client), run `rigprobe init`.
 
 Change a setting and reboot between the two snapshots. They are saved in `%USERPROFILE%\rigprobe\snapshots`, and `diff`
 compares the last two. Snapshots taken by an AI client in that folder count too.
 
-| Installed BIOS version | What `init` opens | What it checks |
+| Installed BIOS version | What Probe opens | What it checks |
 |---|---|---|
 | In the [catalog](catalog/README.md) | The file itself | Build date and SHA-256 |
 | Other MSI and ASUS | The support page of the board | Board, version and build date |
@@ -89,6 +95,7 @@ compares the last two. Snapshots taken by an AI client in that folder count too.
 You can [add a BIOS version to the catalog](catalog/README.md#add-a-bios-version).
 
 To choose the files yourself, use `rigprobe snapshot <image> --output before.json` and `rigprobe diff before.json after.json`.
+With `<image>`, `snapshot` asks no questions.
 
 A snapshot holds BIOS settings, sensor readings, memory, PCI Express links and displays. If a part of the BIOS image could not
 be read or the PawnIO driver is missing, the snapshot says so in `warnings`. The diff lists what changed in
@@ -205,9 +212,9 @@ Neither has serial numbers, but look through the report before you share it: it 
 read sensors and compare snapshots. It cannot change the BIOS or Windows, and Probe itself opens no network connection. The client
 does send the answers to its AI model.
 
-For clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
+For Claude Desktop and other clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
 [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code, Codex,
-opencode or Pi, run the command for your client.
+ChatGPT desktop, Google Antigravity, opencode or Pi, run the command for your client.
 
 Claude Code:
 
@@ -215,10 +222,19 @@ Claude Code:
 claude mcp add --scope user rigprobe -- rigprobe mcp
 ```
 
-Codex:
+Codex and ChatGPT desktop, which share their MCP settings:
 
 ```
 codex mcp add rigprobe -- rigprobe mcp
+```
+
+Without the Codex CLI, open Settings > MCP servers > Add server in ChatGPT, choose STDIO, enter the command `rigprobe` and the
+argument `mcp`, save and select Restart.
+
+Google Antigravity, with the Antigravity CLI:
+
+```
+agy mcp add rigprobe -- rigprobe mcp
 ```
 
 opencode:
@@ -234,7 +250,7 @@ pi mcp add rigprobe -- rigprobe mcp
 ```
 
 Other clients need the same command and argument in their MCP settings. If you use the zip, write the full path of
-`rigprobe.exe` after `--` instead of `rigprobe`.
+`rigprobe.exe` instead of the command `rigprobe`, after `--` or in the command field.
 
 Start the client as usual, not as administrator. Only taking a snapshot needs administrator rights, so Windows asks you
 each time. The request may only blink on the taskbar, and it says "Unknown publisher" because the file is not signed yet.
@@ -262,8 +278,8 @@ rigprobe sensors
 ```
 
 Each sensor gets a minimum, average and maximum. CPU temperatures, clocks and power and all motherboard sensors
-need the [PawnIO](https://pawnio.eu) driver: `winget install --id namazso.PawnIO --exact`. Some anti-cheats have blocked
-older versions of it, [FACEIT](https://github.com/Rem0o/FanControl.Releases/issues/4114) among them. Close other monitoring programs: they read the same chips and can disturb each other.
+need the [PawnIO](https://pawnio.eu) driver. `rigprobe snapshot` and `rigprobe init` offer to install it, or run `winget install --id namazso.PawnIO --exact`.
+Close other monitoring programs: they read the same chips and can disturb each other.
 
 ### Intel CPU power limits
 
@@ -440,7 +456,8 @@ No. Probe reads the sensors itself through LibreHardwareMonitor.
 ## Safety
 
 Probe never writes to firmware and opens no network connection. If you agree, `rigprobe init`, `rigprobe snapshot` and `rigprobe report` open the
-vendor site in your browser, and the browser downloads the file. Probe does not check the vendor's signature. If you use it with an AI client, that client sends the
+vendor site in your browser, and the browser downloads the file. Probe does not check the vendor's signature. If you agree, `rigprobe init` and `rigprobe snapshot` also start
+winget, which downloads and installs the PawnIO driver. If you use Probe with an AI client, that client sends the
 answers to its AI model. Probe refuses an image for another board or BIOS version. ASRock images do not state their version, so an image
 that is not in the catalog needs `--allow-unknown-version`: then Probe checks only the board and build date.
 If the image or the PC does not state its board model, this option is needed too, and then Probe checks only the build date.
@@ -481,3 +498,8 @@ Images and expected results are listed in `tests/RigPolice.Probe.Core.Tests/bios
 ## License
 
 [Apache 2.0](LICENSE). See also [third-party notices](THIRD-PARTY-NOTICES.md).
+
+---
+
+Did Probe help you find a changed setting? **[⭐ Star it on GitHub](https://github.com/vadyaravadim/rigpolice-probe)**, or
+[send a board report](https://github.com/vadyaravadim/rigpolice-probe/blob/main/docs/board-report.md) to help verify more boards.

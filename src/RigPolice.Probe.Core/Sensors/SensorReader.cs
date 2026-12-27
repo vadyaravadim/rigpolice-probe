@@ -1,6 +1,6 @@
 using System.Runtime.Versioning;
 using LibreHardwareMonitor.Hardware;
-using LibreHardwareMonitor.PawnIo;
+using Microsoft.Win32;
 
 namespace RigPolice.Probe.Core.Sensors;
 
@@ -13,7 +13,14 @@ public static class SensorReader
 {
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(1);
 
-    public static bool IsDriverInstalled => PawnIo.IsInstalled;
+    public static bool IsDriverInstalled
+    {
+        get
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO");
+            return Version.TryParse(key?.GetValue("DisplayVersion") as string, out _);
+        }
+    }
 
     /// <param name="board">Board model, to correct names on known boards.</param>
     /// <param name="seconds">How long to measure. Sensors are read once a second.</param>

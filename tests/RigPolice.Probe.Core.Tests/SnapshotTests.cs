@@ -1,3 +1,4 @@
+using RigPolice.Probe.Cli;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Sensors;
 using RigPolice.Probe.Core.Snapshots;
@@ -467,6 +468,18 @@ public class SnapshotTests
         {
             File.Delete(path);
         }
+    }
+
+    [Theory]
+    [InlineData(false, "\nUseful? A star on GitHub helps others find it: https://github.com/vadyaravadim/rigpolice-probe\n")]
+    [InlineData(true, "")]
+    public void Asks_for_a_star_only_in_a_terminal(bool redirected, string expected)
+    {
+        using var output = new StringWriter();
+
+        SnapshotCommands.PrintStarRequest(output, redirected);
+
+        Assert.Equal(expected, output.ToString().ReplaceLineEndings("\n"));
     }
 
     private static Snapshot Create(IReadOnlyList<SnapshotSetting>? settings, IReadOnlyList<SensorSummary>? sensors = null) =>

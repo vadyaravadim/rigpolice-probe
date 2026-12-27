@@ -22,13 +22,16 @@ internal static class SnapshotCommands
         }
 
         var board = BoardInfo.Read();
-        if (CanAsk(Console.IsInputRedirected || Console.IsErrorRedirected, Environment.IsPrivilegedProcess))
+        if (IsInteractive)
             return BiosSetup.Create(allowUnknownVersion, Console.Error).Ensure(board);
 
         var found = new BiosFolder(ProbeHome.Bios, allowUnknownVersion).Find(board);
         Console.Error.WriteLine(found.Path is null ? found.Note : $"BIOS image: {found.Path}");
         return found.Path;
     }
+
+    public static bool IsInteractive =>
+        CanAsk(Console.IsInputRedirected || Console.IsErrorRedirected, Environment.IsPrivilegedProcess);
 
     internal static bool CanAsk(bool isRedirected, bool isAdministrator) => !isRedirected && isAdministrator;
 
@@ -155,7 +158,17 @@ internal static class SnapshotCommands
 
         Console.WriteLine();
         Console.WriteLine("Two snapshots show what changed, not why: load, room temperature and noise also move the readings.");
+        PrintStarRequest(Console.Out, Console.IsOutputRedirected);
         return ExitCode.Success;
+    }
+
+    internal static void PrintStarRequest(TextWriter output, bool isRedirected)
+    {
+        if (isRedirected)
+            return;
+
+        output.WriteLine();
+        output.WriteLine("Useful? A star on GitHub helps others find it: https://github.com/vadyaravadim/rigpolice-probe");
     }
 
     private static void PrintSensors(IReadOnlyCollection<SensorChange> sensors)

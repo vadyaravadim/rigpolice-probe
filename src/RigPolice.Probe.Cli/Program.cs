@@ -77,7 +77,9 @@ try
             Console.WriteLine($"Board: {installed.Vendor} {installed.Model}");
             Console.WriteLine($"BIOS:  {installed.BiosVersion} ({installed.BiosDate})");
             var acceptUnknownVersion = arguments.Has("--allow-unknown-version");
-            if (BiosSetup.Create(acceptUnknownVersion, Console.Out).Ensure(installed) is null)
+            var hasImage = BiosSetup.Create(acceptUnknownVersion, Console.Out).Ensure(installed) is not null;
+            DriverSetup.Create(Console.Out).Offer();
+            if (!hasImage)
                 return ExitCode.Failure;
             Console.WriteLine($"Next: run rigprobe snapshot{(acceptUnknownVersion ? " --allow-unknown-version" : "")} as administrator, before and after a change, then rigprobe diff.");
             return ExitCode.Success;
@@ -92,7 +94,12 @@ try
 
             var output = arguments["--output"] ?? new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName)
                 .GetNewFile($"{DateTime.Now:yyyy-MM-dd_HH-mm-ss}");
-            image ??= SnapshotCommands.FindImage(allowUnknownVersion);
+            if (image is null)
+            {
+                image = SnapshotCommands.FindImage(allowUnknownVersion);
+                if (SnapshotCommands.IsInteractive)
+                    DriverSetup.Create(Console.Error).Offer();
+            }
 
             SnapshotCommands.Save(SnapshotCommands.Take(image, seconds, allowUnknownVersion), output,
                 arguments.Has("--output") ? FileMode.Create : FileMode.CreateNew);
@@ -158,7 +165,7 @@ static void PrintUsage() => Console.WriteLine("""
     rigprobe - RigPolice Probe
 
     Usage:
-      rigprobe init                                Find the image of the installed BIOS, or help you download it
+      rigprobe init                                Get the BIOS image and the sensor driver without taking a snapshot
       rigprobe snapshot [<image>]                  Save BIOS settings, sensors and hardware
       rigprobe diff [<before> <after>] [--all]     Show what changed between two files, or the last two snapshots
 
