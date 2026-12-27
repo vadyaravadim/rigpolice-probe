@@ -1,0 +1,10 @@
+title = "rigpolice-probe"
+[extend]
+useDefault = true
+[[allowlists]]
+description = "Generated and vendor files"
+paths = [
+    '''^artifacts/''',
+    '''^firmware/''',
+    '''^assets/''',
+]

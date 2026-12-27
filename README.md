@@ -64,6 +64,15 @@ A snapshot holds BIOS settings, sensor readings, memory, PCI Express links and d
 settings and hardware, then CPU and GPU load and the main readings: voltage, power, temperatures and average core
 clocks. Add `--all` to see every changed sensor.
 
+For numeric CPU power limits (PL1, PL2 or PPT) and CPU core voltage settings, Probe can show
+a related sensor average next to the changed setting. It uses a single CPU identified by its
+CPU Total load sensor and requires an unambiguous reading with matching device, type and unit.
+The sensor must match in both snapshots. Voltage links require Core (SVI2 TFN) telemetry;
+Intel CPU Core uses the same register field as VID, not an independent Vcore reading.
+The average may be unchanged. It is not the applied
+limit or proof of a setting's effect. MCP exposes this context as `relatedMeasurement` in
+`find_settings` and `compare_snapshots`. Missing or ambiguous readings are omitted.
+
 This is a real diff of two 10-second snapshots of an idle PC, shortened. No setting was changed between them:
 
 ```
@@ -85,7 +94,35 @@ Main sensors, average
 
 On an idle PC a background task alone can move the readings this much, and hide what a setting does. So take both
 snapshots under the same load, for at least 60 seconds. A diff shows what changed, not what caused it: noise
-and room temperature matter too. Settings are compared only within one BIOS version of one board.
+and room temperature matter too.
+
+To compare BIOS versions, take each snapshot with the image for the installed version. Run the same
+`rigprobe diff before.json after.json` command. The first file is always the baseline. Probe reads the board and
+BIOS versions from the files, not their names. It does not need the images again.
+
+Within one BIOS, Probe compares storage locations. Across versions of the same vendor and model, it matches
+configured settings by name and type, not address. **High** means a nonempty menu path also matches.
+For repeated names, only a full path unique on both sides resolves a match.
+**Medium** means matching help text supports a match without the same menu path. Both are estimates.
+For choices, Probe compares labels rather than numeric codes. A renamed option can therefore appear as a change
+even when its code is the same. Ambiguous or incompatible entries appear under
+**Uncertain**, and names found on only one side under **Unmatched**. Neither counts as a change.
+These categories count individual entries, not pairs.
+
+New snapshots include static firmware defaults from the BIOS menu definitions (IFR) when available.
+`Default` is the standard profile; `Manufacturing default` is a separate factory profile. Neither is the
+configured value. Probe reports changes to either profile even when the configured setting stays on `Auto`.
+For example, a comparison might show:
+
+```
+  [High] Setup > CPU Lite Load
+    Configured: Auto (0) -> Auto (0)
+    Default: Mode 12 (12) -> Mode 16 (16)
+```
+
+Older snapshots still work. Missing defaults and defaults computed by firmware expressions are unknown,
+not zero. Probe compares only defaults known on both sides. The BIOS can override these defaults at runtime:
+they do not tell you what `Auto` applied. Sensor readings are separate measurements.
 
 ### Use with an AI client
 
@@ -94,8 +131,8 @@ read sensors and compare snapshots. It cannot change the BIOS or Windows, and Pr
 does send the answers to its AI model.
 
 For clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
-[Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code, Codex
-or Pi, run the command for your client.
+[Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code, Codex,
+opencode or Pi, run the command for your client.
 
 Claude Code:
 
@@ -107,6 +144,12 @@ Codex:
 
 ```
 codex mcp add rigprobe -- rigprobe mcp
+```
+
+opencode:
+
+```
+opencode mcp add rigprobe --global -- rigprobe mcp
 ```
 
 Pi:
@@ -127,6 +170,16 @@ it into `%USERPROFILE%\rigprobe\bios`. Probe finds the right file there itself. 
 ASRock boards also add `--allow-unknown-version` after `mcp`, see [Safety](#safety). Snapshots are saved in
 `%USERPROFILE%\rigprobe\snapshots`; `--folder <folder>` changes that.
 
+**What to ask.** Probe only reads, so the agent measures and explains, and you change settings yourself. Three useful workflows:
+
+- **Find problems.** Ask *"take a snapshot of my PC and tell me if anything looks off."* The agent reads settings, sensors and hardware and points out what deserves a look: a disabled thermal monitor, high power limits, hot temperatures, memory speed or PCI Express links.
+
+- **Tune hardware.** Ask for a snapshot while a stress test runs, change one BIOS setting and reboot, then ask for another snapshot under the same load and *"compare the two snapshots and show what changed."* Change one setting at a time and keep the load the same for at least 60 seconds. A diff shows what changed, not what caused it: background load alone moves the readings.
+
+- **Compare BIOS versions.** Take a snapshot on the old BIOS, update, add the new BIOS image and take another snapshot, then ask *"compare my snapshots from before and after the update."* The agent lists settings and firmware defaults that changed between versions. To compare two BIOS files without installing either, see [Compare BIOS files before updating](#compare-bios-files-before-updating).
+
+On boards other than the verified one the agent says the values were not checked; see [Limits](#limits).
+
 ### Sensors
 
 ```
@@ -137,6 +190,21 @@ Each sensor gets a minimum, average and maximum. CPU temperatures, clocks and po
 need the [PawnIO](https://pawnio.eu) driver: `winget install --id namazso.PawnIO --exact`. Some anti-cheats have blocked
 older versions of it, [FACEIT](https://github.com/Rem0o/FanControl.Releases/issues/4114) among them. Close other monitoring programs: they read the same chips and can disturb each other.
 
+### Intel CPU power limits
+
+Run `rigprobe power-limits` as administrator with PawnIO on Intel Raptor Lake (family 6, models B7, BA, BF).
+It reads only the RAPL units (MSR 0x606) and package limits (MSR 0x610). PL1 and PL2 are programmed
+values in watts. Each has an enable bit. Tau is the PL1 time window in seconds. A disabled limit does
+not enforce the displayed value. Other limits may apply even when both are enabled.
+
+Full snapshots store these readings in the optional `intelRapl` section. Missing means unknown.
+When both files contain limits and identify the same board vendor and model, `diff` and MCP
+`compare_snapshots` show the two programmed states separately from BIOS changes and measured power.
+MCP returns `intelRapl.before`, `intelRapl.after` and `intelRapl.changed`, even when BIOS settings
+are unchanged or absent. These registers alone do not establish the effective limit.
+Changed settings keep their raw values; documented units or Auto appear alongside them in the CLI
+and in the optional MCP fields `configuredBefore` and `configuredAfter`.
+
 ### Memory, PCI Express and displays
 
 ```
@@ -145,6 +213,32 @@ rigprobe pc
 
 Shows the speed the memory runs at, the PCI Express generation and lanes of graphics cards, drives and network cards, and
 the refresh rate of each display. Serial numbers are never shown or saved. Needs no driver and no administrator rights.
+
+### Compare BIOS files before updating
+
+```
+rigprobe bios diff E7E13IMS.1B0 E7E13IMS.1C0
+```
+
+Pass two unpacked BIOS images for the same motherboard, older file first. Neither version needs to be installed.
+Probe reads only the two files. It does not flash the board, read UEFI variables or require a driver.
+It compares static standard and manufacturing defaults using the same High and Medium matching rules as
+snapshot comparisons. It counts uncertain and unmatched entries separately and skips unknown defaults.
+It cannot tell what settings you have saved or what the firmware will apply.
+
+The report also lists added and removed menu entries, probable renames, changes to option labels or codes,
+and edits to help text. A probable rename needs a unique candidate in both directions in the same menu,
+of the same type, with matching nonempty help or a shared setting matched with High confidence.
+Probable renames are not counted as default changes.
+
+**Aliases** are different menu entries for the same storage location within one image. Probe shows the
+before and after groups whose membership changed. A new menu entry need not be a new stored setting.
+The default counts exclude duplicate pairs of storage locations. Addresses alone never match two versions.
+
+Probe looks for embedded SMBIOS tables in AMI images. The reported model and version are the strings in
+those tables, which may differ from the vendor's release name, especially on ASRock. It stops if it cannot
+identify a single board in each file, the manufacturers or models differ, or no defaults can be compared.
+A matching model does not certify that an update is safe for your board revision.
 
 ### BIOS settings
 
@@ -161,6 +255,14 @@ Download the image from the board vendor. It must be exactly the installed versi
 rigprobe bios read <image> --find loadline
 rigprobe bios read <image> --output bios.json
 ```
+
+`bios read` and MCP `find_settings` keep the raw value and can also show a configured value
+using the units in that menu entry. For example, 50 in hundredths of a milliohm is 0.50 mΩ.
+Probe recognizes electrical units in brackets or parentheses, selected English descriptions of
+increments and millivolt ranges, and explicit zero-as-Auto instructions. An option label takes
+precedence. Entries without clear units stay raw, even if a different menu uses the same address.
+MCP includes the text used for the conversion in `configured.source`. Neither the displayed
+value nor a group of similar settings establishes which setting the firmware actually applied.
 
 | Exit code | Meaning |
 |---|---|
@@ -214,7 +316,7 @@ with your BIOS menu.
 
 ### Can I load the file back, or move settings to a new BIOS version?
 
-No. Probe has no import, and it does not compare settings across BIOS versions. Use the file as a record.
+No. Probe can compare saved settings across BIOS versions, but it cannot import or apply them.
 
 ### Does the MCP server need HWiNFO?
 
