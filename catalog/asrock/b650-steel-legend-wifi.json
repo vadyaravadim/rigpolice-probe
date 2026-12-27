@@ -1,0 +1,13 @@
+{
+  "vendor": "ASRock",
+  "model": "B650 Steel Legend WiFi",
+  "socket": "AM5",
+  "images": [
+    {
+      "version": "4.70",
+      "date": "11/12/2026",
+      "url": "https://download.asrock.com/BIOS/AM5/B650%20Steel%20Legend%20WiFi(4.70)ROM.zip",
+      "sha256": "b4190f63986e5c258382d5a3aace921d3479461b587fa2662fe14a2bd94f8899"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "vendor": "Micro-Star International Co., Ltd.",
+  "model": "MAG B760M MORTAR WIFI II (MS-7E13)",
+  "socket": "LGA1700",
+  "images": [
+    {
+      "version": "1.C0",
+      "date": "08/25/2026",
+      "url": "https://download.msi.com/bos_exe/mb/7E13v1C.zip",
+      "sha256": "0cd0b7f5f7ad80234a6870c938482a0f3bedfe81b0a549868a308799fbbc9f16"
+    }
+  ]
+}

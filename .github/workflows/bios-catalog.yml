@@ -1,0 +1,35 @@
+name: bios-catalog
+on:
+  pull_request:
+    paths:
+      - '[cC][aA][tT][aA][lL][oO][gG]/**'
+      - tools/Update-BiosCatalog.ps1
+      - .github/workflows/bios-catalog.yml
+permissions: {}
+concurrency:
+  group: bios-catalog-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Catalog entries come without other changes
+        run: |
+          $files = @(git -c core.quotePath=false diff --name-only --no-renames 'HEAD^1' HEAD)
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot list the changed files.' }
+          $entries = @($files | Where-Object { $_ -like 'catalog/*' -and $_ -cne 'catalog/README.md' })
+          $other = @($files | Where-Object { $_ -cnotin $entries })
+          if ($entries -and $other) { throw "Move these files to another pull request: $($other -join ', ')." }
+        shell: pwsh
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - run: ./tools/Update-BiosCatalog.ps1 -VerifyAgainst 'HEAD^1'
+        shell: pwsh

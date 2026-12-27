@@ -1,0 +1,13 @@
+{
+  "vendor": "Gigabyte Technology Co., Ltd.",
+  "model": "Z790 AORUS ELITE AX",
+  "socket": "LGA1700",
+  "images": [
+    {
+      "version": "F17",
+      "date": "09/29/2026",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_z790-aorus-elite-ax_8arpt005_f17.zip",
+      "sha256": "ddbd7498a46959046dc3741123fd2a39754a7dd4fd6c9a720676d335bff8f260"
+    }
+  ]
+}

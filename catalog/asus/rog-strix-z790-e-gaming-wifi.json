@@ -1,0 +1,13 @@
+{
+  "vendor": "ASUSTeK COMPUTER INC.",
+  "model": "ROG STRIX Z790-E GAMING WIFI",
+  "socket": "LGA1700",
+  "images": [
+    {
+      "version": "3202",
+      "date": "05/08/2026",
+      "url": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-Z790-E-GAMING-WIFI-ASUS-3202.zip",
+      "sha256": "3ddfeb13592e9d7ea291eb004d5c370a86f86f5ae654ad81af5f457685215c7e"
+    }
+  ]
+}

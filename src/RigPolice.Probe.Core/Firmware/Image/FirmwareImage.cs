@@ -52,7 +52,7 @@ public sealed class FirmwareImage
             : ImageMatch.None;
     }
 
-    internal BoardInfo ReadBoard()
+    public BoardInfo ReadBoard()
     {
         ReadOnlySpan<byte> biosHeader = [0, 0x1A, 0, 0, 1, 2];
         BoardInfo? found = null;

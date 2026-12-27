@@ -35,9 +35,8 @@ internal static partial class McpCommand
     {
         allowUnknownVersion = AllowsUnknownVersion(
             allowUnknownVersion, Environment.GetEnvironmentVariable("RIGPROBE_ALLOW_UNKNOWN_VERSION"));
-        var home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "rigprobe");
-        folder = Directory.CreateDirectory(folder ?? Path.Combine(home, "snapshots")).FullName;
-        var biosFolder = new BiosFolder(Directory.CreateDirectory(Path.Combine(home, "bios")).FullName, allowUnknownVersion);
+        folder = Directory.CreateDirectory(folder ?? ProbeHome.Snapshots).FullName;
+        var biosFolder = new BiosFolder(Directory.CreateDirectory(ProbeHome.Bios).FullName, allowUnknownVersion);
         var program = Environment.ProcessPath ?? throw new InvalidOperationException("The path of rigprobe is unknown.");
 
         var tools = new ProbeTools(

@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using RigPolice.Probe.Cli.Mcp;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Pc;
 using RigPolice.Probe.Core.Sensors;
@@ -10,6 +11,26 @@ internal static class SnapshotCommands
 {
     // Load is shown on its own. Data and similar sensors change all the time and say nothing about settings.
     private static readonly string[] ComparedSensors = ["Voltage", "Current", "Power", "Temperature", "Clock", "Fan"];
+
+    [SupportedOSPlatform("windows")]
+    public static string? FindImage(bool allowUnknownVersion)
+    {
+        if (!WindowsFirmware.IsUefiBoot())
+        {
+            Console.Error.WriteLine("No BIOS settings: Windows is booted in legacy mode.");
+            return null;
+        }
+
+        var board = BoardInfo.Read();
+        if (CanAsk(Console.IsInputRedirected || Console.IsErrorRedirected, Environment.IsPrivilegedProcess))
+            return BiosSetup.Create(allowUnknownVersion, Console.Error).Ensure(board);
+
+        var found = new BiosFolder(ProbeHome.Bios, allowUnknownVersion).Find(board);
+        Console.Error.WriteLine(found.Path is null ? found.Note : $"BIOS image: {found.Path}");
+        return found.Path;
+    }
+
+    internal static bool CanAsk(bool isRedirected, bool isAdministrator) => !isRedirected && isAdministrator;
 
     [SupportedOSPlatform("windows")]
     public static Snapshot Take(
@@ -30,9 +51,9 @@ internal static class SnapshotCommands
     public static int Send(string pipe, string? imagePath, int seconds, bool allowUnknownVersion) =>
         ElevatedSnapshot.Send(pipe, onSecond => Take(imagePath, seconds, allowUnknownVersion, onSecond));
 
-    public static void Save(Snapshot snapshot, string path)
+    public static void Save(Snapshot snapshot, string path, FileMode mode = FileMode.Create)
     {
-        snapshot.Save(path);
+        snapshot.Save(path, mode);
         Console.Error.WriteLine($"Saved to {path}");
     }
 
