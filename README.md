@@ -1,13 +1,27 @@
+<div align="center">
+
 # RigPolice Probe: read-only BIOS settings export for Windows
 
-**[⭐ Star Probe on GitHub](https://github.com/vadyaravadim/rigpolice-probe)** if it is useful to you: stars help other people who tune their PC find it.
+**Read your BIOS settings without restarting. See what changed between two snapshots.**
 
 Probe reads your BIOS settings from Windows and saves them to a file, together with voltages, temperatures and PC hardware.
-Then it compares two files and lists what changed. It is a free command line tool by
-[RigPolice](https://rigpolice.com/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe) for people who tune
-their PC, and it works with AI agents too. See the
-[BIOS settings reader page](https://rigpolice.com/system/bios-settings-reader/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe)
-for a short guide and the list of checked motherboards.
+Then it compares two files and lists what changed.
+A free command line tool by [RigPolice](https://rigpolice.com/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe) for people who tune their PC. It works with AI agents too.
+
+[![ci](https://img.shields.io/github/actions/workflow/status/vadyaravadim/rigpolice-probe/ci.yml?branch=main&label=ci&logo=github)](https://github.com/vadyaravadim/rigpolice-probe/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows)](#run)
+[![MCP server](https://img.shields.io/badge/MCP-server-6da3ff?logo=modelcontextprotocol&logoColor=white)](#use-with-an-ai-client)
+[![Latest release](https://img.shields.io/github/v/release/vadyaravadim/rigpolice-probe)](https://github.com/vadyaravadim/rigpolice-probe/releases)
+[![GitHub Stars](https://img.shields.io/github/stars/vadyaravadim/rigpolice-probe?style=social)](https://github.com/vadyaravadim/rigpolice-probe/stargazers)
+
+**[Read the short guide and see the checked motherboards →](https://rigpolice.com/system/bios-settings-reader/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe)**
+
+If it is useful to you, a [⭐ on GitHub](https://github.com/vadyaravadim/rigpolice-probe) helps other people who tune their PC find it.
+
+</div>
+
+---
 
 **It only reads settings.** Probe cannot change, unlock or restore them. If you are looking for SCEWIN, Probe covers the
 export, not the import: see [Probe and SCEWIN](#probe-and-scewin).
@@ -549,5 +563,11 @@ Images and expected results are listed in `tests/RigPolice.Probe.Core.Tests/bios
 
 ---
 
-Did Probe help you find a changed setting? **[⭐ Star it on GitHub](https://github.com/vadyaravadim/rigpolice-probe)**, or
-[send a board report](https://github.com/vadyaravadim/rigpolice-probe/blob/main/docs/board-report.md) to help verify more boards.
+<div align="center">
+
+Did Probe help you find a changed setting? Consider giving it a [⭐ on GitHub](https://github.com/vadyaravadim/rigpolice-probe),
+or send a board report to help verify more boards.
+
+[Send a board report](https://github.com/vadyaravadim/rigpolice-probe/blob/main/docs/board-report.md) · [Report Issues](https://github.com/vadyaravadim/rigpolice-probe/issues) · [RigPolice](https://rigpolice.com/?utm_source=github&utm_medium=readme&utm_campaign=rigpolice-probe)
+
+</div>
