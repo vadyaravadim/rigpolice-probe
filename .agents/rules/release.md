@@ -19,3 +19,5 @@ paths:
 - No NuGet package: it would need the .NET SDK, and Probe ships as one exe that needs no installation of .NET.
 - The exe is not code signed. The release carries `SHA256SUMS.txt`, and the README says that Windows may show a warning.
 - The README names a winget command as working only after winget-pkgs has accepted the package.
+- The README links the zip and the `.mcpb` of one beta, because `releases/latest` skips betas. Move these links and the version beside
+  them with every beta. After 0.2.0 use `releases/latest/download`.

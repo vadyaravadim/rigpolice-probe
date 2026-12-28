@@ -12,10 +12,13 @@
   "author": "RigPolice (https://rigpolice.com)",
   "keywords": [
     "mcp",
+    "mcp-server",
+    "model-context-protocol",
     "bios",
     "uefi",
     "sensors",
     "hardware",
+    "overclocking",
     "windows"
   ],
   "os": [
