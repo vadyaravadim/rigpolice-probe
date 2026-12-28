@@ -122,7 +122,7 @@ With `<image>`, `snapshot` asks no questions.
 A snapshot holds BIOS settings, sensor readings, memory, PCI Express links and displays. If a part of the BIOS image could not
 be read or the PawnIO driver is missing, the snapshot says so in `warnings`. The diff lists what changed in
 settings and hardware, then CPU and GPU load and the main readings: voltage, power, temperatures and average core
-clocks. Add `--all` to see every changed sensor.
+clocks. Run `rigprobe diff --all` to see every changed sensor.
 
 For numeric CPU power limits (PL1, PL2 or PPT) and CPU core voltage settings, Probe can show
 a related sensor average next to the changed setting. It uses a single CPU identified by its
@@ -264,8 +264,8 @@ during another one, from a client or a terminal, fails at once without asking fo
 
 To add BIOS settings to new snapshots, run `rigprobe init`, or download the image of the installed BIOS version from the
 board vendor and unpack it into `%USERPROFILE%\rigprobe\bios`. Probe finds the right file there itself. After a BIOS update, add the new image. For
-ASRock BIOS versions that are not in the catalog also add `--allow-unknown-version` after `mcp`, see [Safety](#safety). Snapshots are saved in
-`%USERPROFILE%\rigprobe\snapshots`; `--folder <folder>` changes that.
+ASRock BIOS versions that are not in the catalog also add `--allow-unknown-version` after `mcp`, as in `rigprobe mcp --allow-unknown-version`, see [Safety](#safety). Snapshots are saved in
+`%USERPROFILE%\rigprobe\snapshots`; `rigprobe mcp --folder <folder>` changes that.
 
 **What to ask.** Probe only reads, so the agent measures and explains, and you change settings yourself. Three useful workflows:
 

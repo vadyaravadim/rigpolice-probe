@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using RigPolice.Probe.Cli;
 using RigPolice.Probe.Cli.Mcp;
 using RigPolice.Probe.Core.Firmware;
@@ -22,13 +23,11 @@ try
 
     if (arguments.Words is ["diff", var before, var after])
     {
-        arguments.Allow("--all");
         return SnapshotCommands.Diff(before, after, arguments.Has("--all"));
     }
 
     if (arguments.Words is ["diff"])
     {
-        arguments.Allow("--all");
         var (older, newer) = new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName).FindLastTwo();
         Console.WriteLine($"Before: {older}");
         Console.WriteLine($"After:  {newer}");
@@ -38,7 +37,6 @@ try
 
     if (arguments.Words is ["report"] or ["report", _] && arguments.Has("--html"))
     {
-        arguments.Allow("--html", "--output");
         return HtmlReport.Save(
             arguments.Words.ElementAtOrDefault(1) ?? new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName).FindLast(),
             arguments["--output"] ?? Path.Combine(Directory.CreateDirectory(ProbeHome.Root).FullName, "report.html"));
@@ -46,20 +44,17 @@ try
 
     if (arguments.Words is ["report"] or ["report", _] && arguments.Has("--link"))
     {
-        arguments.Allow("--link");
         return ReportLink.Print(
             arguments.Words.ElementAtOrDefault(1) ?? new SnapshotFolder(Directory.CreateDirectory(ProbeHome.Snapshots).FullName).FindLast());
     }
 
     if (arguments.Words is ["bios", "diff", var oldImage, var newImage])
     {
-        arguments.Allow();
         return BiosCommands.Diff(oldImage, newImage, Console.Out, Console.Error);
     }
 
     if (arguments.Words is ["bios", "identify", var unknownImage])
     {
-        arguments.Allow();
         return BiosCommands.Identify(unknownImage, Console.Out);
     }
 
@@ -72,7 +67,6 @@ try
     switch (arguments.Words)
     {
         case ["init"]:
-            arguments.Allow("--allow-unknown-version");
             var installed = BoardInfo.Read();
             Console.WriteLine($"Board: {installed.Vendor} {installed.Model}");
             Console.WriteLine($"BIOS:  {installed.BiosVersion} ({installed.BiosDate})");
@@ -85,7 +79,6 @@ try
             return ExitCode.Success;
 
         case ["snapshot"] or ["snapshot", _]:
-            arguments.Allow("--output", "--pipe", "--seconds", "--allow-unknown-version");
             var image = arguments.Words.ElementAtOrDefault(1);
             var seconds = arguments.Seconds(SnapshotSeconds);
             var allowUnknownVersion = arguments.Has("--allow-unknown-version");
@@ -109,23 +102,18 @@ try
             return ExitCode.Success;
 
         case ["mcp"]:
-            arguments.Allow("--folder", "--allow-unknown-version");
             return await McpCommand.Run(arguments["--folder"], arguments.Has("--allow-unknown-version"));
 
         case ["power-limits"]:
-            arguments.Allow();
             return SensorCommands.PrintPowerLimits();
 
         case ["pc"]:
-            arguments.Allow();
             return PcCommands.Print();
 
         case ["sensors"]:
-            arguments.Allow("--output", "--seconds");
             return SensorCommands.Read(arguments.Seconds(DefaultSeconds), arguments["--output"]);
 
         case ["report"] or ["report", _]:
-            arguments.Allow("--output", "--allow-unknown-version");
             var acceptUnknownImage = arguments.Has("--allow-unknown-version");
             if ((arguments.Words.ElementAtOrDefault(1) ?? SnapshotCommands.FindImage(acceptUnknownImage)) is not { } reportImage)
                 return ExitCode.Failure;
@@ -136,16 +124,14 @@ try
                 acceptUnknownImage);
 
         case ["bios", "check"]:
-            arguments.Allow("--all");
             return BiosCommands.Check(arguments.Has("--all"), Console.Out);
 
         case ["bios", "read", var biosImage]:
-            arguments.Allow("--find", "--output", "--allow-unknown-version");
             return BiosCommands.Read(
                 biosImage, arguments["--find"], arguments["--output"], arguments.Has("--allow-unknown-version"));
 
         default:
-            throw new ArgumentException("Unknown command.");
+            throw new UnreachableException();
     }
 }
 catch (ArgumentException exception)
