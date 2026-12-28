@@ -217,6 +217,16 @@ For Claude Desktop and other clients that install `.mcpb` bundles, download `rig
 [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code, Codex,
 ChatGPT desktop, Google Antigravity, opencode or Pi, run the command for your client.
 
+With [Node.js](https://nodejs.org) you do not need to install Probe: the client downloads it from npm and updates it when it
+starts. This works from version 0.2.0, which is not released yet. After that, write `npx -y rigpolice-probe@latest` instead of
+`rigprobe` in any command on this page, in a terminal and in the settings of a client. For example, in Claude Code:
+
+```
+claude mcp add --scope user rigprobe -- npx -y rigpolice-probe@latest mcp
+```
+
+The commands below are for Probe that you installed yourself.
+
 Claude Code:
 
 ```
@@ -461,14 +471,26 @@ No. Probe reads the sensors itself through LibreHardwareMonitor.
 
 Probe never writes to firmware and opens no network connection. If you agree, `rigprobe init`, `rigprobe snapshot` and `rigprobe report` open the
 vendor site in your browser, and the browser downloads the file. Probe does not check the vendor's signature. If you agree, `rigprobe init` and `rigprobe snapshot` also start
-winget, which downloads and installs the PawnIO driver. If you use Probe with an AI client, that client sends the
+winget, which downloads and installs the PawnIO driver. If you start Probe with npx, npm downloads Probe itself. If you use Probe with an AI client, that client sends the
 answers to its AI model. Probe refuses an image for another board or BIOS version. ASRock images do not state their version, so an image
 that is not in the catalog needs `--allow-unknown-version`: then Probe checks only the board and build date.
 If the image or the PC does not state its board model, this option is needed too, and then Probe checks only the build date.
 
+## Update
+
+Your snapshots and AI client settings stay. Update the way you installed:
+
+- **npx:** close all AI clients that use Probe and start them again. This works for settings with `@latest`.
+- **winget:** close the AI clients that use Probe, then run `winget upgrade --id RigPolice.Probe --exact` in a regular terminal.
+- **`.mcpb` bundle:** download the new `rigpolice-probe.mcpb` from
+  [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client.
+- **zip:** close the AI clients that use Probe, then unpack the new zip over the same folder.
+
 ## Uninstall
 
-Run `winget uninstall --id RigPolice.Probe --exact` in a regular terminal, or delete the folder if you used the zip. Also delete
+Run `winget uninstall --id RigPolice.Probe --exact` in a regular terminal, or delete the folder if you used the zip.
+If you used npx, remove `rigprobe` from your AI client, close the client and delete `%LOCALAPPDATA%\npm-cache\_npx`, where npx keeps
+downloaded programs. It downloads the others again when you need them. Also delete
 `%USERPROFILE%\rigprobe`, which holds your snapshots, reports and BIOS images. Versions up to 0.1.0-beta.6 also left `%TEMP%\.net\rigprobe`, which you can delete too.
 If you installed the PawnIO driver only for Probe, remove it with `winget uninstall --id namazso.PawnIO --exact`.
 

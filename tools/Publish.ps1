@@ -1,4 +1,4 @@
-# Builds the release archive, the bundle for AI clients, its registry entry and the checksums into artifacts/release.
+# Builds the release archive, the bundle for AI clients, its registry entry, the npm package and the checksums into artifacts/release.
 #Requires -Version 7
 param([Parameter(Mandatory)][string]$Version)
 
@@ -60,3 +60,11 @@ $entry.version = $Version
 $entry.packages[0].identifier = "https://github.com/vadyaravadim/rigpolice-probe/releases/download/v$Version/rigpolice-probe.mcpb"
 $entry.packages[0].fileSha256 = $sums[1].Split(' ')[0]
 Save-Json $entry (Join-Path $release 'server.json')
+
+$npm = Join-Path $release 'npm'
+Copy-Item $package $npm -Recurse
+$packageJson = Get-Content (Join-Path $root 'npm/package.json') -Raw | ConvertFrom-Json
+$packageJson.version = $Version
+Save-Json $packageJson (Join-Path $npm 'package.json')
+npm pack $npm --pack-destination $release
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

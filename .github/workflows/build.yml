@@ -57,6 +57,7 @@ jobs:
             artifacts/release/rigpolice-probe.mcpb
             artifacts/release/SHA256SUMS.txt
             artifacts/release/server.json
+            artifacts/release/rigpolice-probe-*.tgz
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
