@@ -506,6 +506,8 @@ If you installed the PawnIO driver only for Probe, remove it with `winget uninst
 
 - Motherboard sensors are verified against HWiNFO only on MSI MS-7E13. On other boards their names and values
   come from LibreHardwareMonitor and may be wrong.
+- Sensors are read about once a second. Drives are read only before and after the measurement, because reading them is slow.
+  Their temperatures are from the end, their rates and activity are averages over the whole measurement, and none of them has a peak. A snapshot saves the real duration and the number of samples in `timing`.
 - Passwords, texts, dates and ordered lists are not read, and neither are settings that Windows cannot see.
 - Settings that the BIOS menu hides are included, so a value may have no effect.
 - Made for desktop boards with an AMI BIOS. Values are confirmed on one real board: MSI MAG B760M MORTAR II (MS-7E13).

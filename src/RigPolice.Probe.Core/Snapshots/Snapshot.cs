@@ -27,11 +27,14 @@ public sealed record SnapshotSetting(
     public FirmwareDefault? ManufacturingDefault { get; init; }
 }
 
-public sealed record Reading<T>(IReadOnlyList<T> Values, IReadOnlyList<string> Warnings);
+public sealed record Reading<T>(IReadOnlyList<T> Values, IReadOnlyList<string> Warnings)
+{
+    public SensorTiming? Timing { get; init; }
+}
 
 /// <summary>Facts about one PC at one moment. The JSON form is a contract: a breaking change needs a new version.</summary>
 /// <param name="Settings">BIOS settings, or null when they were not read.</param>
-/// <param name="Seconds">How long the sensors were measured.</param>
+/// <param name="Seconds">Requested measuring time. Timing has the real one.</param>
 /// <param name="Sensors">Sensors, or null when they were not read.</param>
 /// <param name="SettingsVerified">Whether settings were compared with the BIOS menu on this board model. Null when not read.</param>
 /// <param name="SensorsVerified">Whether sensors were compared with another program on this board model. Null when not read.</param>
@@ -48,6 +51,7 @@ public sealed record Snapshot(
     PcInfo? Pc = null)
 {
     public IntelRapl? IntelRapl { get; init; }
+    public SensorTiming? Timing { get; init; }
     public IReadOnlyList<string>? Warnings { get; init; }
 
     private const int CurrentVersion = 1;
@@ -74,6 +78,7 @@ public sealed record Snapshot(
             pc)
         {
             Warnings = warnings.Count > 0 ? warnings : null,
+            Timing = sensors?.Timing,
         };
     }
 

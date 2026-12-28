@@ -17,7 +17,7 @@ public class SensorSamplesTests
         var waits = 0;
         List<int> starts = [];
 
-        SensorReader.Repeat(3, () => now, time =>
+        var elapsed = SensorReader.Repeat(3, () => now, time =>
         {
             waits++;
             now += time;
@@ -30,6 +30,29 @@ public class SensorSamplesTests
 
         Assert.Equal(expectedStarts, starts);
         Assert.Equal(3, waits);
+        Assert.Equal(expectedStarts[^1], elapsed.TotalMilliseconds);
+    }
+
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void Reads_storage_only_before_and_after_the_measurement()
+    {
+        var now = TimeSpan.Zero;
+        List<string> calls = [];
+
+        var elapsed = SensorReader.Measure<string>(
+            () => ["cpu", "ssd"], device => device == "ssd", 2, () => now, time => now += time,
+            device =>
+            {
+                calls.Add($"update {device}");
+                now += TimeSpan.FromMilliseconds(device == "ssd" ? 1500 : 400);
+            },
+            device => calls.Add($"collect {device}"), second => calls.Add($"second {second}"));
+
+        Assert.Equal(
+            ["update ssd", "update cpu", "update cpu", "collect cpu", "second 1", "update cpu", "collect cpu", "second 2",
+                "update ssd", "collect ssd"], calls);
+        Assert.Equal(TimeSpan.FromSeconds(2), elapsed);
     }
 
     [Fact]

@@ -14,7 +14,8 @@ internal sealed record SnapshotOverview(
     string Name, DateTimeOffset? TakenAt, BoardInfo Board, int Settings, int Sensors, int? Seconds,
     bool? SettingsVerified, bool? SensorsVerified,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Note = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Warnings = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<string>? Warnings = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SensorTiming? Timing = null);
 
 internal sealed record FoundSnapshots(int Total, IReadOnlyList<SnapshotOverview> Snapshots);
 
@@ -28,7 +29,8 @@ internal sealed record FoundSetting(
 
 internal sealed record FoundSettings(int Total, IReadOnlyList<FoundSetting> Settings, bool? Verified);
 
-internal sealed record FoundSensors(int Total, int? Seconds, IReadOnlyList<SensorSummary> Sensors, bool? Verified);
+internal sealed record FoundSensors(int Total, int? Seconds, IReadOnlyList<SensorSummary> Sensors, bool? Verified,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SensorTiming? Timing = null);
 
 internal sealed record ChangedSetting(string Name, IReadOnlyList<string> Menu, string Before, string After,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Confidence = null,
@@ -158,7 +160,7 @@ internal sealed class ProbeTools(
 
     [McpServerTool(Name = "read_sensors", Title = "Read sensors from a snapshot", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Saved min, average and max. Default: CPU/GPU load and main voltages, power, temperatures and clocks. "
-        + "Narrow text if total exceeds 50.")]
+        + "Narrow text if total exceeds 50. With timing present, drives have no peaks: temperatures are from the end, rates and activity are averages.")]
     public FoundSensors ReadSensors(
         [Description("Name from list_snapshots.")] string snapshot,
         [Description("Device, type or sensor substring.")] string? text = null)
@@ -172,7 +174,7 @@ internal sealed class ProbeTools(
             : sensors.Where(s => Matches(s, text));
         var all = found.ToList();
 
-        return new FoundSensors(all.Count, source.Seconds, [.. all.Take(MaxResults)], source.SensorsVerified);
+        return new FoundSensors(all.Count, source.Seconds, [.. all.Take(MaxResults)], source.SensorsVerified, source.Timing);
     }
 
     [McpServerTool(Name = "compare_bios_images", Title = "Compare BIOS files", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
@@ -297,7 +299,7 @@ internal sealed class ProbeTools(
 
     private static SnapshotOverview Describe(string name, Snapshot snapshot) => new(
         name, snapshot.TakenAt, snapshot.Board, snapshot.Settings?.Count ?? 0, snapshot.Sensors?.Count ?? 0,
-        snapshot.Seconds, snapshot.SettingsVerified, snapshot.SensorsVerified, Warnings: snapshot.Warnings);
+        snapshot.Seconds, snapshot.SettingsVerified, snapshot.SensorsVerified, Warnings: snapshot.Warnings, Timing: snapshot.Timing);
 
     private static List<ChangedSensor>? ToChanges(IEnumerable<SensorChange>? changes) =>
         changes?.Select(ToChange).ToList();

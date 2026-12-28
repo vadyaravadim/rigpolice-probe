@@ -850,6 +850,22 @@ public sealed class McpTests : IDisposable
     }
 
     [Fact]
+    public async Task Real_duration_and_sample_count_reach_the_client()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50) with { Timing = new(1.25, 1) }));
+
+        using var taken = JsonDocument.Parse(await session.Call("take_snapshot", new() { ["name"] = "one", ["seconds"] = 1 }));
+        using var read = JsonDocument.Parse(await session.Call("read_sensors", new() { ["snapshot"] = "one" }));
+
+        Assert.All([taken, read], json =>
+        {
+            var timing = json.RootElement.GetProperty("timing");
+            Assert.Equal(1.25, timing.GetProperty("elapsedSeconds").GetDouble());
+            Assert.Equal(1, timing.GetProperty("samples").GetInt32());
+        });
+    }
+
+    [Fact]
     public void List_skips_other_files()
     {
         File.WriteAllText(Path.Combine(_path, "package.json"), "{}");
