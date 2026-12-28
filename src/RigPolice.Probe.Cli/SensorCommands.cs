@@ -66,7 +66,8 @@ internal static class SensorCommands
                 + "Install it from https://pawnio.eu or with: winget install --id namazso.PawnIO --exact");
 
         Console.Error.WriteLine($"Measuring for {seconds} s...");
-        var sensors = SensorReader.Read(board, seconds, onSecond, cancellationToken);
+        var (sensors, timing) = SensorReader.Read(board, seconds, onSecond, cancellationToken);
+        Console.Error.WriteLine($"Samples: {timing.Samples} in {timing.ElapsedSeconds:0.#} s. Drives were read only before and after.");
 
         if (SensorReader.IsDriverInstalled && !CpuSensors.WereRead(sensors))
             Warn("The PawnIO driver is installed, but CPU temperatures, clocks, voltages and power could not be read. "
@@ -75,7 +76,7 @@ internal static class SensorCommands
         else if (SensorReader.IsDriverInstalled && !KnownBoards.AreVerified(board, sensors))
             Console.Error.WriteLine(
                 "Warning: motherboard sensors are not verified on this board, so their names and values may be wrong.");
-        return new(sensors, warnings);
+        return new(sensors, warnings) { Timing = timing };
 
         void Warn(string text)
         {

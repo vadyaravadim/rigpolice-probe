@@ -66,7 +66,7 @@ public sealed class ArchitectureTests
     [InlineData("RigPolice.Probe.Core.dll", @"^(LibreHardwareMonitor|Microsoft\.Win32)\.",
         "Computer..ctor", "Computer.Close", "Computer.Open", "Computer.get_Hardware", "Computer.set_IsCpuEnabled",
         "Computer.set_IsGpuEnabled", "Computer.set_IsMemoryEnabled", "Computer.set_IsMotherboardEnabled",
-        "Computer.set_IsStorageEnabled", "IHardware.Update", "IHardware.get_Name", "IHardware.get_Sensors",
+        "Computer.set_IsStorageEnabled", "IHardware.Update", "IHardware.get_HardwareType", "IHardware.get_Name", "IHardware.get_Sensors",
         "IHardware.get_SubHardware", "ISensor.get_Identifier", "ISensor.get_Name", "ISensor.get_SensorType", "ISensor.get_Value",
         "IntelMsr..ctor", "IntelMsr.Close", "IntelMsr.ReadMsr", "Registry.LocalMachine",
         "RegistryKey.GetValue", "RegistryKey.OpenSubKey")]

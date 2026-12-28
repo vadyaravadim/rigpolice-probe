@@ -24,8 +24,8 @@ public static class SensorReader
     }
 
     /// <param name="board">Board model, to correct names on known boards.</param>
-    /// <param name="seconds">How long to measure. Sensors are read once a second.</param>
-    public static IReadOnlyList<SensorSummary> Read(
+    /// <param name="seconds">How long to measure. Sensors are read once a second, drives only before and after.</param>
+    public static (IReadOnlyList<SensorSummary> Sensors, SensorTiming Timing) Read(
         string? board, int seconds, Action<int>? onSecond = null, CancellationToken cancellationToken = default)
     {
         var computer = new Computer
@@ -43,21 +43,11 @@ public static class SensorReader
 
             var samples = new SensorSamples();
             var clock = Stopwatch.StartNew();
-            // Power and load are differences between two readings, so the first one is not used.
-            Repeat(seconds, () => clock.Elapsed, Wait, second =>
-            {
-                foreach (var hardware in computer.Hardware)
-                {
-                    Update(hardware);
-                    if (second > 0)
-                        Collect(board, hardware, samples);
-                }
+            var elapsed = Measure(
+                () => computer.Hardware, hardware => hardware.HardwareType == HardwareType.Storage, seconds,
+                () => clock.Elapsed, Wait, Update, hardware => Collect(board, hardware, samples), onSecond);
 
-                if (second > 0)
-                    onSecond?.Invoke(second);
-            });
-
-            return samples.Summarize();
+            return (samples.Summarize(), new SensorTiming(Math.Round(elapsed.TotalSeconds, 3), seconds));
         }
         finally
         {
@@ -71,14 +61,45 @@ public static class SensorReader
         }
     }
 
-    internal static void Repeat(int seconds, Func<TimeSpan> clock, Action<TimeSpan> wait, Action<int> read)
+    internal static TimeSpan Measure<T>(
+        Func<IEnumerable<T>> getDevices, Func<T, bool> isStorage, int seconds, Func<TimeSpan> clock, Action<TimeSpan> wait,
+        Action<T> update, Action<T> collect, Action<int>? onSecond)
     {
-        for (var second = 0; second <= seconds; second++)
+        foreach (var device in getDevices().Where(isStorage))
+            update(device);
+
+        // Power and load are differences between two readings, so the first one is not used.
+        var elapsed = Repeat(seconds, clock, wait, second =>
+        {
+            foreach (var device in getDevices().Where(d => !isStorage(d)))
+            {
+                update(device);
+                if (second > 0)
+                    collect(device);
+            }
+
+            if (second > 0)
+                onSecond?.Invoke(second);
+        });
+
+        foreach (var device in getDevices().Where(isStorage))
+        {
+            update(device);
+            collect(device);
+        }
+
+        return elapsed;
+    }
+
+    internal static TimeSpan Repeat(int seconds, Func<TimeSpan> clock, Action<TimeSpan> wait, Action<int> read)
+    {
+        var first = clock();
+        for (var second = 0; ; second++)
         {
             var started = clock();
             read(second);
             if (second == seconds)
-                break;
+                return started - first;
 
             var rest = Interval - (clock() - started);
             wait(rest > TimeSpan.Zero ? rest : TimeSpan.Zero);

@@ -126,7 +126,7 @@ internal static partial class HtmlReport
 
         var main = SelectReadings(sensors);
         return main.Count == 0 ? null : Section("Main readings",
-            $"Average{(snapshot.Seconds is { } seconds ? $" over {seconds} s" : "")}, with the highest value below. They depend on the load at that moment.",
+            $"Average{((snapshot.Timing?.ElapsedSeconds ?? snapshot.Seconds) is { } seconds ? $" over {seconds:0.#} s" : "")}, with the highest value below. They depend on the load at that moment.",
             main.GroupBy(sensor => sensor.Device).Select(device => new XElement("div", Class("device"),
                 new XElement("h3", Clean(device.Key)),
                 new XElement("div", Class("tiles"), device.Select(sensor => new XElement("div", Class("tile"),

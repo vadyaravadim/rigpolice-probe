@@ -113,6 +113,27 @@ public class SnapshotTests
     }
 
     [Fact]
+    public void Keeps_the_real_duration_and_sample_count_next_to_the_requested_seconds()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            Snapshot.Create(Board, seconds: 3, sensors: new([], []) { Timing = new(4.5, 3) }).Save(path);
+            var snapshot = Snapshot.Load(path);
+            Assert.Equal(3, snapshot.Seconds);
+            Assert.Equal(new SensorTiming(4.5, 3), snapshot.Timing);
+
+            Snapshot.Create(Board, seconds: 3, sensors: new([], [])).Save(path);
+            Assert.DoesNotContain("timing", File.ReadAllText(path));
+            Assert.Null(Snapshot.Load(path).Timing);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Preserves_package_limits_separately_from_sensors_in_version_one()
     {
         var path = Path.GetTempFileName();

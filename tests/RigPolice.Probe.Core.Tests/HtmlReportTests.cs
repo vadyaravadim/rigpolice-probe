@@ -27,7 +27,10 @@ public class HtmlReportTests
                 [new("Test display", 2560, 1440, 180, 240)])) with
         {
             IntelRapl = new IntelRapl(125, 253, 56, true, false),
+            Timing = new SensorTiming(12.34, 10),
         }, "1.2.3");
+
+        Assert.Contains("Average over 12.3 s,", html);
 
         Assert.Contains("<dt>CPU</dt><dd>Test CPU</dd>", html);
         Assert.Contains("<dd>Test GPU</dd>", html);
