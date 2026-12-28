@@ -55,14 +55,14 @@ Choose the easiest way for you:
 
 | You use | What to do |
 |---|---|
-| Claude Desktop | Download [rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.3/rigpolice-probe.mcpb) and open it in Claude. Node.js is not needed. |
+| Claude Desktop | Download [rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.4/rigpolice-probe.mcpb) and open it in Claude. Node.js is not needed. |
 | Claude Code, Codex or another AI client | Install [Node.js](https://nodejs.org) and run [one command](#use-with-an-ai-client). Probe downloads and updates itself through npm. |
 | A terminal, with Node.js | Open a terminal as administrator and run `npx -y rigpolice-probe@latest snapshot`. |
-| A terminal, without Node.js | Download [rigprobe-win-x64.zip](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.3/rigprobe-win-x64.zip), unpack it, open a terminal as administrator in that folder and run `.\rigprobe.exe snapshot`. |
+| A terminal, without Node.js | Download [rigprobe-win-x64.zip](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.4/rigprobe-win-x64.zip), unpack it, open a terminal as administrator in that folder and run `.\rigprobe.exe snapshot`. |
 
 The examples below say `rigprobe`. With npx, type `npx -y rigpolice-probe@latest` instead, and with the zip `.\rigprobe.exe`.
 
-The links and `@latest` give 0.2.0-beta.3 until 0.2.0 is released. All versions are on the [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page.
+The links and `@latest` give 0.2.0-beta.4 until 0.2.0 is released. All versions are on the [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page.
 
 The winget package is [waiting for review](https://github.com/microsoft/winget-pkgs/pull/517558), so this command finds
 nothing until it is accepted. After that, run it in a regular terminal, not as administrator:
@@ -235,7 +235,7 @@ read sensors and compare snapshots. It cannot change the BIOS or Windows, and Pr
 does send the answers to its AI model.
 
 **Claude Desktop** and other clients that install `.mcpb` bundles: download
-[rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.3/rigpolice-probe.mcpb) and open it in the client. Node.js is not needed.
+[rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.4/rigpolice-probe.mcpb) and open it in the client. Node.js is not needed.
 
 **Other clients:** install [Node.js](https://nodejs.org) and run the line for your client. The client downloads Probe from npm and
 updates it when it starts.
@@ -485,7 +485,7 @@ Betas get new features first and may have errors. With [Node.js](https://nodejs.
 `rigprobe` entry from the client first.
 
 To get the next beta, close all AI clients that use Probe and start them again. A newer stable version also reaches `@beta`. To leave
-the beta, change `@beta` to `@latest` in the settings of the client. Until 0.2.0 is released, `@latest` stays on 0.2.0-beta.3.
+the beta, change `@beta` to `@latest` in the settings of the client. Until 0.2.0 is released, `@latest` stays on 0.2.0-beta.4.
 
 Without Node.js, download the `.mcpb` bundle or the zip of the newest release on the
 [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page. Betas are marked Pre-release there.
