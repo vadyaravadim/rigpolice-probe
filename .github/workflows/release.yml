@@ -100,13 +100,20 @@ jobs:
           name: release
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26
+          node-version: 26.15.0
           package-manager-cache: false
       - name: Publish to npm
         run: |
           tag=latest
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then tag=beta; fi
           npm publish "./rigpolice-probe-${GITHUB_REF_NAME#v}.tgz" --tag "$tag"
+      - name: Move beta testers to the stable release
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          beta=$(npm view rigpolice-probe dist-tags.beta)
+          newest=$(printf '%s\n' "${beta%%-*}" "$version" | sort -V | tail -n 1)
+          if [ "$newest" = "$version" ]; then npm dist-tag add "rigpolice-probe@$version" beta; fi
   winget:
     needs: release
     if: ${{ !contains(github.ref_name, '-') }}

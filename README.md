@@ -219,11 +219,17 @@ ChatGPT desktop, Google Antigravity, opencode or Pi, run the command for your cl
 
 With [Node.js](https://nodejs.org) you do not need to install Probe: the client downloads it from npm and updates it when it
 starts. This works from version 0.2.0, which is not released yet. After that, write `npx -y rigpolice-probe@latest` instead of
-`rigprobe` in any command on this page, in a terminal and in the settings of a client. For example, in Claude Code:
+`rigprobe` in any command on this page, in a terminal and in the settings of a client. To add Probe, run the line for your client:
 
-```
-claude mcp add --scope user rigprobe -- npx -y rigpolice-probe@latest mcp
-```
+| Client | Command |
+|---|---|
+| Claude Code | `claude mcp add --scope user rigprobe -- npx -y rigpolice-probe@latest mcp` |
+| Codex and ChatGPT desktop | `codex mcp add rigprobe -- npx -y rigpolice-probe@latest mcp` |
+| Google Antigravity | `agy mcp add rigprobe -- npx -y rigpolice-probe@latest mcp` |
+| opencode | `opencode mcp add rigprobe --global -- npx -y rigpolice-probe@latest mcp` |
+| Pi | `pi mcp add rigprobe -- npx -y rigpolice-probe@latest mcp` |
+
+In other clients, enter the command `npx` and the arguments `-y rigpolice-probe@latest mcp`.
 
 The commands below are for Probe that you installed yourself.
 
@@ -480,11 +486,27 @@ If the image or the PC does not state its board model, this option is needed too
 
 Your snapshots and AI client settings stay. Update the way you installed:
 
-- **npx:** close all AI clients that use Probe and start them again. This works for settings with `@latest`.
+- **npx:** close all AI clients that use Probe and start them again. This works for settings with `@latest` or `@beta`.
 - **winget:** close the AI clients that use Probe, then run `winget upgrade --id RigPolice.Probe --exact` in a regular terminal.
 - **`.mcpb` bundle:** download the new `rigpolice-probe.mcpb` from
   [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client.
 - **zip:** close the AI clients that use Probe, then unpack the new zip over the same folder.
+
+## Try the beta
+
+Betas get new features first and may have errors. With [Node.js](https://nodejs.org), take the npx command for your client from
+[Use with an AI client](#use-with-an-ai-client) and write `@beta` instead of `@latest`. If you have already added Probe, remove its
+`rigprobe` entry from the client first.
+
+To get the next beta, close all AI clients that use Probe and start them again. A newer stable version also reaches `@beta`. To leave
+the beta after 0.2.0 is released, change `@beta` to `@latest` in the settings of the client.
+
+Without Node.js, download the `.mcpb` bundle or the zip of the newest release on the
+[Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page. Betas are marked Pre-release there.
+
+If something does not work, [open an issue](https://github.com/vadyaravadim/rigpolice-probe/issues/new/choose) with your Probe
+version, board model, AI client and the error text. `npx -y rigpolice-probe@beta --version` prints the newest beta version, and
+with the zip `.\rigprobe.exe --version` prints yours.
 
 ## Uninstall
 
