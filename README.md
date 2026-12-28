@@ -51,16 +51,18 @@ Setup > Overclocking > DigitALL Power > CPU Loadline Saturation Control = Auto (
 
 ## Run
 
-> [!NOTE]
-> This page describes 0.2.0-beta.3 and later. In 0.1.0 there is no `init`, `report`, `bios diff` or `power-limits`, no comparison
-> across BIOS versions and no `compare_bios_images` for AI clients. There, download the BIOS image yourself and name the files:
-> `rigprobe snapshot <image> --output before.json`, then `rigprobe diff before.json after.json`.
-> `report --link` and `report --html` need a version after 0.2.0-beta.2.
-> Betas are marked Pre-release on the [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page.
+Choose the easiest way for you:
 
-Download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and unpack it.
-Open a terminal as administrator in that folder and run `.\rigprobe.exe --help`. The examples below say `rigprobe`: with the
-zip, type `.\rigprobe.exe` instead. AI clients need the full path, see [Use with an AI client](#use-with-an-ai-client).
+| You use | What to do |
+|---|---|
+| Claude Desktop | Download [rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.3/rigpolice-probe.mcpb) and open it in Claude. Node.js is not needed. |
+| Claude Code, Codex or another AI client | Install [Node.js](https://nodejs.org) and run [one command](#use-with-an-ai-client). Probe downloads and updates itself through npm. |
+| A terminal, with Node.js | Open a terminal as administrator and run `npx -y rigpolice-probe@latest snapshot`. |
+| A terminal, without Node.js | Download [rigprobe-win-x64.zip](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.3/rigprobe-win-x64.zip), unpack it, open a terminal as administrator in that folder and run `.\rigprobe.exe snapshot`. |
+
+The examples below say `rigprobe`. With npx, type `npx -y rigpolice-probe@latest` instead, and with the zip `.\rigprobe.exe`.
+
+The links and `@latest` give 0.2.0-beta.3 until 0.2.0 is released. All versions are on the [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page.
 
 The winget package is [waiting for review](https://github.com/microsoft/winget-pkgs/pull/517558), so this command finds
 nothing until it is accepted. After that, run it in a regular terminal, not as administrator:
@@ -72,6 +74,11 @@ winget install --id RigPolice.Probe --exact
 Then open a new terminal as administrator and run `rigprobe --help`. Before `winget upgrade`, close the AI clients that use
 Probe: an upgrade of a running `rigprobe` fails and leaves a broken installation. If that happened, close them and
 install again.
+
+> [!NOTE]
+> winget will install 0.1.0 first. It has no `init`, `report`, `bios diff` or `power-limits`, no comparison across BIOS versions
+> and no `compare_bios_images` for AI clients. There, download the BIOS image yourself and name the files:
+> `rigprobe snapshot <image> --output before.json`, then `rigprobe diff before.json after.json`.
 
 The program is not code signed yet, so Windows may show a warning. To check a downloaded zip, compare
 `Get-FileHash rigprobe-win-x64.zip` with `SHA256SUMS.txt` from the same release.
@@ -227,13 +234,11 @@ Neither has serial numbers, but look through the report before you share it: it 
 read sensors and compare snapshots. It cannot change the BIOS or Windows, and Probe itself opens no network connection. The client
 does send the answers to its AI model.
 
-For Claude Desktop and other clients that install `.mcpb` bundles, download `rigpolice-probe.mcpb` from
-[Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and open it in the client. For Claude Code, Codex,
-ChatGPT desktop, Google Antigravity, opencode or Pi, run the command for your client.
+**Claude Desktop** and other clients that install `.mcpb` bundles: download
+[rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.3/rigpolice-probe.mcpb) and open it in the client. Node.js is not needed.
 
-With [Node.js](https://nodejs.org) you do not need to install Probe: the client downloads it from npm and updates it when it
-starts. This works from version 0.2.0, which is not released yet. After that, write `npx -y rigpolice-probe@latest` instead of
-`rigprobe` in any command on this page, in a terminal and in the settings of a client. To add Probe, run the line for your client:
+**Other clients:** install [Node.js](https://nodejs.org) and run the line for your client. The client downloads Probe from npm and
+updates it when it starts.
 
 | Client | Command |
 |---|---|
@@ -243,45 +248,12 @@ starts. This works from version 0.2.0, which is not released yet. After that, wr
 | opencode | `opencode mcp add rigprobe --global -- npx -y rigpolice-probe@latest mcp` |
 | Pi | `pi mcp add rigprobe -- npx -y rigpolice-probe@latest mcp` |
 
-In other clients, enter the command `npx` and the arguments `-y rigpolice-probe@latest mcp`.
+Without the Codex CLI, open Settings > MCP servers > Add server in ChatGPT, choose STDIO, enter the command `npx` and the
+arguments `-y`, `rigpolice-probe@latest` and `mcp`, save and select Restart. Other clients need the same command and arguments in their
+MCP settings.
 
-The commands below are for Probe that you installed yourself.
-
-Claude Code:
-
-```
-claude mcp add --scope user rigprobe -- rigprobe mcp
-```
-
-Codex and ChatGPT desktop, which share their MCP settings:
-
-```
-codex mcp add rigprobe -- rigprobe mcp
-```
-
-Without the Codex CLI, open Settings > MCP servers > Add server in ChatGPT, choose STDIO, enter the command `rigprobe` and the
-argument `mcp`, save and select Restart.
-
-Google Antigravity, with the Antigravity CLI:
-
-```
-agy mcp add rigprobe -- rigprobe mcp
-```
-
-opencode:
-
-```
-opencode mcp add rigprobe --global -- rigprobe mcp
-```
-
-Pi:
-
-```
-pi mcp add rigprobe -- rigprobe mcp
-```
-
-Other clients need the same command and argument in their MCP settings. If you use the zip, write the full path of
-`rigprobe.exe` instead of the command `rigprobe`, after `--` or in the command field.
+**Without Node.js:** write `rigprobe` instead of `npx -y rigpolice-probe@latest` if you installed Probe with winget, or the full
+path of `rigprobe.exe` if you use the zip.
 
 Start the client as usual, not as administrator. Only taking a snapshot needs administrator rights, so Windows asks you
 each time. The request may only blink on the taskbar, and it says "Unknown publisher" because the file is not signed yet.
@@ -513,7 +485,7 @@ Betas get new features first and may have errors. With [Node.js](https://nodejs.
 `rigprobe` entry from the client first.
 
 To get the next beta, close all AI clients that use Probe and start them again. A newer stable version also reaches `@beta`. To leave
-the beta after 0.2.0 is released, change `@beta` to `@latest` in the settings of the client.
+the beta, change `@beta` to `@latest` in the settings of the client. Until 0.2.0 is released, `@latest` stays on 0.2.0-beta.3.
 
 Without Node.js, download the `.mcpb` bundle or the zip of the newest release on the
 [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page. Betas are marked Pre-release there.
