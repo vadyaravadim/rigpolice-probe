@@ -1,0 +1,30 @@
+{
+  "name": "rigpolice-probe",
+  "version": "0.0.0",
+  "description": "Read BIOS settings, sensors and PC hardware on Windows, compare snapshots. Cannot change settings.",
+  "homepage": "https://github.com/vadyaravadim/rigpolice-probe",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vadyaravadim/rigpolice-probe.git"
+  },
+  "bugs": "https://github.com/vadyaravadim/rigpolice-probe/issues",
+  "license": "Apache-2.0",
+  "author": "RigPolice (https://rigpolice.com)",
+  "keywords": [
+    "mcp",
+    "bios",
+    "uefi",
+    "sensors",
+    "hardware",
+    "windows"
+  ],
+  "os": [
+    "win32"
+  ],
+  "cpu": [
+    "x64"
+  ],
+  "bin": {
+    "rigprobe": "rigprobe.exe"
+  }
+}

@@ -22,6 +22,30 @@ function Read-Answer($Process, [int]$Id) {
     }
 }
 
+function Test-McpServer([string]$Command, [string[]]$Arguments, [string[]]$Tools, [string]$What) {
+    $start = [Diagnostics.ProcessStartInfo]::new($Command)
+    foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
+    $start.ArgumentList.Add('--folder')
+    $start.ArgumentList.Add((Join-Path $temp 'snapshots'))
+    $start.RedirectStandardInput = $start.RedirectStandardOutput = $true
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $process.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release-check","version":"1"}}}')
+        Assert-Version (Read-Answer $process 1).serverInfo.version "version of the MCP server from $What"
+        $process.StandardInput.WriteLine('{"jsonrpc":"2.0","method":"notifications/initialized"}')
+        $process.StandardInput.WriteLine('{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
+        $found = (Read-Answer $process 2).tools.name | Sort-Object
+        Assert-Equal (($Tools | Sort-Object) -join ', ') ($found -join ', ') "tools of the MCP server from $What"
+        $process.StandardInput.Close()
+        if (-not $process.WaitForExit(30000)) { throw 'The MCP server did not stop when the client left.' }
+        Assert-Equal 0 $process.ExitCode "exit code of the MCP server from $What"
+    }
+    finally {
+        if (-not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
+        $process.Dispose()
+    }
+}
+
 try {
     $hashes = @{}
     foreach ($line in Get-Content (Join-Path $release 'SHA256SUMS.txt')) {
@@ -42,27 +66,11 @@ try {
     $manifest = Get-Content (Join-Path $bundle 'manifest.json') -Raw | ConvertFrom-Json
     Assert-Equal $Version $manifest.version 'version of the bundle'
     $config = $manifest.server.mcp_config
-    $start = [Diagnostics.ProcessStartInfo]::new($config.command.Replace('${__dirname}', $bundle))
-    foreach ($argument in $config.args) { $start.ArgumentList.Add($argument) }
-    $start.ArgumentList.Add('--folder')
-    $start.ArgumentList.Add((Join-Path $temp 'snapshots'))
-    $start.RedirectStandardInput = $start.RedirectStandardOutput = $true
-    $process = [Diagnostics.Process]::Start($start)
-    try {
-        $process.StandardInput.WriteLine('{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"release-check","version":"1"}}}')
-        Assert-Version (Read-Answer $process 1).serverInfo.version 'version of the MCP server'
-        $process.StandardInput.WriteLine('{"jsonrpc":"2.0","method":"notifications/initialized"}')
-        $process.StandardInput.WriteLine('{"jsonrpc":"2.0","id":2,"method":"tools/list"}')
-        $tools = (Read-Answer $process 2).tools.name | Sort-Object
-        Assert-Equal (($manifest.tools.name | Sort-Object) -join ', ') ($tools -join ', ') 'tools in the manifest'
-        $process.StandardInput.Close()
-        if (-not $process.WaitForExit(30000)) { throw 'The MCP server did not stop when the client left.' }
-        Assert-Equal 0 $process.ExitCode 'exit code of the MCP server'
-    }
-    finally {
-        if (-not $process.HasExited) { $process.Kill($true); $process.WaitForExit() }
-        $process.Dispose()
-    }
+    Test-McpServer $config.command.Replace('${__dirname}', $bundle) $config.args $manifest.tools.name 'the bundle'
+
+    $tarball = Join-Path $release "rigpolice-probe-$Version.tgz"
+    $npx = (Get-Command npx.cmd).Source
+    Test-McpServer $npx @('--yes', '--cache', (Join-Path $temp 'npm-cache'), "--package=$tarball", 'rigprobe', 'mcp') $manifest.tools.name 'the npm package'
 
     $json = Get-Content (Join-Path $release 'server.json') -Raw
     $entry = $json | ConvertFrom-Json
