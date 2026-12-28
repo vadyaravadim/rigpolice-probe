@@ -12,6 +12,7 @@ description: 'RigPolice Probe engineering facts that hold for every edit: bounda
 - A diff says what changed, never that a setting caused it: two snapshots do not separate an effect from noise.
 - An unverified board gets a warning on screen and a flag in the snapshot, because an AI client does not see the README.
 - The MCP server has the same data and the same limits as the command line.
+- The README promises only what was checked, and names the checked boards.
 
 ## BIOS settings
 

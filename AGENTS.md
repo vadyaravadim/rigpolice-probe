@@ -15,5 +15,6 @@ Read `.agents/rules/project.md` before any change. Read the others before you to
 - `.agents/rules/sensors.md`: sensors, the kernel driver, a LibreHardwareMonitor update.
 - `.agents/rules/boards.md`: `boards.json`, board reports, what counts as verified.
 - `.agents/rules/release.md`: tags, signing, winget, the MCP Registry.
+- `.agents/rules/site.md`: report links, commands and sensor names that rigpolice.com depends on.
 
 This repository is public: plans, keyword research and outreach do not belong here.
