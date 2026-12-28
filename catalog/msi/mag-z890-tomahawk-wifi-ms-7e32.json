@@ -1,0 +1,13 @@
+{
+  "vendor": "Micro-Star International Co., Ltd.",
+  "model": "MAG Z890 TOMAHAWK WIFI (MS-7E32)",
+  "socket": "LGA1851",
+  "images": [
+    {
+      "version": "1.AE0",
+      "date": "10/16/2026",
+      "url": "https://download.msi.com/bos_exe/mb/7E32v1AE.zip",
+      "sha256": "1bfb28cc3cedea7ec22c34046775c768da9fc9d276390a78d7e090ad42295644"
+    }
+  ]
+}

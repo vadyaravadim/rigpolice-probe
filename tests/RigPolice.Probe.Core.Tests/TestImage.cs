@@ -24,9 +24,16 @@ internal static class TestImage
     public static byte[] Create(
         byte[] smbios, ushort standard, ushort manufacturing, bool compress = true, string name = "CPU AC Loadline")
     {
-        byte[] sections = [.. Section(0x18, smbios), .. Section(0x10, [.. Forms(standard, manufacturing), .. Strings(name)])];
+        byte[] sections = [.. Section(0x18, smbios), .. Section(0x10, [.. Forms(standard, manufacturing), .. Strings(Texts(name))])];
         var inner = Section(0x17, Volume(sections));
         return Volume(compress ? LzmaSection(inner) : inner);
+    }
+
+    public static byte[] CreateWithTextsOfAnotherMenu(int otherTexts)
+    {
+        byte[] other = Strings([.. Enumerable.Range(1, otherTexts).Select(number => $"Other {number}")]);
+        byte[] padding = new byte[8];
+        return Volume(Section(0x10, [.. other, .. padding, .. Forms(300, 110), .. padding, .. Strings(Texts("CPU AC Loadline"))]));
     }
 
     public static byte[] Volume(byte[] sections)
@@ -114,13 +121,14 @@ internal static class TestImage
         return Package(0x02, opcodes);
     }
 
-    private static byte[] Strings(string name)
+    private static string[] Texts(string name) =>
+    [
+        "Setup", "\e[1mOverclocking\e[;;m", name, "\e{a1#Sets the AC loadline.", "Hyper-Threading", "Disabled", "\e[1mEnabled\e[;;m",
+        "Offset", "Lock",
+    ];
+
+    private static byte[] Strings(string[] texts)
     {
-        string[] texts =
-        [
-            "Setup", "\e[1mOverclocking\e[;;m", name, "\e{a1#Sets the AC loadline.", "Hyper-Threading", "Disabled", "\e[1mEnabled\e[;;m",
-            "Offset", "Lock",
-        ];
         var blocks = texts.SelectMany(t => (byte[])[0x14, .. Encoding.Unicode.GetBytes(t + "\0")]);
         const int headerSize = 52;
         return Package(0x04,

@@ -58,6 +58,18 @@ public class FirmwareImageTests
         Assert.Equal("Sets the AC loadline.", setting.Help);
     }
 
+    [Theory]
+    [InlineData(20)]
+    [InlineData(3)]
+    public void Reads_the_menu_with_its_own_texts(int otherTexts)
+    {
+        var settings = FirmwareImage.Parse(TestImage.CreateWithTextsOfAnotherMenu(otherTexts)).ReadSettings();
+
+        Assert.Equal(["CPU AC Loadline", "Hyper-Threading", "Offset", "Lock"], settings.Select(s => s.Name));
+        Assert.Equal(["Setup", "Overclocking"], settings[0].Path);
+        Assert.Equal([new("Disabled", 0), new("Enabled", 1)], settings[1].Options);
+    }
+
     [Fact]
     public void Unknown_option_has_no_label() =>
         Assert.Null(Values(FirmwareImage.Parse(TestImage.Create()), [0, 0, 0, 0, 7, 0, 0, 0])[1].Label);
@@ -324,7 +336,7 @@ public class FirmwareImageTests
         var random = new Random(1);
         for (var i = 0; i < 3000; i++)
         {
-            var image = TestImage.Create(compress: i % 2 == 0);
+            var image = i % 3 == 2 ? TestImage.CreateWithTextsOfAnotherMenu(20) : TestImage.Create(compress: i % 3 == 0);
             for (var j = 0; j < 4; j++)
                 image[random.Next(image.Length)] = (byte)random.Next(256);
 

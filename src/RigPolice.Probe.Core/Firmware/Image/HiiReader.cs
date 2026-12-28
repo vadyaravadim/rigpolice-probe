@@ -27,10 +27,10 @@ internal static class HiiReader
             if (packages.Count == 0)
                 continue;
 
-            var sharedTexts = file.Sections.Select(FindEnglishTexts).ToList();
+            var tables = file.Sections.SelectMany(FindEnglishTexts).ToList();
             foreach (var (opcodes, following) in packages)
             {
-                var texts = ReadAdjacentTexts(following.Span) ?? Merge(sharedTexts);
+                var texts = ReadAdjacentTexts(following.Span) ?? FindOwnTexts(opcodes.Span, tables);
                 var hash = Convert.ToHexString(SHA256.HashData(opcodes.Span));
                 if (!forms.TryGetValue(hash, out var known) || known.Texts.Count == 0)
                     forms[hash] = new HiiForm(opcodes, texts);
@@ -78,9 +78,18 @@ internal static class HiiReader
         return null;
     }
 
-    private static Dictionary<int, string> FindEnglishTexts(ReadOnlyMemory<byte> section)
+    private static Dictionary<int, string> FindOwnTexts(ReadOnlySpan<byte> opcodes, List<Dictionary<int, string>> tables)
     {
-        var texts = new Dictionary<int, string>();
+        var ids = IfrParser.ReadTextIds(opcodes);
+        return tables
+            .OrderBy(texts => ids.Count(id => !texts.ContainsKey(id)))
+            .ThenBy(texts => texts.Count)
+            .FirstOrDefault() ?? [];
+    }
+
+    private static List<Dictionary<int, string>> FindEnglishTexts(ReadOnlyMemory<byte> section)
+    {
+        var tables = new List<Dictionary<int, string>>();
         var data = section.Span;
         var position = 0;
 
@@ -91,10 +100,10 @@ internal static class HiiReader
 
             if (start >= 0 && TryReadPackage(data[start..], out var length, out var type) && type == StringPackage
                 && HasEnglishTag(data.Slice(start, length)))
-                AddMissing(texts, HiiStrings.Read(data.Slice(start, length)));
+                tables.Add(HiiStrings.Read(data.Slice(start, length)));
         }
 
-        return texts;
+        return tables;
     }
 
     private static bool HasEnglishTag(ReadOnlySpan<byte> package) =>
@@ -112,19 +121,5 @@ internal static class HiiReader
         length = data[0] | data[1] << 8 | data[2] << 16;
         type = data[3];
         return type is >= 0x01 and <= 0x0A && length >= 4 && length <= data.Length;
-    }
-
-    private static Dictionary<int, string> Merge(IEnumerable<Dictionary<int, string>> sources)
-    {
-        var merged = new Dictionary<int, string>();
-        foreach (var source in sources)
-            AddMissing(merged, source);
-        return merged;
-    }
-
-    private static void AddMissing(Dictionary<int, string> target, Dictionary<int, string> source)
-    {
-        foreach (var (id, text) in source)
-            target.TryAdd(id, text);
     }
 }

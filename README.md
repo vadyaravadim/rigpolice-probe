@@ -511,8 +511,8 @@ If you installed the PawnIO driver only for Probe, remove it with `winget uninst
 - Passwords, texts, dates and ordered lists are not read, and neither are settings that Windows cannot see.
 - Settings that the BIOS menu hides are included, so a value may have no effect.
 - Made for desktop boards with an AMI BIOS. Values are confirmed on one real board: MSI MAG B760M MORTAR II (MS-7E13).
-  Menus are checked on eight BIOS images from ASUS, Gigabyte, ASRock and MSI, for Intel and AMD. For the other seven
-  boards, nobody has confirmed the values yet.
+  Menus are checked on BIOS images of twelve boards from ASUS, Gigabyte, ASRock and MSI, for Intel and AMD. For the other
+  eleven boards, nobody has confirmed the values yet.
 - On AMD boards the menu may repeat a setting for each CPU family.
 
 ## Build and test
@@ -523,7 +523,7 @@ Requires the .NET 10 SDK. Run from source with `dotnet run --project src/RigPoli
 dotnet test
 ```
 
-To include real BIOS images, download them from the vendors first (about 270 MB on disk):
+To include real BIOS images, download them from the vendors first (about 470 MB on disk):
 
 ```
 powershell -ExecutionPolicy Bypass -File tools/Get-BiosImages.ps1

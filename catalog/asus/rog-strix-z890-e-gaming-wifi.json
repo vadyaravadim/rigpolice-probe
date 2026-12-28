@@ -1,0 +1,13 @@
+{
+  "vendor": "ASUSTeK COMPUTER INC.",
+  "model": "ROG STRIX Z890-E GAMING WIFI",
+  "socket": "LGA1851",
+  "images": [
+    {
+      "version": "3503",
+      "date": "11/18/2026",
+      "url": "https://dlcdnets.asus.com/pub/ASUS/mb/BIOS/ROG-STRIX-Z890-E-GAMING-WIFI-ASUS-3503.ZIP",
+      "sha256": "59af581f6f0847f3e6fc4a3fea1a25ab2690549e42753abe8b543e4271d5284d"
+    }
+  ]
+}

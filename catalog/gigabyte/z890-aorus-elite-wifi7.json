@@ -1,0 +1,13 @@
+{
+  "vendor": "Gigabyte Technology Co., Ltd.",
+  "model": "Z890 AORUS ELITE WIFI7",
+  "socket": "LGA1851",
+  "images": [
+    {
+      "version": "F20",
+      "date": "06/11/2026",
+      "url": "https://download.gigabyte.com/FileList/BIOS/mb_bios_z890-aorus-elite-wifi7_8aarl007_f20.zip",
+      "sha256": "7da54ba9ba13f0c92fb7a789380f6dd99e80ee979639049985782cad13b454e7"
+    }
+  ]
+}

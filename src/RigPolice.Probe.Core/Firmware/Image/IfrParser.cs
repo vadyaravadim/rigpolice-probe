@@ -94,6 +94,32 @@ internal sealed partial class IfrParser(HiiForm form)
         return depth == 0 && opcodes.IsEmpty;
     }
 
+    public static HashSet<int> ReadTextIds(ReadOnlySpan<byte> opcodes)
+    {
+        var ids = new HashSet<int>();
+        for (var rest = opcodes; rest.Length >= 2;)
+        {
+            var body = rest[2..(rest[1] & 0x7F)];
+            ReadOnlySpan<int> offsets = rest[0] switch
+            {
+                IfrOpcode.FormSet => [16, 18],
+                IfrOpcode.Form => [2],
+                IfrOpcode.OneOfOption => [0],
+                IfrOpcode.Subtitle or IfrOpcode.OneOf or IfrOpcode.CheckBox or IfrOpcode.Numeric or IfrOpcode.Reference => [0, 2],
+                _ => [],
+            };
+            foreach (var offset in offsets)
+            {
+                if (body.Length >= offset + 2 && UInt16(body[offset..]) is > 0 and var id)
+                    ids.Add(id);
+            }
+
+            rest = rest[(rest[1] & 0x7F)..];
+        }
+
+        return ids;
+    }
+
     public IEnumerable<BiosSetting> Parse()
     {
         ReadOpcodes();

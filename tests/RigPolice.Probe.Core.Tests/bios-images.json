@@ -7,11 +7,82 @@
     "biosDate": "11/12/2026",
     "versionInImage": false,
     "settings": 4339,
-    "sample": {
-      "name": "Global C-state Control",
-      "variable": "AmdSetupRPL",
-      "offset": 41
-    }
+    "standardDefaults": 4335,
+    "manufacturingDefaults": 564,
+    "samples": [
+      {
+        "name": "Global C-state Control",
+        "path": ["AMD CBS", "CPU Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 41,
+        "size": 1,
+        "default": 3,
+        "options": ["Disabled=0", "Enabled=1", "Auto=3"]
+      },
+      {
+        "name": "IOMMU",
+        "path": ["AMD CBS", "NBIO Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 61,
+        "size": 1,
+        "default": 15,
+        "options": ["Disabled=0", "Enabled=1", "Auto=15"]
+      },
+      {
+        "name": "CPU Frequency",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Manual CPU Overclocking"],
+        "variable": "AodSetupRpl",
+        "offset": 44,
+        "size": 4,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupRpl",
+        "offset": 154,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "Bank Refresh Mode",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "DDR and Infinity Fabric Frequency/Timings", "DDR Options", "DDR Controller Configuration", "DDR Power Options"],
+        "variable": "AodSetupRpl",
+        "offset": 573,
+        "size": 1,
+        "default": 255,
+        "options": ["Normal=0", "Fine Granularity=1", "Mixed Mode=2", "Auto=255"]
+      },
+      {
+        "name": "All Core Curve Optimizer Sign",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive", "Curve Optimizer"],
+        "variable": "AodSetupPhx",
+        "offset": 189,
+        "size": 1,
+        "default": 0,
+        "options": ["Positive=0", "Negative=1"]
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupStx",
+        "offset": 148,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "Boot"],
+        "variable": "Setup",
+        "offset": 1,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
   },
   {
     "board": "ASRock Z790 Steel Legend WiFi",
@@ -21,11 +92,158 @@
     "biosDate": "12/09/2026",
     "versionInImage": false,
     "settings": 5777,
-    "sample": {
-      "name": "AC Loadline",
-      "variable": "CpuSetup",
-      "offset": 306
-    }
+    "standardDefaults": 5552,
+    "manufacturingDefaults": 2894,
+    "samples": [
+      {
+        "name": "AC Loadline",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control", "CPU VR Settings", "Core/IA VR Settings"],
+        "variable": "CpuSetup",
+        "offset": 306,
+        "size": 2,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "IA AC Loadline",
+        "path": ["Setup", "Advanced", "OC Tweaker", "Voltage Configuration"],
+        "variable": "CpuSetup",
+        "offset": 306,
+        "size": 2,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Turbo Mode",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control"],
+        "variable": "CpuSetup",
+        "offset": 22,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Package Power Limit MSR Lock",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control", "View/Configure Turbo Options"],
+        "variable": "CpuSetup",
+        "offset": 48,
+        "size": 1,
+        "default": 2,
+        "options": ["Auto=2", "Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "VT-d",
+        "path": ["Setup", "Main", "My Favorite"],
+        "variable": "SaSetup",
+        "offset": 129,
+        "size": 1,
+        "default": 1,
+        "options": ["Enabled=1", "Disabled=0"]
+      },
+      {
+        "name": "SATA Mode Selection",
+        "path": ["Setup", "Main", "My Favorite"],
+        "variable": "PchSetup",
+        "offset": 73,
+        "size": 1,
+        "default": 0,
+        "options": ["AHCI=0"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "Main", "My Favorite"],
+        "variable": "Setup",
+        "offset": 2,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Ultra Fast=1"]
+      }
+    ]
+  },
+  {
+    "board": "ASRock Z890 Steel Legend WiFi",
+    "catalog": "asrock/z890-steel-legend-wifi.json",
+    "file": "Z890-Steel-Legend-WiFi_3.40.ROM",
+    "biosVersion": "3.40",
+    "biosDate": "09/15/2026",
+    "versionInImage": false,
+    "settings": 8617,
+    "standardDefaults": 8107,
+    "manufacturingDefaults": 2463,
+    "samples": [
+      {
+        "name": "AC Loadline",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control", "CPU VR Settings", "Efficiency/Performance VR Settings"],
+        "variable": "CpuSetup",
+        "offset": 274,
+        "size": 2,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "IA AC Loadline",
+        "path": ["Setup", "Advanced", "OC Tweaker", "Voltage Configuration"],
+        "variable": "CpuSetup",
+        "offset": 274,
+        "size": 2,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Turbo Mode",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control"],
+        "variable": "CpuSetup",
+        "offset": 17,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Package Power Limit MSR Lock",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control", "View/Configure Turbo Options"],
+        "variable": "CpuSetup",
+        "offset": 45,
+        "size": 1,
+        "default": 2,
+        "options": ["Auto=2", "Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "VT-d",
+        "path": ["Setup", "Advanced", "System Agent (SA) Configuration", "VT-d setup menu"],
+        "variable": "SaSetup",
+        "offset": 212,
+        "size": 1,
+        "default": 1,
+        "options": ["Enabled=1", "Disabled=0"]
+      },
+      {
+        "name": "tCL",
+        "path": ["Setup", "Advanced", "System Agent (SA) Configuration", "Memory Configuration", "Memory Overclocking Menu"],
+        "variable": "SaSetup",
+        "offset": 11,
+        "size": 1,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "SATA Mode Selection",
+        "path": ["Setup", "Advanced", "PCH-IO Configuration", "SATA Configuration"],
+        "variable": "PchSetup",
+        "offset": 91,
+        "size": 1,
+        "default": 0,
+        "options": ["AHCI=0"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "Boot"],
+        "variable": "Setup",
+        "offset": 2,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
   },
   {
     "board": "ASUS ROG STRIX B650E-F GAMING WIFI",
@@ -35,11 +253,82 @@
     "biosDate": "06/17/2026",
     "versionInImage": true,
     "settings": 4876,
-    "sample": {
-      "name": "Global C-state Control",
-      "variable": "AmdSetupRPL",
-      "offset": 41
-    }
+    "standardDefaults": 4870,
+    "manufacturingDefaults": 539,
+    "samples": [
+      {
+        "name": "Global C-state Control",
+        "path": ["AMD CBS"],
+        "variable": "AmdSetupRPL",
+        "offset": 41,
+        "size": 1,
+        "default": 3,
+        "options": ["Disabled=0", "Enabled=1", "Auto=3"]
+      },
+      {
+        "name": "IOMMU",
+        "path": ["AMD CBS"],
+        "variable": "AmdSetupRPL",
+        "offset": 61,
+        "size": 1,
+        "default": 15,
+        "options": ["Disabled=0", "Enabled=1", "Auto=15"]
+      },
+      {
+        "name": "CPU Frequency",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Manual CPU Overclocking"],
+        "variable": "AodSetupRpl",
+        "offset": 44,
+        "size": 4,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupRpl",
+        "offset": 154,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "Bank Refresh Mode",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "DDR and Infinity Fabric Frequency/Timings", "DDR Options", "DDR Controller Configuration", "DDR Power Options"],
+        "variable": "AodSetupRpl",
+        "offset": 573,
+        "size": 1,
+        "default": 255,
+        "options": ["Normal=0", "Fine Granularity=1", "Mixed Mode=2", "Auto=255"]
+      },
+      {
+        "name": "All Core Curve Optimizer Sign",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive", "Curve Optimizer"],
+        "variable": "AodSetupPhx",
+        "offset": 189,
+        "size": 1,
+        "default": 0,
+        "options": ["Positive=0", "Negative=1"]
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupStx",
+        "offset": 148,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "SVM Mode",
+        "path": ["Setup", "Advanced", "CPU Configuration"],
+        "variable": "Setup",
+        "offset": 236,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
   },
   {
     "board": "ASUS ROG STRIX Z790-E GAMING WIFI",
@@ -49,11 +338,167 @@
     "biosDate": "05/08/2026",
     "versionInImage": true,
     "settings": 5376,
-    "sample": {
-      "name": "AC Loadline",
-      "variable": "CpuSetup",
-      "offset": 307
-    }
+    "standardDefaults": 5304,
+    "manufacturingDefaults": 2326,
+    "samples": [
+      {
+        "name": "AC Loadline",
+        "path": ["Setup", "Advanced", "CPU Configuration", "CPU - Power Management Control", "CPU VR Settings", "Core/IA VR Settings"],
+        "variable": "CpuSetup",
+        "offset": 307,
+        "size": 2,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Hyper-Threading",
+        "path": ["Setup", "Advanced", "CPU Configuration"],
+        "variable": "CpuSetup",
+        "offset": 6,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Turbo Mode",
+        "path": ["Setup", "Advanced", "CPU Configuration", "CPU - Power Management Control"],
+        "variable": "CpuSetup",
+        "offset": 23,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Package Power Limit MSR Lock",
+        "path": ["Setup", "Advanced", "CPU Configuration", "CPU - Power Management Control", "View/Configure Turbo Options"],
+        "variable": "CpuSetup",
+        "offset": 49,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "VT-d",
+        "path": ["Setup", "Advanced", "System Agent (SA) Configuration"],
+        "variable": "SaSetup",
+        "offset": 126,
+        "size": 1,
+        "default": 1,
+        "options": ["Enabled=1", "Disabled=0"]
+      },
+      {
+        "name": "tCL",
+        "path": ["Setup", "Advanced", "System Agent (SA) Configuration", "Memory Configuration", "Memory Overclocking Menu"],
+        "variable": "SaSetup",
+        "offset": 9,
+        "size": 1,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "SATA Mode Selection",
+        "path": ["Setup", "Advanced", "PCH Storage Configuration"],
+        "variable": "PchSetup",
+        "offset": 74,
+        "size": 1,
+        "default": 0,
+        "options": ["AHCI=0"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "Boot", "Boot Configuration"],
+        "variable": "Setup",
+        "offset": 2,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
+  },
+  {
+    "board": "ASUS ROG STRIX Z890-E GAMING WIFI",
+    "catalog": "asus/rog-strix-z890-e-gaming-wifi.json",
+    "file": "ROG-STRIX-Z890-E-GAMING-WIFI-ASUS-3503.CAP",
+    "biosVersion": "3503",
+    "biosDate": "11/18/2026",
+    "versionInImage": true,
+    "settings": 9722,
+    "standardDefaults": 9420,
+    "manufacturingDefaults": 2281,
+    "samples": [
+      {
+        "name": "AC Loadline",
+        "path": ["Setup", "Advanced", "CPU Configuration", "CPU - Power Management Control", "CPU VR Settings", "Efficiency/Performance VR Settings"],
+        "variable": "CpuSetup",
+        "offset": 274,
+        "size": 2,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Hyper-Threading",
+        "path": ["Setup", "Advanced", "CPU Configuration"],
+        "variable": "CpuSetup",
+        "offset": 4,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Turbo Mode",
+        "path": ["Setup", "Advanced", "CPU Configuration", "CPU - Power Management Control"],
+        "variable": "CpuSetup",
+        "offset": 17,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Package Power Limit MSR Lock",
+        "path": ["Setup", "Advanced", "CPU Configuration", "CPU - Power Management Control", "View/Configure Turbo Options"],
+        "variable": "CpuSetup",
+        "offset": 45,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "VT-d",
+        "path": ["Setup", "Advanced", "System Agent (SA) Configuration"],
+        "variable": "SaSetup",
+        "offset": 168,
+        "size": 1,
+        "default": 1,
+        "options": ["Enabled=1", "Disabled=0"]
+      },
+      {
+        "name": "tCL",
+        "path": ["Setup", "Advanced", "System Agent (SA) Configuration", "Memory Configuration", "Memory Overclocking Menu"],
+        "variable": "SaSetup",
+        "offset": 11,
+        "size": 1,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "SATA Mode Selection",
+        "path": ["Setup", "Advanced", "PCH Storage Configuration"],
+        "variable": "PchSetup",
+        "offset": 91,
+        "size": 1,
+        "default": 0,
+        "options": ["AHCI=0"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "Boot", "Boot Configuration"],
+        "variable": "Setup",
+        "offset": 2,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
   },
   {
     "board": "Gigabyte B650 AORUS ELITE AX (rev. 1.0/1.1)",
@@ -63,11 +508,274 @@
     "biosDate": "12/07/2026",
     "versionInImage": true,
     "settings": 4332,
-    "sample": {
-      "name": "Global C-state Control",
-      "variable": "AmdSetupRPL",
-      "offset": 41
+    "standardDefaults": 4328,
+    "manufacturingDefaults": 491,
+    "samples": [
+      {
+        "name": "Global C-state Control",
+        "path": ["AMD CBS", "CPU Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 41,
+        "size": 1,
+        "default": 3,
+        "options": ["Disabled=0", "Enabled=1", "Auto=3"]
+      },
+      {
+        "name": "IOMMU",
+        "path": ["AMD CBS", "NBIO Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 61,
+        "size": 1,
+        "default": 15,
+        "options": ["Disabled=0", "Enabled=1", "Auto=15"]
+      },
+      {
+        "name": "CPU Frequency",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Manual CPU Overclocking"],
+        "variable": "AodSetupRpl",
+        "offset": 44,
+        "size": 4,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupRpl",
+        "offset": 154,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "Bank Refresh Mode",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "DDR and Infinity Fabric Frequency/Timings", "DDR Options", "DDR Controller Configuration", "DDR Power Options"],
+        "variable": "AodSetupRpl",
+        "offset": 574,
+        "size": 1,
+        "default": 255,
+        "options": ["Normal=0", "Fine Granularity=1", "Mixed Mode=2", "Auto=255"]
+      },
+      {
+        "name": "All Core Curve Optimizer Sign",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive", "Curve Optimizer"],
+        "variable": "AodSetupPhx",
+        "offset": 189,
+        "size": 1,
+        "default": 0,
+        "options": ["Positive=0", "Negative=1"]
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupStx",
+        "offset": 148,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "SVM Mode",
+        "path": ["Setup", "M.I.T.", "Advanced Frequency Settings", "Advanced CPU Settings"],
+        "variable": "Setup",
+        "offset": 114,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ],
+    "changesSince": {
+      "file": "B650AORUSELITEAX.F41",
+      "standardCompared": 760,
+      "manufacturingCompared": 193,
+      "uncertain": 6725,
+      "added": 58,
+      "removed": 12,
+      "renamed": 0,
+      "changedOptions": 0,
+      "defaults": []
     }
+  },
+  {
+    "board": "Gigabyte B650 AORUS ELITE AX (rev. 1.0/1.1)",
+    "catalog": "gigabyte/b650-aorus-elite-ax.json",
+    "file": "B650AORUSELITEAX.F41",
+    "biosVersion": "F41",
+    "biosDate": "05/21/2026",
+    "versionInImage": true,
+    "settings": 4277,
+    "standardDefaults": 4274,
+    "manufacturingDefaults": 491,
+    "samples": [
+      {
+        "name": "Global C-state Control",
+        "path": ["AMD CBS", "CPU Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 41,
+        "size": 1,
+        "default": 3,
+        "options": ["Disabled=0", "Enabled=1", "Auto=3"]
+      },
+      {
+        "name": "IOMMU",
+        "path": ["AMD CBS", "NBIO Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 61,
+        "size": 1,
+        "default": 15,
+        "options": ["Disabled=0", "Enabled=1", "Auto=15"]
+      },
+      {
+        "name": "CPU Frequency",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Manual CPU Overclocking"],
+        "variable": "AodSetupRpl",
+        "offset": 44,
+        "size": 4,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupRpl",
+        "offset": 154,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "All Core Curve Optimizer Sign",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive", "Curve Optimizer"],
+        "variable": "AodSetupPhx",
+        "offset": 189,
+        "size": 1,
+        "default": 0,
+        "options": ["Positive=0", "Negative=1"]
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupStx",
+        "offset": 148,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "SVM Mode",
+        "path": ["Setup", "M.I.T.", "Advanced Frequency Settings", "Advanced CPU Settings"],
+        "variable": "Setup",
+        "offset": 114,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "BIOS"],
+        "variable": "Setup",
+        "offset": 4,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ],
+    "changesSince": {
+      "file": "B650AORUSELITEAX.F40",
+      "standardCompared": 721,
+      "manufacturingCompared": 193,
+      "uncertain": 6790,
+      "added": 5,
+      "removed": 0,
+      "renamed": 0,
+      "changedOptions": 1,
+      "defaults": ["Bank Refresh Mode: Normal Mode -> Auto"]
+    }
+  },
+  {
+    "board": "Gigabyte B650 AORUS ELITE AX (rev. 1.0/1.1)",
+    "catalog": "gigabyte/b650-aorus-elite-ax.json",
+    "file": "B650AORUSELITEAX.F40",
+    "biosVersion": "F40",
+    "biosDate": "02/06/2026",
+    "versionInImage": true,
+    "settings": 4254,
+    "standardDefaults": 4251,
+    "manufacturingDefaults": 491,
+    "samples": [
+      {
+        "name": "Global C-state Control",
+        "path": ["AMD CBS", "CPU Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 41,
+        "size": 1,
+        "default": 3,
+        "options": ["Disabled=0", "Enabled=1", "Auto=3"]
+      },
+      {
+        "name": "IOMMU",
+        "path": ["AMD CBS", "NBIO Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 61,
+        "size": 1,
+        "default": 15,
+        "options": ["Disabled=0", "Enabled=1", "Auto=15"]
+      },
+      {
+        "name": "CPU Frequency",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Manual CPU Overclocking"],
+        "variable": "AodSetupRpl",
+        "offset": 44,
+        "size": 4,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupRpl",
+        "offset": 154,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "All Core Curve Optimizer Sign",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive", "Curve Optimizer"],
+        "variable": "AodSetupPhx",
+        "offset": 189,
+        "size": 1,
+        "default": 0,
+        "options": ["Positive=0", "Negative=1"]
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupStx",
+        "offset": 148,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "SVM Mode",
+        "path": ["Setup", "M.I.T.", "Advanced Frequency Settings", "Advanced CPU Settings"],
+        "variable": "Setup",
+        "offset": 114,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "BIOS"],
+        "variable": "Setup",
+        "offset": 4,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
   },
   {
     "board": "Gigabyte Z790 AORUS ELITE AX (rev. 1.0)",
@@ -77,11 +785,167 @@
     "biosDate": "09/29/2026",
     "versionInImage": true,
     "settings": 4987,
-    "sample": {
-      "name": "IA AC Loadline",
-      "variable": "CpuSetup",
-      "offset": 306
-    }
+    "standardDefaults": 4842,
+    "manufacturingDefaults": 2345,
+    "samples": [
+      {
+        "name": "IA AC Loadline",
+        "path": ["Setup", "M.I.T.", "Advanced Voltage Settings", "Internal VR Control"],
+        "variable": "CpuSetup",
+        "offset": 306,
+        "size": 2,
+        "default": null,
+        "options": []
+      },
+      {
+        "name": "Hyper-Threading",
+        "path": ["Setup", "CPU Configuration"],
+        "variable": "CpuSetup",
+        "offset": 5,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Turbo Mode",
+        "path": ["Setup", "Power & Performance", "CPU - Power Management Control"],
+        "variable": "CpuSetup",
+        "offset": 22,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Package Power Limit MSR Lock",
+        "path": ["Setup", "Power & Performance", "CPU - Power Management Control", "View/Configure Turbo Options"],
+        "variable": "CpuSetup",
+        "offset": 48,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "VT-d",
+        "path": ["Setup", "Chipset"],
+        "variable": "SaSetup",
+        "offset": 125,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "tCL",
+        "path": ["Setup", "M.I.T.", "Advanced Memory Settings", "Memory Configuration", "Memory Overclocking Menu"],
+        "variable": "SaSetup",
+        "offset": 8,
+        "size": 1,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "SATA Mode Selection",
+        "path": ["Setup", "PCH-IO Configuration", "SATA Configuration"],
+        "variable": "PchSetup",
+        "offset": 73,
+        "size": 1,
+        "default": 0,
+        "options": ["AHCI=0"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "BIOS"],
+        "variable": "Setup",
+        "offset": 4,
+        "size": 1,
+        "default": 0,
+        "options": ["Disable Link=0", "Enabled=1", "Ultra Fast=2"]
+      }
+    ]
+  },
+  {
+    "board": "Gigabyte Z890 AORUS ELITE WIFI7",
+    "catalog": "gigabyte/z890-aorus-elite-wifi7.json",
+    "file": "Z890AELITEWIFI7.F20",
+    "biosVersion": "F20",
+    "biosDate": "06/11/2026",
+    "versionInImage": true,
+    "settings": 8693,
+    "standardDefaults": 8214,
+    "manufacturingDefaults": 2346,
+    "samples": [
+      {
+        "name": "IA AC Loadline",
+        "path": ["Setup", "M.I.T.", "Advanced Frequency Settings", "Advanced CPU Settings"],
+        "variable": "Setup",
+        "offset": 3501,
+        "size": 2,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Hyper-Threading",
+        "path": ["Setup", "CPU Configuration"],
+        "variable": "CpuSetup",
+        "offset": 4,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Turbo Mode",
+        "path": ["Setup", "Power & Performance", "CPU - Power Management Control"],
+        "variable": "CpuSetup",
+        "offset": 17,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Package Power Limit MSR Lock",
+        "path": ["Setup", "Power & Performance", "CPU - Power Management Control", "View/Configure Turbo Options"],
+        "variable": "CpuSetup",
+        "offset": 45,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "VT-d",
+        "path": ["Setup", "Chipset"],
+        "variable": "SaSetup",
+        "offset": 168,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "tCL",
+        "path": ["Setup", "M.I.T.", "Advanced Memory Settings", "Memory Configuration", "Memory Overclocking Menu"],
+        "variable": "SaSetup",
+        "offset": 11,
+        "size": 1,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "SATA Mode Selection",
+        "path": ["Setup", "PCH-IO Configuration", "SATA Configuration"],
+        "variable": "PchSetup",
+        "offset": 91,
+        "size": 1,
+        "default": 0,
+        "options": ["AHCI=0"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "BIOS"],
+        "variable": "Setup",
+        "offset": 4,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
   },
   {
     "board": "MSI MAG B650 TOMAHAWK WIFI (MS-7D75)",
@@ -91,11 +955,73 @@
     "biosDate": "05/19/2026",
     "versionInImage": true,
     "settings": 5811,
-    "sample": {
-      "name": "Global C-state Control",
-      "variable": "AmdSetupRPL",
-      "offset": 41
-    }
+    "standardDefaults": 5805,
+    "manufacturingDefaults": 651,
+    "samples": [
+      {
+        "name": "Global C-state Control",
+        "path": ["AMD CBS", "CPU Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 41,
+        "size": 1,
+        "default": 3,
+        "options": ["Disabled=0", "Enabled=1", "Auto=3"]
+      },
+      {
+        "name": "IOMMU",
+        "path": ["AMD CBS", "NBIO Common Options"],
+        "variable": "AmdSetupRPL",
+        "offset": 61,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1", "Auto=15"]
+      },
+      {
+        "name": "CPU Frequency",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Manual CPU Overclocking"],
+        "variable": "AodSetupRpl",
+        "offset": 44,
+        "size": 4,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupRpl",
+        "offset": 154,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "All Core Curve Optimizer Sign",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive", "Curve Optimizer"],
+        "variable": "AodSetupPhx",
+        "offset": 189,
+        "size": 1,
+        "default": 0,
+        "options": ["Positive=0", "Negative=1"]
+      },
+      {
+        "name": "Precision Boost Overdrive",
+        "path": ["AMD Overclocking", "AMD Overclocking Option", "Precision Boost Overdrive"],
+        "variable": "AodSetupStx",
+        "offset": 148,
+        "size": 1,
+        "default": 255,
+        "options": ["Auto=255", "Disable=0", "Enabled=1", "Advanced=2"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "Boot"],
+        "variable": "Setup",
+        "offset": 1,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
   },
   {
     "board": "MSI MAG B760M MORTAR II (MS-7E13)",
@@ -105,10 +1031,148 @@
     "biosDate": "08/25/2026",
     "versionInImage": true,
     "settings": 5795,
-    "sample": {
-      "name": "AC Loadline",
-      "variable": "CpuSetup",
-      "offset": 306
-    }
+    "standardDefaults": 5691,
+    "manufacturingDefaults": 2717,
+    "samples": [
+      {
+        "name": "AC Loadline",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control", "CPU VR Settings", "Core/IA VR Settings"],
+        "variable": "CpuSetup",
+        "offset": 306,
+        "size": 2,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Hyper-Threading",
+        "path": ["Setup", "Advanced", "CPU Configuration"],
+        "variable": "CpuSetup",
+        "offset": 5,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Package Power Limit MSR Lock",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control", "View/Configure Turbo Options"],
+        "variable": "CpuSetup",
+        "offset": 48,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "tCL",
+        "path": ["Setup", "Chipset", "System Agent (SA) Configuration", "Memory Configuration", "Memory Overclocking Menu"],
+        "variable": "SaSetup",
+        "offset": 8,
+        "size": 1,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "SATA Mode",
+        "path": ["Setup", "Chipset", "PCH-IO Configuration", "SATA Configuration"],
+        "variable": "PchSetup",
+        "offset": 73,
+        "size": 1,
+        "default": 0,
+        "options": ["AHCI Mode=0"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "Boot"],
+        "variable": "Setup",
+        "offset": 2,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Re-Size BAR Support",
+        "path": ["Setup", "Advanced", "PCIe/PCI Sub-system Settings"],
+        "variable": "Setup",
+        "offset": 4315,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
+  },
+  {
+    "board": "MSI MAG Z890 TOMAHAWK WIFI (MS-7E32)",
+    "catalog": "msi/mag-z890-tomahawk-wifi-ms-7e32.json",
+    "file": "E7E32IMSI.1AE0",
+    "biosVersion": "1.AE0",
+    "biosDate": "10/16/2026",
+    "versionInImage": true,
+    "settings": 9546,
+    "standardDefaults": 9211,
+    "manufacturingDefaults": 2734,
+    "samples": [
+      {
+        "name": "AC Loadline",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control", "CPU VR Settings", "Efficiency/Performance VR Settings"],
+        "variable": "CpuSetup",
+        "offset": 274,
+        "size": 2,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "Hyper-Threading",
+        "path": ["Setup", "Advanced", "CPU Configuration"],
+        "variable": "CpuSetup",
+        "offset": 4,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Package Power Limit MSR Lock",
+        "path": ["Setup", "Advanced", "Power & Performance", "CPU - Power Management Control", "View/Configure Turbo Options"],
+        "variable": "CpuSetup",
+        "offset": 45,
+        "size": 1,
+        "default": 0,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "tCL",
+        "path": ["Setup", "Advanced", "System Agent (SA) Configuration", "Memory Configuration", "Memory Overclocking Menu"],
+        "variable": "SaSetup",
+        "offset": 11,
+        "size": 1,
+        "default": 0,
+        "options": []
+      },
+      {
+        "name": "SATA Mode",
+        "path": ["Setup", "Advanced", "PCH-IO Configuration", "SATA Configuration"],
+        "variable": "PchSetup",
+        "offset": 91,
+        "size": 1,
+        "default": 0,
+        "options": ["AHCI Mode=0"]
+      },
+      {
+        "name": "Fast Boot",
+        "path": ["Setup", "Boot"],
+        "variable": "Setup",
+        "offset": 2,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      },
+      {
+        "name": "Re-Size BAR Support",
+        "path": ["Setup", "Advanced", "PCIe Sub-system Settings"],
+        "variable": "Setup",
+        "offset": 4802,
+        "size": 1,
+        "default": 1,
+        "options": ["Disabled=0", "Enabled=1"]
+      }
+    ]
   }
 ]
