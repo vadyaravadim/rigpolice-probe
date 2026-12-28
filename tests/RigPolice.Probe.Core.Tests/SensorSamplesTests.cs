@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using RigPolice.Probe.Core.Sensors;
 
 namespace RigPolice.Probe.Core.Tests;
@@ -5,6 +6,31 @@ namespace RigPolice.Probe.Core.Tests;
 public class SensorSamplesTests
 {
     private const string Mortar = "MAG B760M MORTAR II (MS-7E13)";
+
+    [Theory]
+    [InlineData(700, 0, 1000, 2000, 3000)]
+    [InlineData(1500, 0, 1500, 3000, 4500)]
+    [SupportedOSPlatform("windows")]
+    public void Reads_once_a_second_unless_reading_takes_longer(int readMs, params int[] expectedStarts)
+    {
+        var now = TimeSpan.Zero;
+        var waits = 0;
+        List<int> starts = [];
+
+        SensorReader.Repeat(3, () => now, time =>
+        {
+            waits++;
+            now += time;
+        }, second =>
+        {
+            Assert.Equal(starts.Count, second);
+            starts.Add((int)now.TotalMilliseconds);
+            now += TimeSpan.FromMilliseconds(readMs);
+        });
+
+        Assert.Equal(expectedStarts, starts);
+        Assert.Equal(3, waits);
+    }
 
     [Fact]
     public void Summarizes_each_sensor()
