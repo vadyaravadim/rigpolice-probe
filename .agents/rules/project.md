@@ -26,3 +26,8 @@ description: 'RigPolice Probe engineering facts that hold for every edit: bounda
 - The code is Apache 2.0. A dependency needs a compatible license: permissive (MIT, BSD, Apache), or MPL 2.0 and LGPL 2.1
   for unmodified libraries. GPL code is never bundled.
 - A new or updated package updates `THIRD-PARTY-NOTICES.md` in the same change.
+
+## Pull requests
+
+- GitHub groups release notes by label, not by title. Create the pull request with its label: `gh pr create --label <label>`.
+  Use `enhancement` for a feature, `bug` for a fix and `documentation` for docs. Only internal work has no label and lands in Other.
