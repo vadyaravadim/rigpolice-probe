@@ -9,9 +9,6 @@ if ($large) { throw "Remove files over 1 MB from the Git index: $($large -join '
 $firmware = git grep --cached -a -E -l -e '_FV[H]' -- ':!*.cs'
 if ($LASTEXITCODE -eq 0) { throw "Remove firmware images from the Git index: $($firmware -join ', ')." }
 if ($LASTEXITCODE -ne 1) { throw 'Cannot scan staged files for firmware images.' }
-$keys = git grep --cached -a -i -E -l -e '-----BEGIN (([A-Z0-9]+ )*PRIVATE KEY|PGP PRIVATE KEY BLOCK)-----' --
-if ($LASTEXITCODE -eq 0) { throw "Private key detected in: $($keys -join ', ')." }
-if ($LASTEXITCODE -ne 1) { throw 'Cannot scan staged files for private keys.' }
 $snapshots = git grep --cached -a -i -E -l --all-match -e '"formatVersion"[[:space:]]*:' -e '"board"[[:space:]]*:' -- ':!*.cs'
 if ($LASTEXITCODE -eq 0) { throw "Remove PC snapshots from the Git index: $($snapshots -join ', ')." }
 if ($LASTEXITCODE -ne 1) { throw 'Cannot scan staged files for snapshots.' }

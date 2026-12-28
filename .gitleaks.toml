@@ -6,5 +6,4 @@ description = "Generated and vendor files"
 paths = [
     '''^artifacts/''',
     '''^firmware/''',
-    '''^assets/''',
 ]
