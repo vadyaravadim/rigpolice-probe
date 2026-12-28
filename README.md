@@ -292,7 +292,7 @@ rigprobe sensors
 ```
 
 Each sensor gets a minimum, average and maximum. CPU temperatures, clocks and power and all motherboard sensors
-need the [PawnIO](https://pawnio.eu) driver. `rigprobe snapshot` and `rigprobe init` offer to install it, or run `winget install --id namazso.PawnIO --exact`.
+need the [PawnIO](https://pawnio.eu) driver. `rigprobe snapshot` offers to install it, or run `winget install --id namazso.PawnIO --exact`.
 Close other monitoring programs: they read the same chips and can disturb each other.
 
 ### Intel CPU power limits

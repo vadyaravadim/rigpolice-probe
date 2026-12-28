@@ -7,7 +7,7 @@ description: 'RigPolice Probe engineering facts that hold for every edit: bounda
 ## Boundaries
 
 - Probe collects facts and does not judge them. It never changes the BIOS or Windows settings.
-- Probe opens no network connection. The user downloads the BIOS image; `init` only opens the vendor page in a browser.
+- Probe opens no network connection. The user downloads the BIOS image; Probe only opens the vendor page in a browser.
 - A snapshot holds decoded settings only, never raw UEFI variables: those can contain password hashes. It has no serial numbers.
 - A diff says what changed, never that a setting caused it: two snapshots do not separate an effect from noise.
 - An unverified board gets a warning on screen and a flag in the snapshot, because an AI client does not see the README.
