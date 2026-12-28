@@ -8,7 +8,7 @@ internal sealed class Arguments
 
     public string[] Words { get; }
 
-    /// <exception cref="ArgumentException">An option is repeated or has no value.</exception>
+    /// <exception cref="ArgumentException">An option is repeated or has no value, or the command or one of its options is unknown.</exception>
     public Arguments(string[] args)
     {
         var words = new List<string>();
@@ -29,6 +29,21 @@ internal sealed class Arguments
         }
 
         Words = [.. words];
+        Allow(Words switch
+        {
+            ["diff"] or ["diff", _, _] => ["--all"],
+            ["report"] or ["report", _] when Has("--html") => ["--html", "--output"],
+            ["report"] or ["report", _] when Has("--link") => ["--link"],
+            ["report"] or ["report", _] => ["--output", "--allow-unknown-version"],
+            ["bios", "diff", _, _] or ["bios", "identify", _] or ["power-limits"] or ["pc"] => [],
+            ["bios", "check"] => ["--all"],
+            ["bios", "read", _] => ["--find", "--output", "--allow-unknown-version"],
+            ["init"] => ["--allow-unknown-version"],
+            ["snapshot"] or ["snapshot", _] => ["--output", "--pipe", "--seconds", "--allow-unknown-version"],
+            ["mcp"] => ["--folder", "--allow-unknown-version"],
+            ["sensors"] => ["--output", "--seconds"],
+            _ => throw new ArgumentException("Unknown command."),
+        });
     }
 
     public string? this[string option] => _options.GetValueOrDefault(option);
@@ -36,7 +51,7 @@ internal sealed class Arguments
     public bool Has(string option) => _options.ContainsKey(option);
 
     /// <exception cref="ArgumentException">The command does not know one of the options.</exception>
-    public void Allow(params string[] options)
+    private void Allow(params string[] options)
     {
         if (_options.Keys.Except(options).FirstOrDefault() is { } unknown)
             throw new ArgumentException($"Unknown option for this command: {unknown}");
