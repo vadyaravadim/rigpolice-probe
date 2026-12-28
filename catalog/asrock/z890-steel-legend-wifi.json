@@ -1,0 +1,13 @@
+{
+  "vendor": "ASRock",
+  "model": "Z890 Steel Legend WiFi",
+  "socket": "LGA1851",
+  "images": [
+    {
+      "version": "3.40",
+      "date": "09/15/2026",
+      "url": "https://download.asrock.com/BIOS/1851/Z890%20Steel%20Legend%20WiFi(3.40)ROM.zip",
+      "sha256": "89ce390d4378e3fede7f0524d6ca61ee3f915087abd2c7b80a91b1364bc175f2"
+    }
+  ]
+}
