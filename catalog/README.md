@@ -1,6 +1,6 @@
 # BIOS catalog
 
-`rigprobe init` uses this catalog to open the right BIOS download in the browser and to check the SHA-256 of the image. It holds links to vendor sites,
+Probe uses this catalog to open the right BIOS download in the browser and to check the SHA-256 of the image. It holds links to vendor sites,
 never the images. A release of Probe includes the catalog as it is at that moment.
 
 ## What belongs here
@@ -9,7 +9,7 @@ never the images. A release of Probe includes the catalog as it is at that momen
 - BIOS versions built in 2025 or later.
 - Direct `https` links to a `.zip` on the vendor's own site, without `?` parameters.
 
-All JSON files together must stay under 2 MB. A test checks these rules. For boards and versions outside them, `rigprobe init`
+All JSON files together must stay under 2 MB. A test checks these rules. For boards and versions outside them, Probe
 opens the vendor support page instead.
 
 ## Add a BIOS version
