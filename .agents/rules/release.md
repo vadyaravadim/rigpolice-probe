@@ -12,6 +12,7 @@ paths:
 
 - A `v*` tag on a commit from `main` ships the release. A tag with a hyphen, such as `v0.2.0-beta.1`, is a beta.
 - Every release publishes its entry to the official MCP Registry. Only stable releases go to winget.
+- Stable 0.2.0 waits until winget-pkgs accepts 0.1.0: the winget job updates a package that must already be there.
 - Every release publishes the npm package `rigpolice-probe`, which holds the same exe and runs with `npx`. A stable release gets the tag
   `latest`, a beta gets `beta`. A stable release also moves `beta` to itself, unless `beta` is already
   on a newer version. The job uses npm trusted publishing from `release.yml` and the environment `npm`, so there is no token. The trusted
