@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           global-json-file: global.json
-      - uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
           languages: csharp
           build-mode: manual
@@ -31,7 +31,7 @@ jobs:
           queries: security-extended
       - run: dotnet restore --locked-mode -warnaserror
       - run: dotnet build -c Release --no-restore -warnaserror
-      - uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
           category: csharp
           output: codeql-results
