@@ -181,7 +181,8 @@ even when its code is the same. Ambiguous or incompatible entries appear under
 **Uncertain**, and names found on only one side under **Unmatched**. Neither counts as a change.
 These categories count individual entries, not pairs.
 
-New snapshots include static firmware defaults from the BIOS menu definitions (IFR) when available.
+New snapshots include static firmware defaults from the BIOS image when available: the stored standard defaults
+(`StdDefaults`) first, then the BIOS menu definitions (IFR).
 `Default` is the standard profile; `Manufacturing default` is a separate factory profile. Neither is the
 configured value. Probe reports changes to either profile even when the configured setting stays on `Auto`.
 For example, a comparison might show:
@@ -192,8 +193,9 @@ For example, a comparison might show:
     Default: Mode 12 (12) -> Mode 16 (16)
 ```
 
-Older snapshots still work. Missing defaults and defaults computed by firmware expressions are unknown,
-not zero. Probe compares only defaults known on both sides. The BIOS can override these defaults at runtime:
+Older snapshots still work, but Probe 0.2.0 and earlier read defaults only from the menu definitions. A few defaults can
+therefore appear as changed next to a newer snapshot, even on the same BIOS. A default that is missing from the image,
+or that only a firmware expression defines, is unknown, not zero. Probe compares only defaults known on both sides. The BIOS can override these defaults at runtime:
 they do not tell you what `Auto` applied. Sensor readings are separate measurements.
 
 ### Share your settings on a forum
@@ -330,7 +332,7 @@ use `skip: 50`, then `skip: 100`, and so on. The totals cover both complete file
 For example, comparing the MSI MS-7E13 images above gave this result (shortened):
 
 ```text
-Compared: 4036 standard, 2174 manufacturing defaults.
+Compared: 4054 standard, 2174 manufacturing defaults.
 Uncertain entries: 3038. Unmatched entries: 1.
 Changed settings: 1
   [High] Setup > Chipset > System Agent (SA) Configuration > Control Iommu Pre-boot Behavior

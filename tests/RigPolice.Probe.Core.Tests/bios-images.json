@@ -92,7 +92,7 @@
     "biosDate": "12/09/2026",
     "versionInImage": false,
     "settings": 5777,
-    "standardDefaults": 5552,
+    "standardDefaults": 5770,
     "manufacturingDefaults": 2894,
     "samples": [
       {
@@ -168,7 +168,7 @@
     "biosDate": "09/15/2026",
     "versionInImage": false,
     "settings": 8617,
-    "standardDefaults": 8107,
+    "standardDefaults": 8611,
     "manufacturingDefaults": 2463,
     "samples": [
       {
@@ -253,7 +253,7 @@
     "biosDate": "06/17/2026",
     "versionInImage": true,
     "settings": 4876,
-    "standardDefaults": 4870,
+    "standardDefaults": 4872,
     "manufacturingDefaults": 539,
     "samples": [
       {
@@ -338,9 +338,18 @@
     "biosDate": "05/08/2026",
     "versionInImage": true,
     "settings": 5376,
-    "standardDefaults": 5304,
+    "standardDefaults": 5370,
     "manufacturingDefaults": 2326,
     "samples": [
+      {
+        "name": "Bootup NumLock State",
+        "path": ["Setup", "Boot"],
+        "variable": "Setup",
+        "offset": 0,
+        "size": 1,
+        "default": 1,
+        "options": ["On=1", "Off=0"]
+      },
       {
         "name": "AC Loadline",
         "path": ["Setup", "Advanced", "CPU Configuration", "CPU - Power Management Control", "CPU VR Settings", "Core/IA VR Settings"],
@@ -423,7 +432,7 @@
     "biosDate": "11/18/2026",
     "versionInImage": true,
     "settings": 9722,
-    "standardDefaults": 9420,
+    "standardDefaults": 9718,
     "manufacturingDefaults": 2281,
     "samples": [
       {
@@ -785,7 +794,7 @@
     "biosDate": "09/29/2026",
     "versionInImage": true,
     "settings": 4987,
-    "standardDefaults": 4842,
+    "standardDefaults": 4977,
     "manufacturingDefaults": 2345,
     "samples": [
       {
@@ -794,7 +803,7 @@
         "variable": "CpuSetup",
         "offset": 306,
         "size": 2,
-        "default": null,
+        "default": 0,
         "options": []
       },
       {
@@ -870,7 +879,7 @@
     "biosDate": "06/11/2026",
     "versionInImage": true,
     "settings": 8693,
-    "standardDefaults": 8214,
+    "standardDefaults": 8683,
     "manufacturingDefaults": 2346,
     "samples": [
       {
@@ -955,7 +964,7 @@
     "biosDate": "05/19/2026",
     "versionInImage": true,
     "settings": 5811,
-    "standardDefaults": 5805,
+    "standardDefaults": 5808,
     "manufacturingDefaults": 651,
     "samples": [
       {
@@ -1031,7 +1040,7 @@
     "biosDate": "08/25/2026",
     "versionInImage": true,
     "settings": 5795,
-    "standardDefaults": 5691,
+    "standardDefaults": 5789,
     "manufacturingDefaults": 2717,
     "samples": [
       {
@@ -1107,7 +1116,7 @@
     "biosDate": "10/16/2026",
     "versionInImage": true,
     "settings": 9546,
-    "standardDefaults": 9211,
+    "standardDefaults": 9541,
     "manufacturingDefaults": 2734,
     "samples": [
       {
