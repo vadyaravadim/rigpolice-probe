@@ -285,6 +285,24 @@ public class FirmwareImageTests
     }
 
     [Fact]
+    public void Does_not_infer_a_rename_when_an_uncertain_setting_or_another_processor_family_fits_too()
+    {
+        var image = FirmwareImage.Parse(TestImage.Create());
+        var board = image.ReadBoard();
+        var mode = image.ReadSettings()[1];
+        BiosSetting Create(string name, string variable, int offset) =>
+            mode with { Name = name, Help = "Read delay", Location = mode.Location with { Variable = variable, Offset = offset } };
+        var (old, read) = (Create("Trcd", "Strix", 1), Create("Trcd Rd", "Strix", 2));
+        var (write, copy) = (Create("Trcd Wr", "Strix", 3), Create("Trcd Wr", "Strix", 4));
+
+        var split = FirmwareImageDiff.CompareSettings(board, board, [old, write], [read, write, copy]);
+        var family = FirmwareImageDiff.CompareSettings(board, board, [old], [Create("Trcd Rd", "Phoenix", 2)]);
+
+        Assert.Equal((3, 0), (split.Uncertain, split.Menu.Renamed.Count));
+        Assert.Empty(family.Menu.Renamed);
+    }
+
+    [Fact]
     public void Tracks_a_unique_rename_by_help_but_keeps_equal_paths_with_duplicate_names_uncertain()
     {
         var image = FirmwareImage.Parse(TestImage.Create());
@@ -324,6 +342,28 @@ public class FirmwareImageTests
 
         Assert.Contains("Cannot identify", Assert.Throws<InvalidDataException>(() => missing.ReadBoard()).Message);
         Assert.Contains("Conflicting", Assert.Throws<InvalidDataException>(() => ambiguous.ReadBoard()).Message);
+    }
+
+    [Theory]
+    [InlineData("ASRock", true)]
+    [InlineData("Vendor", false)]
+    public void Identify_says_that_an_ASRock_file_holds_another_version_number(string vendor, bool expected)
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, TestImage.Create(TestImage.Smbios("Board", "5.41", vendor), 80, 60));
+            using var output = new StringWriter();
+
+            Assert.Equal(ExitCode.Success, BiosCommands.Identify(path, output));
+
+            Assert.Contains("Version: 5.41", output.ToString());
+            Assert.Equal(expected, output.ToString().Contains("not the release number"));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

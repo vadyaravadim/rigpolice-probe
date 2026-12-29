@@ -179,7 +179,8 @@ internal sealed class ProbeTools(
 
     [McpServerTool(Name = "compare_bios_images", Title = "Compare BIOS files", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Compare two unpacked BIOS files for one board offline. Static defaults and menus only; matches and renames "
-        + "are heuristic. Paths are relative to rigprobe/bios. Up to 50 per list.")]
+        + "are heuristic. biosVersion comes from SMBIOS in the file. On ASRock it is not the release number, so name the files. "
+        + "Paths are relative to rigprobe/bios. Up to 50 per list.")]
     public ImageComparison CompareBiosImages(
         [Description("First BIOS file path.")] string before,
         [Description("Second BIOS file path.")] string after,
@@ -247,6 +248,8 @@ internal sealed class ProbeTools(
             warnings.Add(old.Settings is not { Count: > 0 } || current.Settings is not { Count: > 0 }
                 ? "BIOS settings were not compared: a snapshot has none."
                 : "BIOS settings were not compared: board or firmware identity differs or is incomplete.");
+        if (SnapshotCommands.HasUncheckedSettings(diff, old, current))
+            warnings.Add(HtmlReport.UncheckedSettings);
         if (diff.Sensors is null)
             warnings.Add("Sensors were not compared: a snapshot has none.");
         if (diff.HasDifferentLoad)

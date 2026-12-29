@@ -27,6 +27,14 @@ public sealed partial class ArgumentsTests
     public void Unknown_commands_and_options_are_refused(string command, string message) =>
         Assert.Equal(message, Assert.Throws<ArgumentException>(() => new Arguments(command.Split(' '))).Message);
 
+    [Theory]
+    [InlineData("--help", true)]
+    [InlineData("-h", true)]
+    [InlineData("snapshot --help", true)]
+    [InlineData("bios read image.rom --find help", false)]
+    public void Help_works_after_any_command(string command, bool expected) =>
+        Assert.Equal(expected, Arguments.AskForHelp(command.Split(' ')));
+
     private static HashSet<string> FindCommands(string markdown)
     {
         var fences = Fence().Matches(markdown).SelectMany(fence => fence.Groups["code"].Value.Split('\n'));

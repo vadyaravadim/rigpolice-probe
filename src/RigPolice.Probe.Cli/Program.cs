@@ -5,7 +5,7 @@ using RigPolice.Probe.Core.Firmware;
 
 const int DefaultSeconds = 3, SnapshotSeconds = 10;
 
-if (args is [] or ["--help"] or ["-h"])
+if (Arguments.AskForHelp(args))
 {
     PrintUsage();
     return ExitCode.Success;
@@ -23,7 +23,7 @@ try
 
     if (arguments.Words is ["diff", var before, var after])
     {
-        return SnapshotCommands.Diff(before, after, arguments.Has("--all"));
+        return SnapshotCommands.Diff(before, after, arguments.Has("--all"), Console.Error);
     }
 
     if (arguments.Words is ["diff"])
@@ -32,7 +32,7 @@ try
         Console.WriteLine($"Before: {older}");
         Console.WriteLine($"After:  {newer}");
         Console.WriteLine();
-        return SnapshotCommands.Diff(older, newer, arguments.Has("--all"));
+        return SnapshotCommands.Diff(older, newer, arguments.Has("--all"), Console.Error);
     }
 
     if (arguments.Words is ["report"] or ["report", _] && arguments.Has("--html"))

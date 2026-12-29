@@ -270,7 +270,7 @@ public sealed class McpTests : IDisposable
 
         Assert.Contains("\"warnings\":[\"No driver.\"]", taken);
         Assert.Contains("\"warnings\":[\"No driver.\"]", listed);
-        Assert.Contains("\"warnings\":[\"Before: No driver.\",\"After: No driver.\"]", comparison);
+        Assert.Contains("\"warnings\":[\"Before: No driver.\",\"After: No driver.\",\"BIOS settings were not checked against the BIOS menu on this board model, so values may be wrong.\"]", comparison);
     }
 
     [Fact]

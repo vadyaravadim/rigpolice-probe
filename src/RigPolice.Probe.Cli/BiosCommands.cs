@@ -86,6 +86,8 @@ internal static class BiosCommands
         output.WriteLine($"Version: {board.BiosVersion}");
         output.WriteLine($"Date:    {board.BiosDate}");
         output.WriteLine($"SHA-256: {BiosCatalog.Hash(content)}");
+        if (board.Vendor == "ASRock")
+            output.WriteLine("ASRock files hold an SMBIOS version, which is not the release number on the ASRock site.");
         return ExitCode.Success;
     }
 

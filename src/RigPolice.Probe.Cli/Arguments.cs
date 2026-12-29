@@ -8,6 +8,8 @@ internal sealed class Arguments
 
     public string[] Words { get; }
 
+    public static bool AskForHelp(string[] args) => args is [] or ["-h"] || args.Contains("--help");
+
     /// <exception cref="ArgumentException">An option is repeated or has no value, or the command or one of its options is unknown.</exception>
     public Arguments(string[] args)
     {

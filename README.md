@@ -55,17 +55,18 @@ Choose the easiest way for you:
 
 | You use | What to do |
 |---|---|
-| Claude Desktop | Download [rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.4/rigpolice-probe.mcpb) and open it in Claude. Node.js is not needed. |
+| Claude Desktop | Download [rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/latest/download/rigpolice-probe.mcpb) and open it in Claude. Node.js is not needed. |
 | Claude Code, Codex or another AI client | Install [Node.js](https://nodejs.org) and run [one command](#use-with-an-ai-client). Probe downloads and updates itself through npm. |
 | A terminal, with Node.js | Open a terminal as administrator and run `npx -y rigpolice-probe@latest snapshot`. |
-| A terminal, without Node.js | Download [rigprobe-win-x64.zip](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.4/rigprobe-win-x64.zip), unpack it, open a terminal as administrator in that folder and run `.\rigprobe.exe snapshot`. |
+| A terminal, without Node.js | Download [rigprobe-win-x64.zip](https://github.com/vadyaravadim/rigpolice-probe/releases/latest/download/rigprobe-win-x64.zip), unpack it, open a terminal as administrator in that folder and run `.\rigprobe.exe snapshot`. |
 
 The examples below say `rigprobe`. With npx, type `npx -y rigpolice-probe@latest` instead, and with the zip `.\rigprobe.exe`.
 
-The links and `@latest` give 0.2.0-beta.4 until 0.2.0 is released. All versions are on the [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page.
+The links and `@latest` give the latest stable version. All versions are on the [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page.
 
-The winget package is [waiting for review](https://github.com/microsoft/winget-pkgs/pull/517558), so this command finds
-nothing until it is accepted. After that, run it in a regular terminal, not as administrator:
+winget can install Probe only after Microsoft accepts [the package](https://github.com/microsoft/winget-pkgs/pull/517558).
+To check, run `winget search --id RigPolice.Probe --exact`. If it finds Probe, run this in a regular terminal, not as
+administrator:
 
 ```
 winget install --id RigPolice.Probe --exact
@@ -74,11 +75,6 @@ winget install --id RigPolice.Probe --exact
 Then open a new terminal as administrator and run `rigprobe --help`. Before `winget upgrade`, close the AI clients that use
 Probe: an upgrade of a running `rigprobe` fails and leaves a broken installation. If that happened, close them and
 install again.
-
-> [!NOTE]
-> winget will install 0.1.0 first. It has no `init`, `report`, `bios diff` or `power-limits`, no comparison across BIOS versions
-> and no `compare_bios_images` for AI clients. There, download the BIOS image yourself and name the files:
-> `rigprobe snapshot <image> --output before.json`, then `rigprobe diff before.json after.json`.
 
 The program is not code signed yet, so Windows may show a warning. To check a downloaded zip, compare
 `Get-FileHash rigprobe-win-x64.zip` with `SHA256SUMS.txt` from the same release.
@@ -177,7 +173,8 @@ BIOS versions from the files, not their names. It does not need the images again
 
 Within one BIOS, Probe compares storage locations. Across versions of the same vendor and model, it matches
 configured settings by name and type, not address. **High** means a nonempty menu path also matches.
-For repeated names, only a full path unique on both sides resolves a match.
+For repeated names, a match needs a full path that is unique on both sides, or unique within one BIOS variable: AM5 images
+repeat the AMD menus for each processor family, each in its own variable. One name can therefore appear several times in a report.
 **Medium** means matching help text supports a match without the same menu path. Both are estimates.
 For choices, Probe compares labels rather than numeric codes. A renamed option can therefore appear as a change
 even when its code is the same. Ambiguous or incompatible entries appear under
@@ -235,7 +232,7 @@ read sensors and compare snapshots. It cannot change the BIOS or Windows, and Pr
 does send the answers to its AI model.
 
 **Claude Desktop** and other clients that install `.mcpb` bundles: download
-[rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/download/v0.2.0-beta.4/rigpolice-probe.mcpb) and open it in the client. Node.js is not needed.
+[rigpolice-probe.mcpb](https://github.com/vadyaravadim/rigpolice-probe/releases/latest/download/rigpolice-probe.mcpb) and open it in the client. Node.js is not needed.
 
 **Other clients:** install [Node.js](https://nodejs.org) and run the line for your client. The client downloads Probe from npm and
 updates it when it starts.
@@ -334,7 +331,7 @@ For example, comparing the MSI MS-7E13 images above gave this result (shortened)
 
 ```text
 Compared: 4036 standard, 2174 manufacturing defaults.
-Uncertain entries: 3042. Unmatched entries: 1.
+Uncertain entries: 3038. Unmatched entries: 1.
 Changed settings: 1
   [High] Setup > Chipset > System Agent (SA) Configuration > Control Iommu Pre-boot Behavior
     Default: Enable IOMMU during boot (1) -> Auto (2)
@@ -485,13 +482,14 @@ Betas get new features first and may have errors. With [Node.js](https://nodejs.
 `rigprobe` entry from the client first.
 
 To get the next beta, close all AI clients that use Probe and start them again. A newer stable version also reaches `@beta`. To leave
-the beta, change `@beta` to `@latest` in the settings of the client. Until 0.2.0 is released, `@latest` stays on 0.2.0-beta.4.
+the beta, change `@beta` to `@latest` in the settings of the client.
 
-Without Node.js, download the `.mcpb` bundle or the zip of the newest release on the
-[Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page. Betas are marked Pre-release there.
+Without Node.js, download the `.mcpb` bundle or the zip from the
+[Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) page. Betas are marked Pre-release there. Take one only if it is
+newer than the latest stable release.
 
 If something does not work, [open an issue](https://github.com/vadyaravadim/rigpolice-probe/issues/new/choose) with your Probe
-version, board model, AI client and the error text. `npx -y rigpolice-probe@beta --version` prints the newest beta version, and
+version, board model, AI client and the error text. `npx -y rigpolice-probe@beta --version` prints the version that `@beta` gives, and
 with the zip `.\rigprobe.exe --version` prints yours.
 
 ## Uninstall

@@ -64,5 +64,37 @@
     "settings": "menus",
     "sensors": "untested",
     "revision": "1.0/1.1"
+  },
+  {
+    "id": "msi-mag-z890-tomahawk-wifi",
+    "vendor": "MSI",
+    "model": "MAG Z890 TOMAHAWK WIFI (MS-7E32)",
+    "bios": "1.AE0",
+    "settings": "menus",
+    "sensors": "untested"
+  },
+  {
+    "id": "asus-rog-strix-z890-e-gaming-wifi",
+    "vendor": "ASUS",
+    "model": "ROG STRIX Z890-E GAMING WIFI",
+    "bios": "3503",
+    "settings": "menus",
+    "sensors": "untested"
+  },
+  {
+    "id": "asrock-z890-steel-legend-wifi",
+    "vendor": "ASRock",
+    "model": "Z890 Steel Legend WiFi",
+    "bios": "3.40",
+    "settings": "menus",
+    "sensors": "untested"
+  },
+  {
+    "id": "gigabyte-z890-aorus-elite-wifi7",
+    "vendor": "Gigabyte",
+    "model": "Z890 AORUS ELITE WIFI7",
+    "bios": "F20",
+    "settings": "menus",
+    "sensors": "untested"
   }
 ]

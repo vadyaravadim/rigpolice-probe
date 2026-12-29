@@ -5,7 +5,7 @@ send the result through a GitHub form. Reports where everything matches are just
 
 You need:
 
-- Probe 0.2.0-beta.1 or later: download `rigprobe-win-x64.zip` from [Releases](https://github.com/vadyaravadim/rigpolice-probe/releases) and unpack it;
+- Probe 0.2.0 or later: download [rigprobe-win-x64.zip](https://github.com/vadyaravadim/rigpolice-probe/releases/latest/download/rigprobe-win-x64.zip) and unpack it;
 - administrator rights in Windows;
 - a GitHub account. The report is public and shows your username;
 - a phone, to photograph the list and the BIOS menu.

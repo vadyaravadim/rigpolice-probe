@@ -12,6 +12,7 @@ internal interface ISettingDefinition
     string Help { get; }
     IReadOnlyList<string> Path { get; }
     BiosSettingKind Kind { get; }
+    string Variable { get; }
 }
 
 /// <summary>A BIOS menu setting and where its value is stored.</summary>
@@ -25,6 +26,8 @@ public sealed record BiosSetting(
 {
     public decimal? DefaultValue { get; init; }
     public decimal? ManufacturingDefaultValue { get; init; }
+
+    string ISettingDefinition.Variable => Location.Variable;
 
     internal string? LabelFor(decimal value) => Kind == BiosSettingKind.Toggle
         ? value == 0 ? "Disabled" : "Enabled"

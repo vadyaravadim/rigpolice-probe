@@ -71,17 +71,17 @@ public sealed record VersionComparison(
                 continue;
             }
 
-            if (left.Count > 0 && right.Count > 0)
+            foreach (var key in new Func<T, string>[] { PathKey, VariableAndPathKey })
             {
-                var oldPaths = left.ToLookup(PathKey, StringComparer.OrdinalIgnoreCase);
-                var newPaths = right.ToLookup(PathKey, StringComparer.OrdinalIgnoreCase);
-                foreach (var group in oldPaths)
+                var oldKeys = left.ToLookup(key, StringComparer.OrdinalIgnoreCase);
+                var newKeys = right.ToLookup(key, StringComparer.OrdinalIgnoreCase);
+                foreach (var group in oldKeys)
                 {
-                    if (group.Key.Length == 0 || group.Count() != 1 || newPaths[group.Key].Count() != 1)
+                    if (group.Key.Length == 0 || group.Count() != 1 || newKeys[group.Key].Count() != 1)
                         continue;
 
                     var first = group.Single();
-                    var second = newPaths[group.Key].Single();
+                    var second = newKeys[group.Key].Single();
                     left.Remove(first);
                     right.Remove(second);
                     yield return ([first], [second], Confidence(first, second));
@@ -93,6 +93,7 @@ public sealed record VersionComparison(
         }
 
         static string PathKey(T setting) => string.Join('\0', setting.Path);
+        static string VariableAndPathKey(T setting) => PathKey(setting) is { Length: > 0 } path ? $"{setting.Variable}\0{path}" : "";
     }
 
     internal static MatchConfidence? Confidence(ISettingDefinition first, ISettingDefinition second)

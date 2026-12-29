@@ -11,19 +11,21 @@ public sealed record FirmwareMenuDiff(
     IReadOnlyList<MenuPair> ChangedOptions, IReadOnlyList<MenuPair> ChangedHelp, IReadOnlyList<MenuAliases> Aliases)
 {
     internal static FirmwareMenuDiff Compare(IReadOnlyList<BiosSetting> before, IReadOnlyList<BiosSetting> after,
-        IReadOnlyList<BiosSetting> removed, IReadOnlyList<BiosSetting> added, IReadOnlyList<MenuPair> matched)
+        IReadOnlyList<BiosSetting> removed, IReadOnlyList<BiosSetting> added,
+        IReadOnlyList<BiosSetting> uncertainBefore, IReadOnlyList<BiosSetting> uncertainAfter, IReadOnlyList<MenuPair> matched)
     {
         var anchors = matched.Where(p => VersionComparison.Confidence(p.Before, p.After) == MatchConfidence.High)
             .Select(p => (p.Before.Location, p.After.Location)).ToHashSet();
-        var candidates = (from first in removed
-                          join second in added on MenuKey(first) equals MenuKey(second)
+        var candidates = (from first in removed.Concat(uncertainBefore)
+                          join second in added.Concat(uncertainAfter) on MenuKey(first) equals MenuKey(second)
                           where first.Path.Count > 0 && first.Path.SequenceEqual(second.Path, StringComparer.OrdinalIgnoreCase)
                           where anchors.Contains((first.Location, second.Location)) ||
                               !string.IsNullOrWhiteSpace(first.Help) && first.Help == second.Help
                           select new MenuPair(first, second)).ToList();
         var byOld = candidates.ToLookup(p => p.Before);
         var byNew = candidates.ToLookup(p => p.After);
-        var renamed = candidates.Where(p => byOld[p.Before].Count() == 1 && byNew[p.After].Count() == 1).ToList();
+        var renamed = candidates.Where(p => byOld[p.Before].Count() == 1 && byNew[p.After].Count() == 1)
+            .Where(p => removed.Contains(p.Before) && added.Contains(p.After)).ToList();
 
         var pairs = matched.Concat(renamed).ToList();
         var oldGroups = AliasGroups(before);
@@ -43,8 +45,8 @@ public sealed record FirmwareMenuDiff(
             .Select(g => g.DistinctBy(MenuName).OrderBy(MenuName, StringComparer.Ordinal).ToList())
             .Where(g => g.Count > 1)];
 
-    private static (BiosSettingKind, string) MenuKey(BiosSetting setting) =>
-        (setting.Kind, string.Join('\0', setting.Path).ToUpperInvariant());
+    private static (BiosSettingKind, string, string) MenuKey(BiosSetting setting) =>
+        (setting.Kind, setting.Location.Variable.ToUpperInvariant(), string.Join('\0', setting.Path).ToUpperInvariant());
 
     private static string MenuName(BiosSetting setting) => string.Join('\0', setting.Path.Append(setting.Name));
 
