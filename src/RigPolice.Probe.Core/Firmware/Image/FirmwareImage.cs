@@ -115,6 +115,14 @@ public sealed class FirmwareImage
         !text.Contains('?') && text.ToUpperInvariant() is not
             ("DEFAULT STRING" or "TO BE FILLED BY O.E.M." or "UNKNOWN" or "SYSTEM PRODUCT NAME" or "BASE BOARD PRODUCT NAME");
 
-    public IReadOnlyList<BiosSetting> ReadSettings() =>
-        [.. HiiReader.FindForms(_files).SelectMany(form => new IfrParser(form).Parse())];
+    public IReadOnlyList<BiosSetting> ReadSettings()
+    {
+        var defaults = StandardDefaults.Read(_files);
+        return
+        [
+            .. HiiReader.FindForms(_files)
+                .SelectMany(form => new IfrParser(form).Parse())
+                .Select(setting => setting with { DefaultValue = defaults.Find(setting) ?? setting.DefaultValue }),
+        ];
+    }
 }

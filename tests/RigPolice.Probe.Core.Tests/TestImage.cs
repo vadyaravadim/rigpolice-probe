@@ -29,6 +29,30 @@ internal static class TestImage
         return Volume(compress ? LzmaSection(inner) : inner);
     }
 
+    public static byte[] CreateWithStandardDefaults(Guid guid, params byte[][] copies)
+    {
+        byte[] menu = Section(0x10, [.. Forms(300, 110), .. Strings(Texts("CPU AC Loadline"))]);
+        return Volume([.. menu, .. copies.SelectMany(cpuSetup => Section(0x18,
+            NvarRecord("StdDefaults", 0, [.. NvarRecord("CpuSetup", 1, cpuSetup), .. guid.ToByteArray(), .. new byte[16]])))]);
+    }
+
+    public static byte[] CreateWithCollidingDefaults(int stores)
+    {
+        byte[] records = [.. Enumerable.Range(0, 256).SelectMany(index => NvarRecord("", (byte)index, []))];
+        return Volume([.. Enumerable.Range(0, stores).SelectMany(store => Section(0x18, NvarRecord("StdDefaults", 0,
+        [
+            .. records,
+            .. Enumerable.Range(store * 256, 256).SelectMany(number =>
+                (byte[])[.. BitConverter.GetBytes(number), .. BitConverter.GetBytes(number), .. new byte[8]]),
+        ])))]);
+    }
+
+    private static byte[] NvarRecord(string name, byte guidIndex, byte[] data)
+    {
+        byte[] body = [guidIndex, .. Encoding.ASCII.GetBytes(name + "\0"), .. data];
+        return [.. "NVAR"u8, .. U16((ushort)(10 + body.Length)), 0xFF, 0xFF, 0xFF, 0x83, .. body];
+    }
+
     public static byte[] CreateWithTextsOfAnotherMenu(int otherTexts)
     {
         byte[] other = Strings([.. Enumerable.Range(1, otherTexts).Select(number => $"Other {number}")]);

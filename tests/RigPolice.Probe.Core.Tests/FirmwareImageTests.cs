@@ -50,6 +50,39 @@ public class FirmwareImageTests
     }
 
     [Fact]
+    public void Standard_defaults_stored_in_the_image_replace_menu_defaults()
+    {
+        byte[] stored = [0, 0, 0x90, 0x01, 0, 0xFB, 0, 0];
+
+        Assert.Equal([400m, 0m, -5m, 0m], Defaults(TestImage.CpuSetupGuid, stored, stored));
+    }
+
+    [Fact]
+    public void Stored_defaults_that_do_not_fit_or_disagree_are_ignored()
+    {
+        decimal?[] menu = [300m, 1m, -7m, 1m];
+
+        Assert.Equal(menu, Defaults(Guid.NewGuid(), new byte[8]));
+        Assert.Equal(menu, Defaults(TestImage.CpuSetupGuid, new byte[7]));
+        Assert.Equal(menu, Defaults(TestImage.CpuSetupGuid, new byte[8], [0, 0, 1, 0, 0, 0, 0, 0]));
+    }
+
+    [Fact]
+    public void Stored_default_that_the_menu_does_not_offer_is_ignored() =>
+        Assert.Equal([400m, 1m, -5m, 0m], Defaults(TestImage.CpuSetupGuid, [0, 0, 0x90, 0x01, 7, 0xFB, 0, 0]));
+
+    [Fact]
+    public async Task Colliding_guids_in_stored_defaults_do_not_slow_down_reading()
+    {
+        var image = FirmwareImage.Parse(TestImage.CreateWithCollidingDefaults(stores: 400));
+
+        Assert.Empty(await Task.Run(image.ReadSettings).WaitAsync(TimeSpan.FromSeconds(5)));
+    }
+
+    private static IEnumerable<decimal?> Defaults(Guid guid, params byte[][] copies) =>
+        FirmwareImage.Parse(TestImage.CreateWithStandardDefaults(guid, copies)).ReadSettings().Select(s => s.DefaultValue);
+
+    [Fact]
     public void Keeps_menu_path_and_help()
     {
         var setting = FirmwareImage.Parse(TestImage.Create()).ReadSettings()[0];
