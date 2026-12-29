@@ -39,7 +39,7 @@ internal sealed class Arguments
             ["report"] or ["report", _] => ["--output", "--allow-unknown-version"],
             ["bios", "diff", _, _] or ["bios", "identify", _] or ["power-limits"] or ["pc"] => [],
             ["bios", "check"] => ["--all"],
-            ["bios", "read", _] => ["--find", "--output", "--allow-unknown-version"],
+            ["bios", "read"] or ["bios", "read", _] => ["--find", "--output", "--allow-unknown-version"],
             ["init"] => ["--allow-unknown-version"],
             ["snapshot"] or ["snapshot", _] => ["--output", "--pipe", "--seconds", "--allow-unknown-version"],
             ["mcp"] => ["--folder", "--allow-unknown-version"],
