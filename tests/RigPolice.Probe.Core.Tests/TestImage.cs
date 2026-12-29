@@ -14,11 +14,11 @@ internal static class TestImage
     /// <summary>A volume whose only file holds an LZMA section with a nested volume, as real images do.</summary>
     public static byte[] Create(bool compress = true) => Create(Smbios("Board", "1.C0"), 300, 110, compress);
 
-    public static byte[] Smbios(string model, string version) =>
+    public static byte[] Smbios(string model, string version, string vendor = "Vendor") =>
     [
         0, 26, 0, 0, 1, 2, 0, 0, 3, .. new byte[17], .. Encoding.ASCII.GetBytes($"AMI\0{version}\008/25/2026\0\0"),
         1, 27, 1, 0, .. new byte[23], 0, 0,
-        2, 15, 2, 0, 1, 2, .. new byte[7], 10, 0, .. Encoding.ASCII.GetBytes($"Vendor\0{model}\0\0"),
+        2, 15, 2, 0, 1, 2, .. new byte[7], 10, 0, .. Encoding.ASCII.GetBytes($"{vendor}\0{model}\0\0"),
     ];
 
     public static byte[] Create(

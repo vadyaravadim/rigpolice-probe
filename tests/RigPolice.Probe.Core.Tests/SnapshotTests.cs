@@ -260,6 +260,60 @@ public class SnapshotTests
     }
 
     [Fact]
+    public void Matches_menus_repeated_for_each_processor_family_by_their_variable()
+    {
+        var raphael = Setting("Voltage", 10, 5) with { Variable = "AmdSetupRPL" };
+        var phoenix = raphael with { Variable = "AmdSetupPHX", Value = 6 };
+        var before = Create([raphael, phoenix]);
+        var after = Create([phoenix with { Offset = 11 }, raphael with { Offset = 12, Value = 7 }])
+            with { Board = Board with { BiosVersion = "1.D0" } };
+
+        var diff = SnapshotDiff.Compare(before, after);
+
+        var change = Assert.Single(diff.Settings!);
+        Assert.Equal(("AmdSetupRPL", 5m, 7m), (change.Before.Variable, change.Before.Value, change.After.Value));
+        Assert.Equal(2, diff.CrossVersion!.High);
+        Assert.Empty(diff.CrossVersion.Uncertain);
+    }
+
+    [Fact]
+    public void Does_not_match_menus_of_different_processor_families()
+    {
+        var raphael = Setting("Voltage", 10, 5) with { Variable = "AmdSetupRPL" };
+        var phoenix = raphael with { Variable = "AmdSetupPHX", Value = 6 };
+        var strix = raphael with { Variable = "AmdSetupSTXKRK", Value = 7 };
+        var after = Create([raphael, strix]) with { Board = Board with { BiosVersion = "1.D0" } };
+
+        var diff = SnapshotDiff.Compare(Create([raphael, phoenix]), after);
+
+        Assert.Empty(diff.Settings!);
+        Assert.Equal(1, diff.CrossVersion!.High);
+        Assert.Equal(["AmdSetupPHX", "AmdSetupSTXKRK"], diff.CrossVersion.Uncertain.Select(s => s.Setting.Variable));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(null, false)]
+    public void Diff_warns_about_settings_of_an_unchecked_board(bool? verified, bool expected)
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            (Create(verified is null ? null : [Setting("Voltage", 1, 5)]) with { SettingsVerified = verified ?? false }).Save(path);
+            using var errors = new StringWriter();
+
+            Assert.Equal(ExitCode.Success, SnapshotCommands.Diff(path, path, showAll: false, errors));
+
+            Assert.Equal(expected, errors.ToString().Contains(HtmlReport.UncheckedSettings));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Separates_ambiguous_names_incompatible_types_and_missing_choices_from_changes()
     {
         var before = Create([Setting("Voltage", 1, 5), Setting("Voltage", 2, 6), Setting("XMP", 3, 0),

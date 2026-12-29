@@ -40,7 +40,8 @@ public sealed record FirmwareImageDiff(BoardInfo Before, BoardInfo After,
         var added = new List<BiosSetting>();
         var standard = new HashSet<(BiosSettingLocation, BiosSettingLocation)>();
         var manufacturing = new HashSet<(BiosSettingLocation, BiosSettingLocation)>();
-        var uncertain = 0;
+        var uncertainBefore = new List<BiosSetting>();
+        var uncertainAfter = new List<BiosSetting>();
         foreach (var (left, right, match) in VersionComparison.GroupByName(before, after))
         {
             if (left.Count == 0 || right.Count == 0)
@@ -53,7 +54,8 @@ public sealed record FirmwareImageDiff(BoardInfo Before, BoardInfo After,
             if (left is not [var first] || right is not [var second] ||
                 match is not { } confidence)
             {
-                uncertain += left.Count + right.Count;
+                uncertainBefore.AddRange(left);
+                uncertainAfter.AddRange(right);
                 continue;
             }
 
@@ -64,8 +66,9 @@ public sealed record FirmwareImageDiff(BoardInfo Before, BoardInfo After,
                 changes.Add(new FirmwareSettingChange(second.Name, second.Path, confidence, normal, factory));
         }
 
-        var menu = FirmwareMenuDiff.Compare(before, after, removed, added, matched);
-        return new FirmwareImageDiff(old, current, standard.Count, manufacturing.Count, uncertain,
+        var menu = FirmwareMenuDiff.Compare(before, after, removed, added, uncertainBefore, uncertainAfter, matched);
+        return new FirmwareImageDiff(old, current, standard.Count, manufacturing.Count,
+            uncertainBefore.Count + uncertainAfter.Count,
             menu.Added.Count + menu.Removed.Count, changes) { Menu = menu };
     }
 

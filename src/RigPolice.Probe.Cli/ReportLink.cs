@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using RigPolice.Probe.Core.Sensors;
 using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Cli;
@@ -56,6 +57,8 @@ internal sealed record ReportLink(
         var hasDefaults = snapshot.Settings?.Any(setting => setting.Default is not null) ?? false;
         var changed = HtmlReport.SelectChanged(snapshot.Settings ?? []);
         var tuning = changed.Where(HtmlReport.IsTuning).ToList();
+        var readings = HtmlReport.SelectReadings(snapshot.Sensors ?? []);
+        var hasSeveralGpus = readings.Where(IsGpu).DistinctBy(sensor => sensor.Device).Count() > 1;
 
         return new ReportLink(
             Cut(snapshot.Board.Vendor), Cut(snapshot.Board.Model) ?? "Unknown board",
@@ -65,9 +68,9 @@ internal sealed record ReportLink(
             facts[0], facts[1], facts[2], facts[3],
             snapshot.Seconds is >= 0 ? snapshot.Seconds : null,
             [
-                .. HtmlReport.SelectReadings(snapshot.Sensors ?? []).Take(MaxReadings).Select(sensor => (string[])
+                .. readings.Take(MaxReadings).Select(sensor => (string[])
                 [
-                    Cut(HtmlReport.Title(sensor)), Cut(HtmlReport.Measured(sensor.Average, sensor.Unit)),
+                    Cut(HtmlReport.Title(hasSeveralGpus && IsGpu(sensor) ? sensor with { Name = $"{sensor.Name} ({sensor.Device})" } : sensor)), Cut(HtmlReport.Measured(sensor.Average, sensor.Unit)),
                     Cut(HtmlReport.Measured(sensor.Max, sensor.Unit)),
                 ]),
             ],
@@ -81,6 +84,8 @@ internal sealed record ReportLink(
             ],
             hasDefaults ? changed.Count : null,
             snapshot.SettingsVerified, snapshot.SensorsVerified, snapshot.Warnings is { Count: > 0 });
+
+        static bool IsGpu(SensorSummary sensor) => sensor.Name.StartsWith("GPU ", StringComparison.Ordinal);
     }
 
     public ReportLink Shorten()

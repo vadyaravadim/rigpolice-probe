@@ -70,16 +70,18 @@ internal static class SnapshotCommands
         Save(take(), path, FileMode.CreateNew);
     }
 
-    public static int Diff(string beforePath, string afterPath, bool showAll)
+    public static int Diff(string beforePath, string afterPath, bool showAll, TextWriter errors)
     {
         var before = Snapshot.Load(beforePath);
         var after = Snapshot.Load(afterPath);
         var diff = SnapshotDiff.Compare(before, after);
 
         foreach (var warning in before.Warnings ?? [])
-            Console.Error.WriteLine($"Warning: {beforePath}: {warning}");
+            errors.WriteLine($"Warning: {beforePath}: {warning}");
         foreach (var warning in after.Warnings ?? [])
-            Console.Error.WriteLine($"Warning: {afterPath}: {warning}");
+            errors.WriteLine($"Warning: {afterPath}: {warning}");
+        if (HasUncheckedSettings(diff, before, after))
+            errors.WriteLine($"Warning: {HtmlReport.UncheckedSettings}");
 
         Console.WriteLine("BIOS settings");
         if (diff.CrossVersion is { } versions)
@@ -171,6 +173,9 @@ internal static class SnapshotCommands
         PrintStarRequest(Console.Out, Console.IsOutputRedirected);
         return ExitCode.Success;
     }
+
+    internal static bool HasUncheckedSettings(SnapshotDiff diff, Snapshot before, Snapshot after) =>
+        diff.Settings is not null && (before.SettingsVerified is false || after.SettingsVerified is false);
 
     internal static void PrintStarRequest(TextWriter output, bool isRedirected)
     {

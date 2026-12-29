@@ -90,7 +90,7 @@ jobs:
   npm:
     needs: release
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     environment: npm
     permissions:
       id-token: write        # OIDC token for npm trusted publishing
@@ -104,16 +104,28 @@ jobs:
           package-manager-cache: false
       - name: Publish to npm
         run: |
+          version=${GITHUB_REF_NAME#v}
+          if [ "$(npm view "rigpolice-probe@$version" version 2>/dev/null)" = "$version" ]; then
+            echo "$version is already on npm."
+            exit 0
+          fi
           tag=latest
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then tag=beta; fi
-          npm publish "./rigpolice-probe-${GITHUB_REF_NAME#v}.tgz" --tag "$tag"
+          npm publish "./rigpolice-probe-$version.tgz" --tag "$tag"
       - name: Move beta testers to the stable release
         if: ${{ !contains(github.ref_name, '-') }}
         run: |
           version=${GITHUB_REF_NAME#v}
           beta=$(npm view rigpolice-probe dist-tags.beta)
           newest=$(printf '%s\n' "${beta%%-*}" "$version" | sort -V | tail -n 1)
-          if [ "$newest" = "$version" ]; then npm dist-tag add "rigpolice-probe@$version" beta; fi
+          if [ "$newest" != "$version" ]; then exit 0; fi
+          for attempt in {1..18}; do
+            if npm dist-tag add "rigpolice-probe@$version" beta; then exit 0; fi
+            echo "Attempt $attempt failed. npm needs a few minutes to process a new version."
+            sleep 20
+          done
+          echo "::error::The beta tag was not moved."
+          exit 1
   winget:
     needs: release
     if: ${{ !contains(github.ref_name, '-') }}

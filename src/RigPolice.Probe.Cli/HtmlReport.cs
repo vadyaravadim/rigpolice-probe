@@ -11,6 +11,9 @@ namespace RigPolice.Probe.Cli;
 
 internal static partial class HtmlReport
 {
+    internal const string UncheckedSettings =
+        "BIOS settings were not checked against the BIOS menu on this board model, so values may be wrong.";
+
     private const string SiteUrl = "https://rigpolice.com/system/bios-settings-reader/?utm_source=probe&utm_medium=report&utm_campaign=rigpolice-probe";
     private const string RepositoryUrl = "https://github.com/vadyaravadim/rigpolice-probe";
     private const string ContentPolicy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:";
@@ -72,7 +75,7 @@ internal static partial class HtmlReport
     {
         List<string> warnings = [.. snapshot.Warnings ?? []];
         if (snapshot.SettingsVerified is false)
-            warnings.Add("BIOS settings were not checked against the BIOS menu on this board model, so values may be wrong.");
+            warnings.Add(UncheckedSettings);
         if (snapshot.SensorsVerified is false)
             warnings.Add("Motherboard sensors were not checked on this board model, so their names and values may be wrong.");
         return warnings.Select(warning => new XElement("p", Class("warning"), Clean(warning)));

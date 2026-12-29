@@ -83,6 +83,17 @@ public class ReportLinkTests
     }
 
     [Fact]
+    public void Names_the_graphics_card_when_there_are_several()
+    {
+        static SensorSummary Load(string device) => new(device, "Load", "GPU Core", "%", 1, 2, 3);
+        static IEnumerable<string> Names(params SensorSummary[] sensors) =>
+            ReportLink.Create(Snapshot.Create(new BoardInfo("V", "M", "1", null), sensors: new([.. sensors], []))).Readings.Select(r => r[0]);
+
+        Assert.Equal(["GPU Core (RTX 4080), load", "GPU Core (UHD 770), load"], Names(Load("RTX 4080"), Load("UHD 770")));
+        Assert.Equal(["GPU Core, load"], Names(Load("RTX 4080")));
+    }
+
+    [Fact]
     public void Does_not_report_zero_changes_when_settings_were_not_read() =>
         Assert.Null(ReportLink.Create(Snapshot.Create(new BoardInfo("V", "M", "1", null))).Changed);
 

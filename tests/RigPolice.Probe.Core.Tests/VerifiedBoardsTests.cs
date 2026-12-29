@@ -49,6 +49,15 @@ public sealed class VerifiedBoardsTests
         Assert.All(VerifiedBoards.All, board =>
             Assert.Equal(KnownBoards.Contains(board.Model), board.Sensors == BoardStatus.Verified));
 
+    [Fact]
+    public void Boards_with_a_checked_image_are_listed()
+    {
+        using var images = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root(), "tests", "RigPolice.Probe.Core.Tests", "bios-images.json")));
+        Assert.All(images.RootElement.EnumerateArray().Select(image => image.GetProperty("board").GetString()!), board =>
+            Assert.Contains(VerifiedBoards.All, b =>
+                board == $"{b.Vendor} {b.Model}" || board == $"{b.Vendor} {b.Model} (rev. {b.Revision})"));
+    }
+
     private static string Root([CallerFilePath] string path = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", ".."));
 }
