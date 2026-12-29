@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Runtime.Versioning;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Pc;
@@ -62,6 +63,24 @@ public class PcInfoTests
     }
 
     [Fact]
+    public void Diff_keeps_the_driver_date_in_the_iso_calendar_in_every_locale()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+
+            Assert.Equal(
+                [new PcChange("PCIe RX 7800 XT", "x16", "x16, driver 32.0.32031.5009 (2026-12-13)")],
+                SnapshotDiff.Compare(Create(new PcInfo([], [Card], [])), Create(new PcInfo([], [CardWithDriver], []))).Pc!);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact]
     public void Diff_reports_a_driver_update()
     {
         Assert.Equal(
@@ -81,6 +100,16 @@ public class PcInfoTests
         Assert.Null(PcieReader.ParseDriverDate(fileTime[..4]));
         BinaryPrimitives.WriteInt64LittleEndian(fileTime, long.MaxValue);
         Assert.Null(PcieReader.ParseDriverDate(fileTime));
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, -1);
+        Assert.Null(PcieReader.ParseDriverDate(fileTime));
+        Assert.Null(PcieReader.ParseDriverDate([.. fileTime, 0]));
+        var last = DateTime.MaxValue.ToFileTimeUtc();
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, last);
+        Assert.Equal(DateOnly.MaxValue, PcieReader.ParseDriverDate(fileTime));
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, last + 1);
+        Assert.Null(PcieReader.ParseDriverDate(fileTime));
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, new DateTime(2026, 12, 13, 21, 30, 0, DateTimeKind.Utc).ToFileTime());
+        Assert.Equal(new DateOnly(2026, 12, 13), PcieReader.ParseDriverDate(fileTime));
     }
 
     [Fact]

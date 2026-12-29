@@ -187,7 +187,7 @@ internal static partial class HtmlReport
             $"{(module.Speed is { } speed ? $"{speed} MT/s" : "unknown")}{(module.Voltage is { } voltage ? $", {voltage:0.###} V" : "")}"))),
         Table(["PCI Express", "Link", "Supports", "Driver"], (pc.Pcie ?? []).Select(device => Row(
             $"{device.Kind}: {device.Name}", $"Gen{device.Generation} x{device.Lanes}", $"Gen{device.MaxGeneration} x{device.MaxLanes}",
-            device.DriverVersion is { } version ? $"{version}{(device.DriverDate is { } date ? FormattableString.Invariant($" ({date:yyyy-MM-dd})") : "")}" : "unknown"))),
+            device.DriverDescription() ?? "unknown"))),
         Table(["Display", "Mode", "Up to"], (pc.Displays ?? []).Select(display => Row(
             display.Name, $"{display.Width}x{display.Height}, {display.RefreshRate:0.##} Hz", $"{display.MaxRefreshRate} Hz"))));
 

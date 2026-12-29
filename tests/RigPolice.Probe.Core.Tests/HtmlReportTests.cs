@@ -61,6 +61,16 @@ public class HtmlReportTests
     }
 
     [Fact]
+    public void Shows_an_unknown_driver_and_escapes_a_driver_version()
+    {
+        var html = HtmlReport.Create(Snapshot.Create(Board, pc: new PcInfo([],
+            [new("Graphics", "A", 4, 16, 4, 16), new("Graphics", "B", 4, 16, 4, 16, "<1.0 & co>")], [])), "1");
+
+        Assert.Contains("<td>Graphics: A</td><td>Gen4 x16</td><td>Gen4 x16</td><td>unknown</td>", html);
+        Assert.Contains("<td>&lt;1.0 &amp; co&gt;</td>", html);
+    }
+
+    [Fact]
     public void Escapes_text_from_the_snapshot_and_drops_control_characters()
     {
         var html = HtmlReport.Create(Snapshot.Create(Board, new([Value("<script>alert(1)</script>", 1, 0)], [])), "1");

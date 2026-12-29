@@ -922,9 +922,22 @@ public sealed class McpTests : IDisposable
     private ProbeTools CreateTools(Func<int, Action<int>, CancellationToken, Snapshot> take, Func<FoundImage>? findImage = null) => new(
         new SnapshotFolder(_path), new BiosFolder(_path, false),
         (_, seconds, onSecond, cancellationToken) => Task.Run(() => take(seconds, onSecond, cancellationToken), cancellationToken),
-        () => new PcInfo([new MemoryModule("A2", 32, "DDR5", "A-DATA", "AX5U", null, 6400, null)], [], []),
+        () => new PcInfo([new MemoryModule("A2", 32, "DDR5", "A-DATA", "AX5U", null, 6400, null)],
+            [new PcieDevice("Graphics", "Test GPU", 4, 16, 4, 16, "32.0.32031.5009", new DateOnly(2026, 12, 13))], []),
         findImage ?? (() => new FoundImage(null, null)),
         image => McpCommand.GetSnapshotCommand("rigprobe.exe", image, false), () => Measurement.Start(_lock));
+
+    [Fact]
+    public async Task Read_hardware_carries_the_driver_version_and_date()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
+
+        var result = await session.Client.CallToolAsync("read_hardware", new Dictionary<string, object?>());
+        var json = Assert.IsType<JsonElement>(result.StructuredContent).GetRawText();
+
+        Assert.Contains("\"driverVersion\":\"32.0.32031.5009\"", json);
+        Assert.Contains("\"driverDate\":\"2026-12-13\"", json);
+    }
 
     private static void AssertFollows(JsonElement root, JsonElement schema, JsonElement value, string path)
     {
