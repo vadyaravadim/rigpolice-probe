@@ -23,7 +23,7 @@ public class HtmlReportTests
             new([new("Test CPU", "Load", "CPU Total", "%", 5, 7.84, 9), new("Test CPU", "Power", "CPU Package", "W", 50, 56.17, 64.39)], []),
             new PcInfo(
                 [new("DIMMA2", 32, "DDR5", "Maker", "Part", 6400, 6400, 1.4), new("DIMMB2", 32, "DDR5", "Maker", "Part", 6400, 6400, 1.4)],
-                [new("Graphics", "Test GPU", 4, 16, 5, 16)],
+                [new("Graphics", "Test GPU", 4, 16, 5, 16, "32.0.32031.5009", new DateOnly(2026, 12, 13))],
                 [new("Test display", 2560, 1440, 180, 240)])) with
         {
             IntelRapl = new IntelRapl(125, 253, 56, true, false),
@@ -37,10 +37,27 @@ public class HtmlReportTests
         Assert.Contains("<dd>2 x 32 GB DDR5, 6400 MT/s</dd>", html);
         Assert.Contains("<dd>PL1 125 W, PL2 253 W (disabled), Tau 56 s</dd>", html);
         Assert.Contains("<span>CPU Package, power</span><strong>56.2 W</strong><small>max 64.4 W</small>", html);
-        Assert.Contains("<td>Gen4 x16</td><td>Gen5 x16</td>", html);
+        Assert.Contains("<td>Gen4 x16</td><td>Gen5 x16</td><td>32.0.32031.5009 (2026-12-13)</td>", html);
         Assert.Contains("<td>2560x1440, 180 Hz</td><td>240 Hz</td>", html);
         Assert.Contains("<td>Load XMP Setting</td><td>Enabled</td><td>0</td>", html);
         Assert.Contains("RigPolice Probe 1.2.3", html);
+    }
+
+    [Fact]
+    public void Shows_the_driver_date_in_the_gregorian_calendar_in_every_locale()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+            var html = HtmlReport.Create(Snapshot.Create(Board, pc: new PcInfo([], [new("Graphics", "Test GPU", 4, 16, 5, 16, "1.0", new DateOnly(2026, 12, 13))], [])), "1");
+
+            Assert.Contains("<td>1.0 (2026-12-13)</td>", html);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
     }
 
     [Fact]

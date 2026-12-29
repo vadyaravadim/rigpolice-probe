@@ -21,10 +21,12 @@ internal static class PcieReader
 
     private static readonly Guid Pci = new("3ab22e31-8264-4b4e-9af5-a8d2d8e33e62");
     private static readonly Guid Device = new("a45c254e-df1c-4efd-8020-67d146a850e0");
+    private static readonly Guid Driver = new("a8b865dd-2e3d-4094-ad97-e593a70c75d6");
 
     private static readonly PcNativeMethods.PropertyKey
         BaseClass = new(Pci, 3), Generation = new(Pci, 9), Lanes = new(Pci, 10), MaxGeneration = new(Pci, 11),
-        MaxLanes = new(Pci, 12), Description = new(Device, 2), FriendlyName = new(Device, 14);
+        MaxLanes = new(Pci, 12), Description = new(Device, 2), FriendlyName = new(Device, 14),
+        DriverDate = new(Driver, 2), DriverVersion = new(Driver, 3);
 
     public static IReadOnlyList<PcieDevice> Read()
     {
@@ -44,7 +46,9 @@ internal static class PcieReader
 
             var link = PcieLink.Slowest(path);
             devices.Add(new PcieDevice(
-                kind, ReadName(device, kind), link.Generation, link.Lanes, maxGeneration, maxLanes));
+                kind, ReadName(device, kind), link.Generation, link.Lanes, maxGeneration, maxLanes,
+                ReadText(device, DriverVersion) is { Length: > 0 } version ? version : null,
+                ParseDriverDate(ReadProperty(device, DriverDate))));
         }
 
         return [.. devices.OrderBy(d => d.Kind).ThenBy(d => d.Name)];
@@ -88,6 +92,16 @@ internal static class PcieReader
             return model;
 
         return ReadText(device, FriendlyName) is { Length: > 0 } name ? name : ReadText(device, Description);
+    }
+
+    /// <summary>Windows stores the day of the driver package as midnight UTC.</summary>
+    internal static DateOnly? ParseDriverDate(ReadOnlySpan<byte> fileTime)
+    {
+        if (fileTime.Length != sizeof(long))
+            return null;
+
+        var value = BinaryPrimitives.ReadInt64LittleEndian(fileTime);
+        return value > 0 && value <= DateTime.MaxValue.ToFileTimeUtc() ? DateOnly.FromDateTime(DateTime.FromFileTimeUtc(value)) : null;
     }
 
     private static int ReadNumber(uint device, in PcNativeMethods.PropertyKey key) =>

@@ -291,7 +291,7 @@ internal sealed class ProbeTools(
     }
 
     [McpServerTool(Name = "read_hardware", Title = "Read memory, PCI Express and displays", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Live RAM modules and speed, PCIe links and displays. No admin required. GPU PCIe generation may drop at idle.")]
+    [Description("Live RAM modules and speed, PCIe links with the driver version and date of each device, and displays. No admin required. GPU PCIe generation may drop at idle.")]
     public PcInfo ReadHardware() => readPc();
 
     private static bool Matches(SnapshotSetting setting, string text) =>

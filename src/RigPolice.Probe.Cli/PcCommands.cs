@@ -18,7 +18,8 @@ internal static class PcCommands
         Console.WriteLine();
         Console.WriteLine("PCI Express");
         foreach (var d in pc.Pcie)
-            Console.WriteLine($"  {d.Kind,-10} {d.Name}: Gen{d.Generation} x{d.Lanes}, supports Gen{d.MaxGeneration} x{d.MaxLanes}");
+            Console.WriteLine($"  {d.Kind,-10} {d.Name}: Gen{d.Generation} x{d.Lanes}, supports Gen{d.MaxGeneration} x{d.MaxLanes}"
+                + (d.DriverVersion is { } version ? $", driver {version}{(d.DriverDate is { } date ? FormattableString.Invariant($" ({date:yyyy-MM-dd})") : "")}" : ""));
         Console.WriteLine("  Graphics cards lower the generation at idle. Check it under load.");
 
         Console.WriteLine();

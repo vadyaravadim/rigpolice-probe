@@ -307,8 +307,8 @@ and in the optional MCP fields `configuredBefore` and `configuredAfter`.
 rigprobe pc
 ```
 
-Shows the speed the memory runs at, the PCI Express generation and lanes of graphics cards, drives and network cards, and
-the refresh rate of each display. Serial numbers are never shown or saved. Needs no driver and no administrator rights.
+Shows the speed the memory runs at, the PCI Express generation and lanes of graphics cards, drives and network cards, the
+version and date of the driver of each, and the refresh rate of each display. Serial numbers are never shown or saved. Needs no driver and no administrator rights.
 
 ### Compare BIOS files before updating
 
