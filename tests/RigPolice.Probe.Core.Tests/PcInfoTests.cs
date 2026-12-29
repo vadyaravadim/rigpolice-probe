@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Globalization;
+using System.Runtime.Versioning;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Pc;
 using RigPolice.Probe.Core.Snapshots;
@@ -9,6 +11,7 @@ public class PcInfoTests
 {
     private static readonly MemoryModule Module = new("DIMMA2", 32, "DDR5", "A-DATA", "AX5U6400", 4800, 6400, 1.4);
     private static readonly PcieDevice Card = new("Graphics", "RX 7800 XT", 4, 16, 4, 16);
+    private static readonly PcieDevice CardWithDriver = Card with { DriverVersion = "32.0.32031.5009", DriverDate = new DateOnly(2026, 12, 13) };
     private static readonly Display Monitor = new("AW2725", 2560, 1440, 359.98, 360);
 
     [Fact]
@@ -57,6 +60,78 @@ public class PcInfoTests
                 new PcChange("Display AW2725 #2", "2560x1440, 359.98 Hz", "2560x1440, 60 Hz"),
             ],
             SnapshotDiff.Compare(before, after).Pc!);
+    }
+
+    [Fact]
+    public void Diff_keeps_the_driver_date_in_the_iso_calendar_in_every_locale()
+    {
+        var culture = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("th-TH");
+
+            Assert.Equal(
+                [new PcChange("PCIe RX 7800 XT", "x16", "x16, driver 32.0.32031.5009 (2026-12-13)")],
+                SnapshotDiff.Compare(Create(new PcInfo([], [Card], [])), Create(new PcInfo([], [CardWithDriver], []))).Pc!);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+        }
+    }
+
+    [Fact]
+    public void Diff_reports_a_driver_update()
+    {
+        Assert.Equal(
+            [new PcChange("PCIe RX 7800 XT", "x16", "x16, driver 32.0.32031.5009 (2026-12-13)")],
+            SnapshotDiff.Compare(Create(new PcInfo([], [Card], [])), Create(new PcInfo([], [CardWithDriver], []))).Pc!);
+    }
+
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void Driver_date_is_the_utc_day_windows_stores()
+    {
+        var fileTime = new byte[8];
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, new DateTime(2026, 12, 13, 0, 0, 0, DateTimeKind.Utc).ToFileTime());
+
+        Assert.Equal(new DateOnly(2026, 12, 13), PcieReader.ParseDriverDate(fileTime));
+        Assert.Null(PcieReader.ParseDriverDate(new byte[8]));
+        Assert.Null(PcieReader.ParseDriverDate(fileTime[..4]));
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, long.MaxValue);
+        Assert.Null(PcieReader.ParseDriverDate(fileTime));
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, -1);
+        Assert.Null(PcieReader.ParseDriverDate(fileTime));
+        Assert.Null(PcieReader.ParseDriverDate([.. fileTime, 0]));
+        var last = DateTime.MaxValue.ToFileTimeUtc();
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, last);
+        Assert.Equal(DateOnly.MaxValue, PcieReader.ParseDriverDate(fileTime));
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, last + 1);
+        Assert.Null(PcieReader.ParseDriverDate(fileTime));
+        BinaryPrimitives.WriteInt64LittleEndian(fileTime, new DateTime(2026, 12, 13, 21, 30, 0, DateTimeKind.Utc).ToFileTime());
+        Assert.Equal(new DateOnly(2026, 12, 13), PcieReader.ParseDriverDate(fileTime));
+    }
+
+    [Fact]
+    public void A_snapshot_without_a_driver_loads_and_a_read_driver_survives_saving()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path,
+                """{"formatVersion":1,"board":{"model":"X"},"pc":{"memory":[],"pcie":[{"kind":"Graphics","name":"RX 7800 XT","generation":4,"lanes":16,"maxGeneration":4,"maxLanes":16}],"displays":[]} }""");
+            Assert.Equal(Card, Assert.Single(Snapshot.Load(path).Pc!.Pcie));
+
+            Create(new PcInfo([], [CardWithDriver], [])).Save(path);
+            Assert.Equal(CardWithDriver, Assert.Single(Snapshot.Load(path).Pc!.Pcie));
+            var json = File.ReadAllText(path);
+            Assert.Contains("\"driverVersion\": \"32.0.32031.5009\"", json);
+            Assert.Contains("\"driverDate\": \"2026-12-13\"", json);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     [Fact]

@@ -185,8 +185,9 @@ internal static partial class HtmlReport
         Table(["Memory", "Size", "Runs at"], (pc.Memory ?? []).Select(module => Row(
             $"{module.Slot}: {module.Manufacturer} {module.PartNumber}", $"{module.SizeGb:0.#} GB {module.Type}",
             $"{(module.Speed is { } speed ? $"{speed} MT/s" : "unknown")}{(module.Voltage is { } voltage ? $", {voltage:0.###} V" : "")}"))),
-        Table(["PCI Express", "Link", "Supports"], (pc.Pcie ?? []).Select(device => Row(
-            $"{device.Kind}: {device.Name}", $"Gen{device.Generation} x{device.Lanes}", $"Gen{device.MaxGeneration} x{device.MaxLanes}"))),
+        Table(["PCI Express", "Link", "Supports", "Driver"], (pc.Pcie ?? []).Select(device => Row(
+            $"{device.Kind}: {device.Name}", $"Gen{device.Generation} x{device.Lanes}", $"Gen{device.MaxGeneration} x{device.MaxLanes}",
+            device.DriverDescription() ?? "unknown"))),
         Table(["Display", "Mode", "Up to"], (pc.Displays ?? []).Select(display => Row(
             display.Name, $"{display.Width}x{display.Height}, {display.RefreshRate:0.##} Hz", $"{display.MaxRefreshRate} Hz"))));
 
