@@ -8,6 +8,7 @@ body:
       value: |
         The quickest way is `rigprobe report`, run as administrator. It suggests settings and prints a link that fills in most of this form. See the [step-by-step guide](https://github.com/vadyaravadim/rigpolice-probe/blob/main/docs/board-report.md).
         Compare **5 settings** that Probe reads with what your BIOS menu shows. At least 2 of them should differ from the default, for example XMP/EXPO, a power limit or a fan setting.
+        Found a wrong value? That one setting is enough.
         Please do not attach the BIOS image: it belongs to the vendor.
   - type: input
     id: board
@@ -21,7 +22,7 @@ body:
     id: version
     attributes:
       label: Probe release
-      description: Printed by `rigprobe --version`.
+      description: Printed by `rigprobe --version`. Add `--allow-unknown-version` if you used it.
       placeholder: 0.2.0
     validations:
       required: true
@@ -35,8 +36,8 @@ body:
   - type: textarea
     id: settings
     attributes:
-      label: Five settings, Probe against the BIOS menu
-      description: Get the values with `rigprobe bios read <image> --find <text>`, then look at the same settings in the BIOS menu.
+      label: Settings, Probe against the BIOS menu
+      description: Five settings, or only the wrong one. Get the values with `rigprobe bios read <image> --find <text>`, then look at the same settings in the BIOS menu.
       value: |
         | Setting | Probe | BIOS menu | Changed from default? |
         |---|---|---|---|
@@ -57,6 +58,11 @@ body:
         - Probe could not read the settings
     validations:
       required: true
+  - type: textarea
+    id: photos
+    attributes:
+      label: Photos of the BIOS menu
+      description: Needed if a value is wrong. Show the setting, its value and the menu path. Hide serial numbers, because the report is public.
   - type: textarea
     id: notes
     attributes:

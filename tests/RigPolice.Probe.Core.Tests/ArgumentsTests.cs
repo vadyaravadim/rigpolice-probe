@@ -19,13 +19,17 @@ public sealed partial class ArgumentsTests
 
     [Theory]
     [InlineData("snapshots", "Unknown command.")]
-    [InlineData("bios read", "Unknown command.")]
+    [InlineData("bios read one.rom two.rom", "Unknown command.")]
     [InlineData("diff before.json", "Unknown command.")]
     [InlineData("snapshot --all", "Unknown option for this command: --all")]
     [InlineData("report --html --link", "Unknown option for this command: --link")]
     [InlineData("report --link --output report.html", "Unknown option for this command: --output")]
     public void Unknown_commands_and_options_are_refused(string command, string message) =>
         Assert.Equal(message, Assert.Throws<ArgumentException>(() => new Arguments(command.Split(' '))).Message);
+
+    [Fact]
+    public void Bios_read_needs_no_image() =>
+        Assert.Equal("loadline", new Arguments(["bios", "read", "--find", "loadline"])["--find"]);
 
     [Theory]
     [InlineData("--help", true)]

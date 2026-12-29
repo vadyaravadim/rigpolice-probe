@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using RigPolice.Probe.Cli;
 using RigPolice.Probe.Core.Firmware;
 
@@ -59,11 +60,65 @@ public class BoardReportTests
         var check = new string('x', BoardReport.MaxEscapedLinkLength);
         var report = Create([Value("SVM Mode", 1, 1)], check);
         using var output = new StringWriter();
-        report.Write(output, check);
+        report.Write(output, check, "report-form.html");
 
         Assert.False(report.LinkHasCheck);
         Assert.DoesNotContain("check", Fields(report.Link).Keys);
         Assert.Contains(check, output.ToString());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Saved_form_says_whether_an_unknown_image_version_was_allowed(bool allowUnknownVersion)
+    {
+        var folder = Directory.CreateTempSubdirectory("rigprobe-tests-").FullName;
+        try
+        {
+            bool? allowedForReading = null;
+            IReadOnlyList<BiosSettingValue> Read(bool allow)
+            {
+                allowedForReading = allow;
+                return [Value("SVM Mode", 1, 1)];
+            }
+
+            BoardReport.Save(Board, "ok", Read, Path.Combine(folder, "report.txt"), allowUnknownVersion);
+
+            Assert.Equal(allowUnknownVersion, allowedForReading);
+            var link = XDocument.Load(Path.Combine(folder, "report-form.html")).Descendants("a").Single().Attribute("href")!.Value;
+            Assert.Equal(allowUnknownVersion, Fields(link)["version"].EndsWith(", --allow-unknown-version"));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(BoardReport.MaxEscapedLinkLength, true)]
+    public void Saves_a_page_with_the_same_link_next_to_the_text(int checkLength, bool asksToPaste)
+    {
+        var folder = Directory.CreateTempSubdirectory("rigprobe-tests-").FullName;
+        try
+        {
+            var output = Path.Combine(folder, "report.txt");
+            var report = Create([Value("A\"<b>|XMP", 1, 0)], new string('x', checkLength));
+
+            var path = report.SaveFiles(output, "ok");
+
+            Assert.Equal(Path.Combine(folder, "report-form.html"), path);
+            var page = XDocument.Load(path);
+            Assert.Equal(report.Link, Assert.Single(page.Descendants("a")).Attribute("href")?.Value);
+            Assert.Equal(asksToPaste, page.Root!.Value.Contains("Paste the output of bios check"));
+            var text = File.ReadAllText(output);
+            Assert.Contains(path, text);
+            Assert.Contains("shutdown /r /fw /t 0", text);
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 
     [Theory]
@@ -89,14 +144,14 @@ public class BoardReportTests
     {
         var report = Create([Value("Load XMP Setting", 1, 0) with { Label = "XMP %d.%d Profile 1" }]);
         using var output = new StringWriter();
-        report.Write(output, "");
+        report.Write(output, "", "report-form.html");
 
         Assert.Contains("Setup > Load XMP Setting = XMP Profile 1 (not the default)", output.ToString());
         Assert.EndsWith("| XMP Profile 1 |  | Yes |", Fields(report.Link)["settings"]);
     }
 
     private static BoardReport Create(IReadOnlyList<BiosSettingValue> values, string check = "ok") =>
-        BoardReport.Create(Board, "0.2.0+1", check, values);
+        BoardReport.Create(Board, "0.2.0+1", check, values, allowUnknownVersion: false);
 
     private static Dictionary<string, string> Fields(string link) => new Uri(link).Query[1..].Split('&')
         .Select(pair => pair.Split('=', 2))

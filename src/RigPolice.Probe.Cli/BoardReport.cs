@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using RigPolice.Probe.Core.Firmware;
 
 namespace RigPolice.Probe.Cli;
@@ -18,13 +19,14 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
     ];
 
     public static BoardReport Create(
-        BoardInfo board, string probeVersion, string check, IReadOnlyList<BiosSettingValue> values)
+        BoardInfo board, string probeVersion, string check, IReadOnlyList<BiosSettingValue> values,
+        bool allowUnknownVersion)
     {
         var suggested = Suggest(values);
         var link = new StringBuilder(FormUrl);
         Add("title", $"Board report: {board.Vendor} {board.Model}");
         Add("board", $"{board.Vendor} {board.Model}, BIOS {board.BiosVersion} ({board.BiosDate})");
-        Add("version", probeVersion);
+        Add("version", probeVersion + (allowUnknownVersion ? ", --allow-unknown-version" : ""));
         Add("settings", Table(suggested));
 
         var withoutCheck = link.ToString();
@@ -39,30 +41,68 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
     [SupportedOSPlatform("windows")]
     public static int Save(string imagePath, string output, bool allowUnknownVersion)
     {
-        var values = BiosCommands.ReadValues(imagePath, allowUnknownVersion).Values;
         using var check = new StringWriter();
         BiosCommands.Check(listAll: false, check);
-        var report = Create(BoardInfo.Read(), ProbeVersion.WithoutCommit, check.ToString(), values);
+        return Save(
+            BoardInfo.Read(), check.ToString(), allowUnknown => BiosCommands.ReadValues(imagePath, allowUnknown).Values,
+            output, allowUnknownVersion);
+    }
+
+    internal static int Save(
+        BoardInfo board, string check, Func<bool, IReadOnlyList<BiosSettingValue>> readValues, string output, bool allowUnknownVersion)
+    {
+        var report = Create(board, ProbeVersion.WithoutCommit, check, readValues(allowUnknownVersion), allowUnknownVersion);
         if (report.Suggested.Count == 0)
             throw new InvalidDataException("No familiar settings were found. Fill in the board report form by hand: " + FormUrl);
 
-        using var text = new StringWriter();
-        report.Write(text, check.ToString());
-        File.WriteAllText(output, text.ToString());
-        Console.Write(text);
-        Console.Error.WriteLine($"Saved to {output}");
+        var page = report.SaveFiles(output, check);
+        report.Write(Console.Out, check, page);
+        Console.Error.WriteLine($"Saved to {output} and {page}");
         return ExitCode.Success;
     }
 
-    public void Write(TextWriter output, string check)
+    public string SaveFiles(string output, string check)
     {
-        output.WriteLine($"1. Restart into the BIOS menu and compare {RequiredMatches} settings, for example from this list.");
-        output.WriteLine("   At least 2 should differ from the default. Skip what your menu hides. To find others, use rigprobe bios read.");
+        var folder = Path.GetDirectoryName(Path.GetFullPath(output))
+            ?? throw new ArgumentException("--output must be a file in a folder.");
+        var page = Path.Combine(folder, $"{Path.GetFileNameWithoutExtension(output)}-form.html");
+
+        using var text = new StringWriter();
+        Write(text, check, page);
+        File.WriteAllText(output, text.ToString());
+        File.WriteAllText(page, CreatePage());
+        return page;
+    }
+
+    private string CreatePage() => "<!DOCTYPE html>\n" + new XElement("html", new XAttribute("lang", "en"),
+        new XElement("head",
+            new XElement("meta", new XAttribute("charset", "utf-8")),
+            new XElement("title", "Send a board report | RigPolice Probe")),
+        new XElement("body",
+            new XElement("h1", "Send a board report"),
+            new XElement("p", "Type what the BIOS menu shows, delete the rows you skipped and choose the result."),
+            new XElement("p", new XElement("a", new XAttribute("href", Link), "Open the filled-in form on GitHub")),
+            LinkHasCheck ? null : new XElement("p", "Paste the output of bios check from the text report into the form."),
+            new XElement("p", "Opening the form passes its contents to GitHub, and the report you submit is public.")))
+        .ToString(SaveOptions.DisableFormatting);
+
+    public void Write(TextWriter output, string check, string page)
+    {
+        output.WriteLine($"1. Photograph this list, then compare {RequiredMatches} settings, for example from it, with the BIOS menu.");
+        output.WriteLine("   If you already found a wrong value, that one setting is enough.");
+        output.WriteLine("   Otherwise at least 2 should differ from the default. Skip what your menu hides. To find others, use rigprobe bios read.");
         output.WriteLine();
         foreach (var value in Suggested)
             output.WriteLine($"   {Name(value)} = {Text(value)}{(IsChanged(value) ? " (not the default)" : "")}");
         output.WriteLine();
-        output.WriteLine("2. Open this link, type what the BIOS menu shows, delete the rows you skipped and choose the result:");
+        output.WriteLine("   To open the BIOS menu, restart and press Del or F2. Or save your work and run this as administrator, it restarts at once:");
+        output.WriteLine("   shutdown /r /fw /t 0");
+        output.WriteLine("   Photograph every value that differs: a report of a wrong value needs the photo.");
+        output.WriteLine();
+        output.WriteLine("2. Back in Windows, open this file and follow its link to the form:");
+        output.WriteLine($"   {page}");
+        output.WriteLine();
+        output.WriteLine("   Or open this link yourself. Type what the BIOS menu shows, delete the rows you skipped and choose the result:");
         output.WriteLine();
         output.WriteLine(Link);
         output.WriteLine();

@@ -42,7 +42,7 @@ remove `rigprobe` from the client.
 
 - A link from `report --link` holds the report itself, so anyone with the link can read it. Browsers do not send that part of the link to
   rigpolice.com. Opening the link is a normal visit to the site, and its [privacy policy](https://rigpolice.com/privacy/) applies.
-- The link to the GitHub form passes your board, BIOS and Probe versions and some BIOS settings to GitHub when you open it. It also
+- The link to the GitHub form, also saved in `report-form.html`, passes your board, BIOS and Probe versions and some BIOS settings to GitHub when you open it. It also
   passes the `bios check` output, unless that would make the link too long. A submitted board report is public.
 
 **Your browser and winget.** If you agree, Probe opens a page or a file of your motherboard vendor in your browser, and the address can

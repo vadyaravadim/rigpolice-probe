@@ -370,6 +370,8 @@ rigprobe bios read <image> --find loadline
 rigprobe bios read <image> --output bios.json
 ```
 
+Without `<image>`, versions after 0.2.0 use the one in `%USERPROFILE%\rigprobe\bios`.
+
 `bios read` and MCP `find_settings` keep the raw value and can also show a configured value
 using the units in that menu entry. For example, 50 in hundredths of a milliohm is 0.50 mΩ.
 Probe recognizes electrical units in brackets or parentheses, selected English descriptions of
@@ -397,10 +399,10 @@ Like `snapshot`, it uses the image in `%USERPROFILE%\rigprobe\bios` and offers t
 report is saved to `%USERPROFILE%\rigprobe\report.txt`. To choose the files yourself, use `rigprobe report <image> --output report.txt`.
 
 This picks up to ten familiar settings, such as XMP, fan control and power limits, and puts the ones that differ from the
-default first. Restart into the BIOS menu and compare any five that you can find there. Probe cannot tell which settings
+default first. Restart into the BIOS menu and compare any five that you can find there. If a value is wrong, that one is enough. Probe cannot tell which settings
 your menu hides, so skip the ones you do not see.
 
-The file also has a link to the GitHub form with your board, BIOS and Probe versions, the settings and the output of
+After the restart, open `report-form.html`, which is next to the text file (version 0.2.0 saves only the text file). Both files have a link to the GitHub form with your board, BIOS and Probe versions, the settings and the output of
 `bios check` filled in. If that output is too long for a link, Probe prints it for you to paste. You add what the BIOS
 menu shows and submit the report yourself. It has no serial numbers, but it is public and shows your GitHub username.
 Probe sends nothing: opening the link passes its contents to GitHub.
