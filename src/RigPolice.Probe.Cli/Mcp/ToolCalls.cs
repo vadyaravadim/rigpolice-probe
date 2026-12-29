@@ -65,16 +65,13 @@ internal sealed class ToolCalls(TimeProvider time)
         return null;
     }
 
-    private static bool HasType(JsonElement value, JsonElement type) => type.ValueKind == JsonValueKind.Array
-        ? type.EnumerateArray().Any(t => HasType(value, t))
-        : type.GetString() switch
-        {
-            "string" => value.ValueKind == JsonValueKind.String,
-            "integer" => value.ValueKind == JsonValueKind.String
-                ? int.TryParse(value.GetString(), out _)
-                : value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _),
-            "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
-            "null" => value.ValueKind == JsonValueKind.Null,
-            _ => true,
-        };
+    private static bool HasType(JsonElement value, JsonElement type) => type.GetString() switch
+    {
+        "string" => value.ValueKind == JsonValueKind.String,
+        "integer" => value.ValueKind == JsonValueKind.String
+            ? int.TryParse(value.GetString(), out _)
+            : value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _),
+        "boolean" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
+        _ => true,
+    };
 }

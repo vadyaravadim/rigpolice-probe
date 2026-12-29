@@ -163,7 +163,7 @@ internal sealed class ProbeTools(
         + "Narrow text if total exceeds 50. With timing present, drives have no peaks: temperatures are from the end, rates and activity are averages.")]
     public FoundSensors ReadSensors(
         [Description("Name from list_snapshots.")] string snapshot,
-        [Description("Device, type or sensor substring.")] string? text = null)
+        [Description("Device, type or sensor substring.")] string text = "")
     {
         var source = folder.Load(snapshot);
         if (source.Sensors is not { } sensors)
@@ -184,7 +184,7 @@ internal sealed class ProbeTools(
     public ImageComparison CompareBiosImages(
         [Description("First BIOS file path.")] string before,
         [Description("Second BIOS file path.")] string after,
-        [Description("Skip this many in each list.")] int skip = 0)
+        [Description("Skip this many in each list."), Range(0, int.MaxValue)] int skip = 0)
     {
         if (skip < 0)
             throw new McpException("Skip must be non-negative.");
@@ -236,7 +236,7 @@ internal sealed class ProbeTools(
         [Description("Earlier snapshot name.")] string before,
         [Description("Later snapshot name.")] string after,
         [Description("Setting, menu, device, type or sensor substring. Searches all changed sensors.")]
-        string? text = null)
+        string text = "")
     {
         var old = folder.Load(before);
         var current = folder.Load(after);
@@ -258,15 +258,15 @@ internal sealed class ProbeTools(
             warnings.Add($"The sensors were measured for different times: {old.Seconds} s and {current.Seconds} s.");
 
         var all = string.IsNullOrWhiteSpace(text);
-        var settings = diff.Settings?.Where(c => all || Matches(c.After, text!) || Matches(c.Before, text!)).ToList();
-        var sensors = (all ? diff.MainSensors : diff.Sensors?.Where(c => Matches(c.After, text!)))?.ToList();
+        var settings = diff.Settings?.Where(c => all || Matches(c.After, text) || Matches(c.Before, text)).ToList();
+        var sensors = (all ? diff.MainSensors : diff.Sensors?.Where(c => Matches(c.After, text)))?.ToList();
 
         VersionReport? report = null;
         if (diff.CrossVersion is { } versions && settings is not null)
         {
             warnings.Add("Cross-version matches are heuristic. Defaults are compared only when known on both sides. Auto may behave differently. Match counts cover both full snapshots.");
-            var uncertain = versions.Uncertain.Where(s => all || Matches(s.Setting, text!)).ToList();
-            var unmatched = versions.Unmatched.Where(s => all || Matches(s.Setting, text!)).ToList();
+            var uncertain = versions.Uncertain.Where(s => all || Matches(s.Setting, text)).ToList();
+            var unmatched = versions.Unmatched.Where(s => all || Matches(s.Setting, text)).ToList();
             var remaining = MaxResults - settings.Count;
             if (uncertain.Count + unmatched.Count > remaining)
                 warnings.Add($"Changed, uncertain and unmatched entries share a limit of {MaxResults}. Narrow the text filter to see omitted entries.");

@@ -254,6 +254,34 @@ public sealed class McpTests : IDisposable
     }
 
     [Fact]
+    public async Task Compare_bios_images_declares_the_minimum_skip()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
+
+        var tool = Assert.Single(await session.Client.ListToolsAsync(), t => t.Name == "compare_bios_images");
+        var skip = tool.ProtocolTool.InputSchema.GetProperty("properties").GetProperty("skip");
+
+        Assert.True(skip.TryGetProperty("minimum", out var minimum), skip.GetRawText());
+        Assert.Equal(0, minimum.GetInt32());
+    }
+
+    [Fact]
+    public async Task Every_tool_argument_has_a_single_type()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
+
+        Assert.All(
+            (await session.Client.ListToolsAsync()).SelectMany(tool =>
+                tool.ProtocolTool.InputSchema.GetProperty("properties").EnumerateObject()
+                    .Select(argument => (Tool: tool.Name, Argument: argument.Name, Schema: argument.Value))),
+            argument =>
+            {
+                Assert.True(argument.Schema.TryGetProperty("type", out var type));
+                Assert.Equal(JsonValueKind.String, type.ValueKind);
+            });
+    }
+
+    [Fact]
     public async Task Client_takes_and_compares_snapshots()
     {
         decimal loadline = 50;
