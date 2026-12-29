@@ -76,7 +76,7 @@ internal sealed class ProbeTools(
 {
     private const int MaxResults = 50, MaxSeconds = 120;
 
-    [McpServerTool(Name = "list_snapshots", Title = "List snapshots", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "list_snapshots", Title = "List snapshots", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Up to 50 saved snapshots, newest first.")]
     public FoundSnapshots ListSnapshots()
     {
@@ -129,7 +129,7 @@ internal sealed class ProbeTools(
         }
     }
 
-    [McpServerTool(Name = "find_settings", Title = "Find BIOS settings", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "find_settings", Title = "Find BIOS settings", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Find up to 50 saved BIOS settings, including hidden ones that may have no effect. Related readings are not applied settings.")]
     public FoundSettings FindSettings(
         [Description("Name from list_snapshots.")] string snapshot,
@@ -158,12 +158,12 @@ internal sealed class ProbeTools(
             source.SettingsVerified);
     }
 
-    [McpServerTool(Name = "read_sensors", Title = "Read sensors from a snapshot", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "read_sensors", Title = "Read sensors from a snapshot", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Saved min, average and max. Default: CPU/GPU load and main voltages, power, temperatures and clocks. "
         + "Narrow text if total exceeds 50. With timing present, drives have no peaks: temperatures are from the end, rates and activity are averages.")]
     public FoundSensors ReadSensors(
         [Description("Name from list_snapshots.")] string snapshot,
-        [Description("Device, type or sensor substring.")] string? text = null)
+        [Description("Device, type or sensor substring.")] string text = "")
     {
         var source = folder.Load(snapshot);
         if (source.Sensors is not { } sensors)
@@ -177,14 +177,14 @@ internal sealed class ProbeTools(
         return new FoundSensors(all.Count, source.Seconds, [.. all.Take(MaxResults)], source.SensorsVerified, source.Timing);
     }
 
-    [McpServerTool(Name = "compare_bios_images", Title = "Compare BIOS files", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "compare_bios_images", Title = "Compare BIOS files", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Compare two unpacked BIOS files for one board offline. Static defaults and menus only; matches and renames "
         + "are heuristic. biosVersion comes from SMBIOS in the file. On ASRock it is not the release number, so name the files. "
         + "Paths are relative to rigprobe/bios. Up to 50 per list.")]
     public ImageComparison CompareBiosImages(
         [Description("First BIOS file path.")] string before,
         [Description("Second BIOS file path.")] string after,
-        [Description("Skip this many in each list.")] int skip = 0)
+        [Description("Skip this many in each list."), Range(0, int.MaxValue)] int skip = 0)
     {
         if (skip < 0)
             throw new McpException("Skip must be non-negative.");
@@ -228,7 +228,7 @@ internal sealed class ProbeTools(
             [.. source.Options.Except(other.Options).Select(o => $"{o.Label} ({o.Value})")];
     }
 
-    [McpServerTool(Name = "compare_snapshots", Title = "Compare two snapshots", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "compare_snapshots", Title = "Compare two snapshots", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Compare snapshots: configured values, changed defaults, hardware, load and measured averages. "
         + "RAPL is programmed, not necessarily enforced. Read warnings; no causality implied. "
         + "Main sensors by default. Narrow text above 50 settings or 50 sensors.")]
@@ -236,7 +236,7 @@ internal sealed class ProbeTools(
         [Description("Earlier snapshot name.")] string before,
         [Description("Later snapshot name.")] string after,
         [Description("Setting, menu, device, type or sensor substring. Searches all changed sensors.")]
-        string? text = null)
+        string text = "")
     {
         var old = folder.Load(before);
         var current = folder.Load(after);
@@ -258,15 +258,15 @@ internal sealed class ProbeTools(
             warnings.Add($"The sensors were measured for different times: {old.Seconds} s and {current.Seconds} s.");
 
         var all = string.IsNullOrWhiteSpace(text);
-        var settings = diff.Settings?.Where(c => all || Matches(c.After, text!) || Matches(c.Before, text!)).ToList();
-        var sensors = (all ? diff.MainSensors : diff.Sensors?.Where(c => Matches(c.After, text!)))?.ToList();
+        var settings = diff.Settings?.Where(c => all || Matches(c.After, text) || Matches(c.Before, text)).ToList();
+        var sensors = (all ? diff.MainSensors : diff.Sensors?.Where(c => Matches(c.After, text)))?.ToList();
 
         VersionReport? report = null;
         if (diff.CrossVersion is { } versions && settings is not null)
         {
             warnings.Add("Cross-version matches are heuristic. Defaults are compared only when known on both sides. Auto may behave differently. Match counts cover both full snapshots.");
-            var uncertain = versions.Uncertain.Where(s => all || Matches(s.Setting, text!)).ToList();
-            var unmatched = versions.Unmatched.Where(s => all || Matches(s.Setting, text!)).ToList();
+            var uncertain = versions.Uncertain.Where(s => all || Matches(s.Setting, text)).ToList();
+            var unmatched = versions.Unmatched.Where(s => all || Matches(s.Setting, text)).ToList();
             var remaining = MaxResults - settings.Count;
             if (uncertain.Count + unmatched.Count > remaining)
                 warnings.Add($"Changed, uncertain and unmatched entries share a limit of {MaxResults}. Narrow the text filter to see omitted entries.");
@@ -290,7 +290,7 @@ internal sealed class ProbeTools(
             report, diff.IntelRapl);
     }
 
-    [McpServerTool(Name = "read_hardware", Title = "Read memory, PCI Express and displays", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "read_hardware", Title = "Read memory, PCI Express and displays", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Live RAM modules and speed, PCIe links and displays. No admin required. GPU PCIe generation may drop at idle.")]
     public PcInfo ReadHardware() => readPc();
 

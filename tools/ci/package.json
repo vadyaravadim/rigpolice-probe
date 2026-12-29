@@ -1,0 +1,10 @@
+{
+  "name": "rigpolice-probe-ci",
+  "private": true,
+  "description": "Checks of the MCP server and its bundle in build.yml",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@anthropic-ai/mcpb": "2.1.2",
+    "@modelcontextprotocol/inspector": "2.21.0"
+  }
+}

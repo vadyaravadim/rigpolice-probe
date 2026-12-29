@@ -239,6 +239,49 @@ public sealed class McpTests : IDisposable
             tool => Assert.False(string.IsNullOrEmpty(((ModelContextProtocol.Server.McpServerToolAttribute)tool).Title)));
 
     [Fact]
+    public async Task Every_tool_declares_all_behavior_hints()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
+
+        Assert.All(await session.Client.ListToolsAsync(), tool =>
+        {
+            var hints = tool.ProtocolTool.Annotations;
+            var isReadOnly = tool.Name != "take_snapshot";
+            Assert.Equal(
+                (isReadOnly, false, isReadOnly, false),
+                (hints?.ReadOnlyHint, hints?.DestructiveHint, hints?.IdempotentHint, hints?.OpenWorldHint));
+        });
+    }
+
+    [Fact]
+    public async Task Compare_bios_images_declares_the_minimum_skip()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
+
+        var tool = Assert.Single(await session.Client.ListToolsAsync(), t => t.Name == "compare_bios_images");
+        var skip = tool.ProtocolTool.InputSchema.GetProperty("properties").GetProperty("skip");
+
+        Assert.True(skip.TryGetProperty("minimum", out var minimum), skip.GetRawText());
+        Assert.Equal(0, minimum.GetInt32());
+    }
+
+    [Fact]
+    public async Task Every_tool_argument_has_a_single_type()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
+
+        Assert.All(
+            (await session.Client.ListToolsAsync()).SelectMany(tool =>
+                tool.ProtocolTool.InputSchema.GetProperty("properties").EnumerateObject()
+                    .Select(argument => (Tool: tool.Name, Argument: argument.Name, Schema: argument.Value))),
+            argument =>
+            {
+                Assert.True(argument.Schema.TryGetProperty("type", out var type));
+                Assert.Equal(JsonValueKind.String, type.ValueKind);
+            });
+    }
+
+    [Fact]
     public async Task Client_takes_and_compares_snapshots()
     {
         decimal loadline = 50;

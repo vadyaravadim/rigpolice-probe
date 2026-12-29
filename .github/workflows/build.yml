@@ -61,4 +61,10 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
-      - run: npx --yes @anthropic-ai/mcpb@2.1.2 validate artifacts/release/bundle/manifest.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: latest
+          package-manager-cache: false
+      - run: npm ci --prefix tools/ci --ignore-scripts
+      - run: ./tools/ci/node_modules/.bin/mcpb validate artifacts/release/bundle/manifest.json
+      - run: ./tools/ci/node_modules/.bin/mcp-inspector --cli ./artifacts/release/rigprobe-win-x64/rigprobe.exe mcp --method tools/list --strict
