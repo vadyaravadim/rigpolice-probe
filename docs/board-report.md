@@ -32,10 +32,9 @@ The image is only read, never flashed. Then Probe prints the report.
 On an ASRock board Probe may say that the image does not state its version. If you are sure that you downloaded the installed version,
 run `.\rigprobe.exe report --allow-unknown-version`.
 
-![Output of rigprobe report: ten BIOS settings with their menu paths and values, six of them marked as not the default, followed by the start of a GitHub link](../assets/board-report-list.png)
+![Output of rigprobe report: ten BIOS settings with their menu paths and values, six of them marked as not the default, then how to open the BIOS menu, the path of report-form.html and the start of a GitHub link](../assets/board-report-list.png)
 
-*Real output of version 0.2.0 on an MSI MAG B760M MORTAR II. The link is longer than shown. Newer versions also print how to open the
-BIOS menu and the path of the page with the link.*
+*Real output on an MSI MAG B760M MORTAR II. The link is longer than shown. Version 0.2.0 prints a shorter text without the path.*
 
 Photograph the list. If you already found a wrong value, you need only that setting. The same text is saved to `%USERPROFILE%\rigprobe\report.txt`, so you can open it again after the restart.
 
@@ -67,7 +66,7 @@ Back in Windows, press Win+R, enter this path and follow the link on the page:
 Probe 0.2.0 does not make this page: open `report.txt` in the same folder and copy the whole link into your browser. If you used
 `--allow-unknown-version` with 0.2.0, add it after the version in the form. Sign in to GitHub. The board, the versions and the settings are already filled in.
 
-![The GitHub form: a table of settings with an empty BIOS menu column, and the Result list with the choices All five match, Some values are wrong and Probe could not read the settings](../assets/board-report-form.png)
+![The GitHub form: a table of settings with an empty BIOS menu column, the Result list and a field for photos of the BIOS menu](../assets/board-report-form.png)
 
 1. In each row that you checked, type what the BIOS menu shows into the empty place before `Yes`, `No` or `Unknown`:
 
