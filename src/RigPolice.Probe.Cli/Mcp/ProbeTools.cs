@@ -76,7 +76,7 @@ internal sealed class ProbeTools(
 {
     private const int MaxResults = 50, MaxSeconds = 120;
 
-    [McpServerTool(Name = "list_snapshots", Title = "List snapshots", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "list_snapshots", Title = "List snapshots", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Up to 50 saved snapshots, newest first.")]
     public FoundSnapshots ListSnapshots()
     {
@@ -129,7 +129,7 @@ internal sealed class ProbeTools(
         }
     }
 
-    [McpServerTool(Name = "find_settings", Title = "Find BIOS settings", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "find_settings", Title = "Find BIOS settings", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Find up to 50 saved BIOS settings, including hidden ones that may have no effect. Related readings are not applied settings.")]
     public FoundSettings FindSettings(
         [Description("Name from list_snapshots.")] string snapshot,
@@ -158,7 +158,7 @@ internal sealed class ProbeTools(
             source.SettingsVerified);
     }
 
-    [McpServerTool(Name = "read_sensors", Title = "Read sensors from a snapshot", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "read_sensors", Title = "Read sensors from a snapshot", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Saved min, average and max. Default: CPU/GPU load and main voltages, power, temperatures and clocks. "
         + "Narrow text if total exceeds 50. With timing present, drives have no peaks: temperatures are from the end, rates and activity are averages.")]
     public FoundSensors ReadSensors(
@@ -177,7 +177,7 @@ internal sealed class ProbeTools(
         return new FoundSensors(all.Count, source.Seconds, [.. all.Take(MaxResults)], source.SensorsVerified, source.Timing);
     }
 
-    [McpServerTool(Name = "compare_bios_images", Title = "Compare BIOS files", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "compare_bios_images", Title = "Compare BIOS files", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Compare two unpacked BIOS files for one board offline. Static defaults and menus only; matches and renames "
         + "are heuristic. biosVersion comes from SMBIOS in the file. On ASRock it is not the release number, so name the files. "
         + "Paths are relative to rigprobe/bios. Up to 50 per list.")]
@@ -228,7 +228,7 @@ internal sealed class ProbeTools(
             [.. source.Options.Except(other.Options).Select(o => $"{o.Label} ({o.Value})")];
     }
 
-    [McpServerTool(Name = "compare_snapshots", Title = "Compare two snapshots", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "compare_snapshots", Title = "Compare two snapshots", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Compare snapshots: configured values, changed defaults, hardware, load and measured averages. "
         + "RAPL is programmed, not necessarily enforced. Read warnings; no causality implied. "
         + "Main sensors by default. Narrow text above 50 settings or 50 sensors.")]
@@ -290,7 +290,7 @@ internal sealed class ProbeTools(
             report, diff.IntelRapl);
     }
 
-    [McpServerTool(Name = "read_hardware", Title = "Read memory, PCI Express and displays", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = "read_hardware", Title = "Read memory, PCI Express and displays", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Live RAM modules and speed, PCIe links and displays. No admin required. GPU PCIe generation may drop at idle.")]
     public PcInfo ReadHardware() => readPc();
 

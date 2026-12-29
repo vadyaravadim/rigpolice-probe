@@ -239,6 +239,21 @@ public sealed class McpTests : IDisposable
             tool => Assert.False(string.IsNullOrEmpty(((ModelContextProtocol.Server.McpServerToolAttribute)tool).Title)));
 
     [Fact]
+    public async Task Every_tool_declares_all_behavior_hints()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
+
+        Assert.All(await session.Client.ListToolsAsync(), tool =>
+        {
+            var hints = tool.ProtocolTool.Annotations;
+            var isReadOnly = tool.Name != "take_snapshot";
+            Assert.Equal(
+                (isReadOnly, false, isReadOnly, false),
+                (hints?.ReadOnlyHint, hints?.DestructiveHint, hints?.IdempotentHint, hints?.OpenWorldHint));
+        });
+    }
+
+    [Fact]
     public async Task Client_takes_and_compares_snapshots()
     {
         decimal loadline = 50;
