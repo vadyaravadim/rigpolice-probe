@@ -4,6 +4,8 @@ paths:
   - '.github/workflows/build.yml'
   - 'tools/Publish.ps1'
   - 'tools/Test-Release.ps1'
+  - 'tools/Test-WithoutDriver.ps1'
+  - 'tools/New-ReleaseNotes.ps1'
   - 'mcpb/**'
   - 'npm/**'
 ---
