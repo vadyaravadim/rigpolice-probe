@@ -131,7 +131,8 @@ public sealed record SnapshotDiff(
             OnlyChanged(Pair(old, current)),
             OnlyChanged(Pair(Snapshots.MainSensors.Select(old), Snapshots.MainSensors.Select(current))),
             [.. Pair(Snapshots.MainSensors.SelectLoads(old), Snapshots.MainSensors.SelectLoads(current))],
-            pc) { CrossVersion = crossVersion, IntelRapl = limits };
+            pc)
+        { CrossVersion = crossVersion, IntelRapl = limits };
     }
 
     private static List<SettingChange> CompareSettings(

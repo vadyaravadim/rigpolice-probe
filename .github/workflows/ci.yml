@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      security-events: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -24,8 +25,17 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - run: ./tools/Test-Inspections.ps1
+      - run: dotnet format whitespace RigPolice.Probe.slnx --verify-no-changes
+      - name: Inspect the code
+        run: ./tools/Test-Inspections.ps1
         shell: pwsh
+      - name: Show the problems in the pull request
+        if: >-
+          !cancelled() && hashFiles('artifacts/inspections/reports/*.sarif') != ''
+          && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
+        with:
+          sarif_file: artifacts/inspections/reports
   workflows:
     runs-on: ubuntu-latest
     timeout-minutes: 5

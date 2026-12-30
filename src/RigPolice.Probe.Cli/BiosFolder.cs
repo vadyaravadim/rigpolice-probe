@@ -51,7 +51,8 @@ internal sealed class BiosFolder(string path, bool allowUnknownVersion, BiosCata
             ([], []) => Skip(
                 $"there is no image of the installed BIOS {installed} in {path}. To add them, run rigprobe init "
                 + $"in a terminal, or download exactly this version for {board.Vendor} {board.Model} from the board vendor and "
-                + "unpack it into this folder.") with { IsMissing = true },
+                + "unpack it into this folder.") with
+            { IsMissing = true },
             ([], _) when !allowUnknownVersion => Skip(
                 $"{string.Join(", ", sameDate)} has the right build date, but does not confirm both the board and version "
                 + $"{board.BiosVersion}. ASRock images do not state their version. If it is certainly the installed version for this "

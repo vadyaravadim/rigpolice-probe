@@ -237,7 +237,8 @@ public class SnapshotTests
     {
         var before = Create([Setting("CPU AC Loadline", 10, 80)]);
         var after = Create([Setting("Unrelated", 10, 1), Setting("CPU AC LOADLINE", 22, 110)])
-            with { Board = Board with { BiosVersion = "1.B0" } };
+            with
+        { Board = Board with { BiosVersion = "1.B0" } };
 
         var change = Assert.Single(SnapshotDiff.Compare(before, after).Settings!);
         Assert.Equal((80m, 110m), (change.Before.Value, change.After.Value));
@@ -250,7 +251,8 @@ public class SnapshotTests
         var ram = Setting("Voltage", 11, 6) with { Path = ["Setup", "RAM", "Limits"] };
         var before = Create([cpu, ram]);
         var after = Create([ram with { Offset = 10 }, cpu with { Offset = 11, Value = 7 }])
-            with { Board = Board with { BiosVersion = "1.D0" } };
+            with
+        { Board = Board with { BiosVersion = "1.D0" } };
 
         var diff = SnapshotDiff.Compare(before, after);
 
@@ -267,7 +269,8 @@ public class SnapshotTests
         var phoenix = raphael with { Variable = "AmdSetupPHX", Value = 6 };
         var before = Create([raphael, phoenix]);
         var after = Create([phoenix with { Offset = 11 }, raphael with { Offset = 12, Value = 7 }])
-            with { Board = Board with { BiosVersion = "1.D0" } };
+            with
+        { Board = Board with { BiosVersion = "1.D0" } };
 
         var diff = SnapshotDiff.Compare(before, after);
 
@@ -321,7 +324,8 @@ public class SnapshotTests
             Setting("Mode", 4, 1) with { Kind = BiosSettingKind.Choice }, Setting("Old", 5, 1)]);
         var after = Create([Setting("Voltage", 1, 10), Setting("XMP", 3, 1) with { Kind = BiosSettingKind.Toggle },
             Setting("Mode", 4, 2) with { Kind = BiosSettingKind.Choice }, Setting("New", 5, 2)])
-            with { Board = Board with { BiosVersion = "1.D0" } };
+            with
+        { Board = Board with { BiosVersion = "1.D0" } };
 
         var diff = SnapshotDiff.Compare(before, after);
 
@@ -339,7 +343,8 @@ public class SnapshotTests
         var number = Setting("Voltage", 3, 5);
         var before = Create([auto, cep, number]);
         var after = Create([auto with { Value = 9 }, cep with { Path = ["Advanced"], Label = "Disabled" },
-            number with { Path = ["Other"], Value = 10 }]) with { Board = Board with { BiosVersion = "1.D0" } };
+            number with { Path = ["Other"], Value = 10 }]) with
+        { Board = Board with { BiosVersion = "1.D0" } };
 
         var diff = SnapshotDiff.Compare(before, after);
 
@@ -478,7 +483,8 @@ public class SnapshotTests
         var setting = Setting("Mode", 10, 0) with { Kind = BiosSettingKind.Choice, Label = "Auto" };
         var old = Create([setting with { Default = new(1, "Enabled"), ManufacturingDefault = new(2, null) }]);
         var current = Create([setting with { Default = new(2, "Enabled"), ManufacturingDefault = new(1, null) }])
-            with { Board = Board with { BiosVersion = "1.D0" } };
+            with
+        { Board = Board with { BiosVersion = "1.D0" } };
 
         Assert.Empty(SnapshotDiff.Compare(old, current).Settings!);
     }
