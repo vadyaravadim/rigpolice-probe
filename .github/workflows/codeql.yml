@@ -38,10 +38,4 @@ jobs:
           upload: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'always' || 'never' }}
       - name: Fail on CodeQL alerts
         shell: pwsh
-        run: |
-          $alerts = 0
-          Get-ChildItem codeql-results -Recurse -Filter *.sarif | ForEach-Object {
-            $sarif = Get-Content $_.FullName -Raw | ConvertFrom-Json
-            foreach ($run in $sarif.runs) { if ($run.results) { $alerts += $run.results.Count } }
-          }
-          if ($alerts -gt 0) { throw "CodeQL found $alerts alert(s)." }
+        run: ./tools/Test-CodeqlResults.ps1 -Path codeql-results

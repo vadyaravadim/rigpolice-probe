@@ -6,6 +6,8 @@ permissions: {}
 jobs:
   build:
     uses: $/.github/workflows/build.yml
+    with:
+      version: ${{ github.ref_name }}
     permissions:
       contents: read
   checks:
@@ -56,15 +58,13 @@ jobs:
           subject-checksums: SHA256SUMS.txt
       - name: Create the release
         run: |
-          notes='Values are verified on one board: MSI MAG B760M MORTAR II (MS-7E13). The file is not code signed, so Windows may show a warning. Please send a board report, even if everything works.'
           flags=()
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then
-            notes="Beta. $notes"
-            flags+=(--prerelease)
+            flags+=(--prerelease --notes "Beta.")
           fi
           gh release create "$GITHUB_REF_NAME" \
             rigprobe-win-x64.zip rigpolice-probe.mcpb SHA256SUMS.txt server.json \
-            --verify-tag --title "RigPolice Probe $GITHUB_REF_NAME" --notes "$notes" --generate-notes "${flags[@]}"
+            --verify-tag --title "RigPolice Probe $GITHUB_REF_NAME" --generate-notes "${flags[@]}"
   registry:
     needs: release
     runs-on: windows-latest

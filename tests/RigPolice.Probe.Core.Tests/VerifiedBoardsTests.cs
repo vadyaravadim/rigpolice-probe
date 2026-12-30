@@ -45,6 +45,16 @@ public sealed class VerifiedBoardsTests
             File.ReadAllText(Path.Combine(Root(), "boards.json")).ReplaceLineEndings("\n"));
 
     [Fact]
+    public void README_and_bundle_name_the_boards_with_verified_values()
+    {
+        var boards = VerifiedBoards.All.Where(b => b.Settings == BoardStatus.Verified).Select(b => $"{b.Vendor} {b.Model}").ToList();
+        var count = boards.Count == 1 ? "one board" : $"{boards.Count} boards";
+        var claim = $"Values are verified on {count}: {string.Join(", ", boards)}.";
+        Assert.Contains(claim, File.ReadAllText(Path.Combine(Root(), "README.md")));
+        Assert.Contains(claim, File.ReadAllText(Path.Combine(Root(), "mcpb", "manifest.json")));
+    }
+
+    [Fact]
     public void Sensor_status_matches_the_boards_that_Probe_knows() =>
         Assert.All(VerifiedBoards.All, board =>
             Assert.Equal(KnownBoards.Contains(board.Model), board.Sensors == BoardStatus.Verified));
