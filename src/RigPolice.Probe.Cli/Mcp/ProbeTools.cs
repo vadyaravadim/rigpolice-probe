@@ -139,7 +139,7 @@ internal sealed class ProbeTools(
         if (string.IsNullOrWhiteSpace(text))
             throw new McpException("Give a part of the setting name. A snapshot has thousands of settings.");
 
-        var source = folder.Load(snapshot);
+        var source = Load(snapshot);
         if (source.Settings is null)
             throw new McpException($"Snapshot \"{snapshot}\" has no BIOS settings.");
 
@@ -165,7 +165,7 @@ internal sealed class ProbeTools(
         [Description("Name from list_snapshots.")] string snapshot,
         [Description("Device, type or sensor substring.")] string text = "")
     {
-        var source = folder.Load(snapshot);
+        var source = Load(snapshot);
         if (source.Sensors is not { } sensors)
             throw new McpException($"Snapshot \"{snapshot}\" has no sensors.");
 
@@ -238,24 +238,16 @@ internal sealed class ProbeTools(
         [Description("Setting, menu, device, type or sensor substring. Searches all changed sensors.")]
         string text = "")
     {
-        var old = folder.Load(before);
-        var current = folder.Load(after);
+        var old = Load(before);
+        var current = Load(after);
         var diff = SnapshotDiff.Compare(old, current);
 
         List<string> warnings =
-            [.. old.Warnings?.Select(w => $"Before: {w}") ?? [], .. current.Warnings?.Select(w => $"After: {w}") ?? []];
-        if (diff.Settings is null)
-            warnings.Add(old.Settings is not { Count: > 0 } || current.Settings is not { Count: > 0 }
-                ? "BIOS settings were not compared: a snapshot has none."
-                : "BIOS settings were not compared: board or firmware identity differs or is incomplete.");
-        if (SnapshotCommands.HasUncheckedSettings(diff, old, current))
-            warnings.Add(HtmlReport.UncheckedSettings);
-        if (diff.Sensors is null)
-            warnings.Add("Sensors were not compared: a snapshot has none.");
-        if (diff.HasDifferentLoad)
-            warnings.Add("The load was different, and that alone changes the readings.");
-        if (diff.Sensors is not null && old.Seconds != current.Seconds)
-            warnings.Add($"The sensors were measured for different times: {old.Seconds} s and {current.Seconds} s.");
+        [
+            .. old.Warnings?.Select(w => $"Before: {w}") ?? [],
+            .. current.Warnings?.Select(w => $"After: {w}") ?? [],
+            .. diff.Notes.Select(note => Describe(note, old, current)),
+        ];
 
         var all = string.IsNullOrWhiteSpace(text);
         var settings = diff.Settings?.Where(c => all || Matches(c.After, text) || Matches(c.Before, text)).ToList();
@@ -264,7 +256,6 @@ internal sealed class ProbeTools(
         VersionReport? report = null;
         if (diff.CrossVersion is { } versions && settings is not null)
         {
-            warnings.Add("Cross-version matches are heuristic. Defaults are compared only when known on both sides. Auto may behave differently. Match counts cover both full snapshots.");
             var uncertain = versions.Uncertain.Where(s => all || Matches(s.Setting, text)).ToList();
             var unmatched = versions.Unmatched.Where(s => all || Matches(s.Setting, text)).ToList();
             var remaining = MaxResults - settings.Count;
@@ -293,6 +284,31 @@ internal sealed class ProbeTools(
     [McpServerTool(Name = "read_hardware", Title = "Read memory, PCI Express and displays", ReadOnly = true, Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Live RAM modules and speed, PCIe links with the driver version and date of each device, and displays. No admin required. GPU PCIe generation may drop at idle.")]
     public PcInfo ReadHardware() => readPc();
+
+    private Snapshot Load(string name)
+    {
+        try
+        {
+            return folder.Load(name);
+        }
+        catch (FileNotFoundException exception)
+        {
+            throw new McpException($"{exception.Message} Call list_snapshots to see the names.");
+        }
+    }
+
+    internal static string Describe(DiffNote note, Snapshot before, Snapshot after) => note switch
+    {
+        DiffNote.NoSettings => "BIOS settings were not compared: a snapshot has none.",
+        DiffNote.DifferentFirmware => "BIOS settings were not compared: board or firmware identity differs or is incomplete.",
+        DiffNote.UncheckedSettings => ReportContent.UncheckedSettings,
+        DiffNote.NoSensors => "Sensors were not compared: a snapshot has none.",
+        DiffNote.DifferentLoad => "The load was different, and that alone changes the readings.",
+        DiffNote.DifferentDuration => $"The sensors were measured for different times: {before.Seconds} s and {after.Seconds} s.",
+        DiffNote.CrossVersion => "Cross-version matches are heuristic. Defaults are compared only when known on both sides. "
+            + "Auto may behave differently. Match counts cover both full snapshots.",
+        _ => throw new ArgumentOutOfRangeException(nameof(note)),
+    };
 
     private static bool Matches(SnapshotSetting setting, string text) =>
         setting.Path.Append(setting.Name).Any(part => part.Contains(text, StringComparison.OrdinalIgnoreCase));

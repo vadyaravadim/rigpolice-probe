@@ -1,19 +1,15 @@
 using System.Reflection;
-using System.Xml;
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Pc;
 using RigPolice.Probe.Core.Sensors;
 using RigPolice.Probe.Core.Snapshots;
+using static RigPolice.Probe.Cli.ReportContent;
 
 namespace RigPolice.Probe.Cli;
 
-internal static partial class HtmlReport
+internal static class HtmlReport
 {
-    internal const string UncheckedSettings =
-        "BIOS settings were not checked against the BIOS menu on this board model, so values may be wrong.";
-
     private const string SiteUrl = "https://rigpolice.com/system/bios-settings-reader/?utm_source=probe&utm_medium=report&utm_campaign=rigpolice-probe";
     private const string RepositoryUrl = "https://github.com/vadyaravadim/rigpolice-probe";
     private const string ContentPolicy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:";
@@ -81,45 +77,21 @@ internal static partial class HtmlReport
         return warnings.Select(warning => new XElement("p", Class("warning"), Clean(warning)));
     }
 
-    internal static IReadOnlyList<(string Name, IReadOnlyList<string> Values)> SelectFacts(Snapshot snapshot)
-    {
-        var processors = MainSensors.SelectLoads(snapshot.Sensors ?? [])
-            .Where(sensor => sensor.Name == "CPU Total").Select(sensor => sensor.Device);
-        var graphics = (snapshot.Pc?.Pcie ?? []).Where(device => device.Kind == "Graphics").Select(device => device.Name);
-        var memory = (snapshot.Pc?.Memory ?? [])
-            .GroupBy(module => (module.SizeGb, module.Type, module.Speed))
-            .Select(kit => $"{kit.Count()} x {kit.Key.SizeGb:0.#} GB {kit.Key.Type}{(kit.Key.Speed is { } speed ? $", {speed} MT/s" : "")}");
-        var limits = snapshot.IntelRapl is { } rapl
-            ? [$"PL1 {Limit(rapl.Pl1Watts, rapl.Pl1Enabled)}, PL2 {Limit(rapl.Pl2Watts, rapl.Pl2Enabled)}, Tau {rapl.TauSeconds:0.##} s"]
-            : Array.Empty<string>();
-
-        return
-        [
-            ("CPU", [.. processors.Select(Clean)]), ("Graphics", [.. graphics.Select(Clean)]),
-            ("Memory", [.. memory.Select(Clean)]), ("Programmed power limits", limits),
-        ];
-
-        static string Limit(double watts, bool enabled) => $"{watts:0.#} W{(enabled ? "" : " (disabled)")}";
-    }
-
-    internal static IReadOnlyList<SensorSummary> SelectReadings(IReadOnlyList<SensorSummary> sensors) =>
-        [.. MainSensors.SelectLoads(sensors), .. MainSensors.Select(sensors)];
-
-    internal static IReadOnlyList<SnapshotSetting> SelectChanged(IReadOnlyList<SnapshotSetting> settings) =>
-    [
-        .. settings
-            .Where(IsChanged)
-            .GroupBy(setting => (setting.Variable, setting.Offset, setting.Value))
-            .Select(entries => entries.OrderByDescending(IsTuning)
-                .ThenBy(setting => setting.Path.Contains("My Favorite")).ThenBy(setting => setting.Path.Count).First()),
-    ];
-
     private static XElement? Overview(Snapshot snapshot)
     {
-        var known = SelectFacts(snapshot).Where(fact => fact.Values.Count > 0).ToList();
+        var known = Facts(snapshot).Where(fact => fact.Values.Count > 0).ToList();
         return known.Count == 0 ? null : new XElement("dl", known.Select(fact => new XElement("div",
             new XElement("dt", fact.Name),
             fact.Values.Select(value => new XElement("dd", value)))));
+    }
+
+    private static IEnumerable<(string Name, IReadOnlyList<string> Values)> Facts(Snapshot snapshot)
+    {
+        var facts = ReportFacts.Select(snapshot);
+        return
+        [
+            ("CPU", facts.Cpu), ("Graphics", facts.Graphics), ("Memory", facts.Memory), ("Programmed power limits", facts.PowerLimits),
+        ];
     }
 
     private static XElement? Readings(Snapshot snapshot)
@@ -209,25 +181,6 @@ internal static partial class HtmlReport
 
     private static XAttribute Class(string name) => new("class", name);
 
-    private static bool IsChanged(SnapshotSetting setting) => setting.Default is { } value && value.Value != setting.Value;
-
-    internal static bool IsTuning(SnapshotSetting setting) => setting.Path.Any(menu => TuningMenu().IsMatch(menu));
-
-    internal static string Configured(SnapshotSetting setting, decimal value, string? label) =>
-        label ?? ConfiguredValue.From(setting.Name, setting.Help, setting.Kind, value, label)?.Display ?? $"{value}";
-
-    internal static string Title(SensorSummary sensor) => Clean($"{sensor.Name}, {sensor.Type.ToLowerInvariant()}");
-
-    internal static string Measured(double value, string unit) => unit switch
-    {
-        "V" => $"{value:0.000} V",
-        "MHz" => $"{value:0} MHz",
-        _ => $"{value:0.#} {unit}",
-    };
-
-    internal static string Clean(string text) =>
-        BoardReport.Clean(string.Concat(text.EnumerateRunes().Where(rune => rune.Value > char.MaxValue || XmlConvert.IsXmlChar((char)rune.Value))));
-
     private static string ReadResource(string name)
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"report/{name}")
@@ -235,7 +188,4 @@ internal static partial class HtmlReport
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
     }
-
-    [GeneratedRegex(@"^(?:Overclocking|OC|(?:Ai |OC |Extreme )?Tweaker)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
-    private static partial Regex TuningMenu();
 }

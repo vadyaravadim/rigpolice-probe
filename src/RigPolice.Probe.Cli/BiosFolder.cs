@@ -1,8 +1,7 @@
-using ModelContextProtocol;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Firmware.Image;
 
-namespace RigPolice.Probe.Cli.Mcp;
+namespace RigPolice.Probe.Cli;
 
 internal sealed record FoundImage(string? Path, string? Note, bool IsMissing = false);
 
@@ -11,6 +10,7 @@ internal sealed class BiosFolder(string path, bool allowUnknownVersion, BiosCata
     private readonly BiosCatalog _catalog = catalog ?? BiosCatalog.Embedded;
     internal const long MaxImageSize = 256 * 1024 * 1024;
 
+    /// <exception cref="InvalidDataException">The name is not of an image inside the folder.</exception>
     public FirmwareImage Load(string name)
     {
         const string missing = "Use an existing unpacked image name relative to the BIOS folder, without links.";
@@ -19,17 +19,17 @@ internal sealed class BiosFolder(string path, bool allowUnknownVersion, BiosCata
         {
             if (part is "" or "." or ".." || part.Contains(':') || entry is not DirectoryInfo directory ||
                 directory.Attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new McpException(missing);
+                throw new InvalidDataException(missing);
 
             var matches = directory.EnumerateFileSystemInfos()
                 .Where(item => item.Name.Equals(part, StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
-            entry = matches is [var match] ? match : throw new McpException(missing);
+            entry = matches is [var match] ? match : throw new InvalidDataException(missing);
         }
 
         if (entry is not FileInfo file || file.Attributes.HasFlag(FileAttributes.ReparsePoint))
-            throw new McpException(missing);
+            throw new InvalidDataException(missing);
         if (file.Length > MaxImageSize)
-            throw new McpException($"BIOS images must not exceed {MaxImageSize} bytes.");
+            throw new InvalidDataException($"BIOS images must not exceed {MaxImageSize} bytes.");
         return FirmwareImage.Parse(File.ReadAllBytes(file.FullName));
     }
 

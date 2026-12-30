@@ -53,11 +53,11 @@ internal sealed record ReportLink(
 
     public static ReportLink Create(Snapshot snapshot)
     {
-        var facts = HtmlReport.SelectFacts(snapshot).Select(fact => (string[])[.. fact.Values.Take(MaxFacts).Select(value => Cut(value))]).ToList();
+        var facts = ReportFacts.Select(snapshot);
         var hasDefaults = snapshot.Settings?.Any(setting => setting.Default is not null) ?? false;
-        var changed = HtmlReport.SelectChanged(snapshot.Settings ?? []);
-        var tuning = changed.Where(HtmlReport.IsTuning).ToList();
-        var readings = HtmlReport.SelectReadings(snapshot.Sensors ?? []);
+        var changed = ReportContent.SelectChanged(snapshot.Settings ?? []);
+        var tuning = changed.Where(ReportContent.IsTuning).ToList();
+        var readings = ReportContent.SelectReadings(snapshot.Sensors ?? []);
         var hasSeveralGpus = readings.Where(IsGpu).DistinctBy(sensor => sensor.Device).Count() > 1;
 
         return new ReportLink(
@@ -65,26 +65,27 @@ internal sealed record ReportLink(
             snapshot.Board.BiosVersion is null ? null : Cut(snapshot.Board.BiosDate is { } date
                 ? $"{snapshot.Board.BiosVersion} ({date})" : snapshot.Board.BiosVersion),
             snapshot.TakenAt is { } taken ? $"{taken:yyyy-MM-dd}" : null,
-            facts[0], facts[1], facts[2], facts[3],
+            CutFacts(facts.Cpu), CutFacts(facts.Graphics), CutFacts(facts.Memory), CutFacts(facts.PowerLimits),
             snapshot.Seconds is >= 0 ? snapshot.Seconds : null,
             [
                 .. readings.Take(MaxReadings).Select(sensor => (string[])
                 [
-                    Cut(HtmlReport.Title(hasSeveralGpus && IsGpu(sensor) ? sensor with { Name = $"{sensor.Name} ({sensor.Device})" } : sensor)), Cut(HtmlReport.Measured(sensor.Average, sensor.Unit)),
-                    Cut(HtmlReport.Measured(sensor.Max, sensor.Unit)),
+                    Cut(ReportContent.Title(hasSeveralGpus && IsGpu(sensor) ? sensor with { Name = $"{sensor.Name} ({sensor.Device})" } : sensor)), Cut(ReportContent.Measured(sensor.Average, sensor.Unit)),
+                    Cut(ReportContent.Measured(sensor.Max, sensor.Unit)),
                 ]),
             ],
             [
                 .. (tuning.Count > 0 ? tuning : changed).Take(MaxSettings).Select(setting => (string[])
                 [
                     Cut(string.Join(" > ", setting.Path.Skip(1))), Cut(setting.Name),
-                    Cut(HtmlReport.Configured(setting, setting.Value, setting.Label)),
-                    Cut(HtmlReport.Configured(setting, setting.Default!.Value, setting.Default.Label)),
+                    Cut(ReportContent.Configured(setting, setting.Value, setting.Label)),
+                    Cut(ReportContent.Configured(setting, setting.Default!.Value, setting.Default.Label)),
                 ]),
             ],
             hasDefaults ? changed.Count : null,
             snapshot.SettingsVerified, snapshot.SensorsVerified, snapshot.Warnings is { Count: > 0 });
 
+        static IReadOnlyList<string> CutFacts(IReadOnlyList<string> values) => [.. values.Take(MaxFacts).Select(value => Cut(value))];
         static bool IsGpu(SensorSummary sensor) => sensor.Name.StartsWith("GPU ", StringComparison.Ordinal);
     }
 
@@ -114,7 +115,7 @@ internal sealed record ReportLink(
         if (text is null)
             return null;
 
-        var clean = HtmlReport.Clean(text);
+        var clean = ReportContent.Clean(text);
         if (clean.Length <= MaxText)
             return clean;
 

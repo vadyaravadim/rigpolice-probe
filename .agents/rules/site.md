@@ -2,7 +2,8 @@
 paths:
   - 'src/RigPolice.Probe.Cli/ReportLink.cs'
   - 'src/RigPolice.Probe.Cli/HtmlReport.cs'
-  - 'src/RigPolice.Probe.Cli/Program.cs'
+  - 'src/RigPolice.Probe.Cli/ReportContent.cs'
+  - 'src/RigPolice.Probe.Cli/Commands.cs'
   - 'src/RigPolice.Probe.Cli/Arguments.cs'
   - 'src/RigPolice.Probe.Core/Snapshots/MainSensors.cs'
   - 'tests/RigPolice.Probe.Core.Tests/ReportLinkTests.cs'

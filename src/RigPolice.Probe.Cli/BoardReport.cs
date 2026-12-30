@@ -30,7 +30,7 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
         Add("settings", Table(suggested));
 
         var withoutCheck = link.ToString();
-        Add("check", Spaces().Replace(check.Trim(), " "));
+        Add("check", ReportContent.JoinSpaces(check.Trim()));
         var linkHasCheck = Uri.EscapeDataString(link.ToString()).Length <= MaxEscapedLinkLength;
         return new BoardReport(suggested, linkHasCheck ? link.ToString() : withoutCheck, linkHasCheck);
 
@@ -44,7 +44,7 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
         using var check = new StringWriter();
         BiosCommands.Check(listAll: false, check);
         return Save(
-            BoardInfo.Read(), check.ToString(), allowUnknown => BiosCommands.ReadValues(imagePath, allowUnknown).Values,
+            BoardInfo.Read(), check.ToString(), allowUnknown => BiosCommands.ReadValues(imagePath, allowUnknown, Console.Error).Values,
             output, allowUnknownVersion);
     }
 
@@ -120,7 +120,7 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
     [
         .. FamiliarSettings
             .Select(familiar => values
-                .Where(value => familiar.IsMatch(Clean(value.Setting.Name)))
+                .Where(value => familiar.IsMatch(ReportContent.RemovePlaceholders(value.Setting.Name)))
                 .OrderByDescending(IsChanged)
                 .ThenBy(value => value.Setting.Path.Contains("My Favorite"))
                 .ThenBy(value => value.Setting.Path.Count)
@@ -143,11 +143,9 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
         value.Setting.DefaultValue is { } defaultValue && defaultValue != value.Value;
 
     private static string Name(BiosSettingValue value) =>
-        string.Join(" > ", value.Setting.Path.Append(value.Setting.Name).Select(Clean));
+        string.Join(" > ", value.Setting.Path.Append(value.Setting.Name).Select(ReportContent.RemovePlaceholders));
 
-    internal static string Clean(string text) => Spaces().Replace(Placeholders().Replace(text, ""), " ").Trim();
-
-    private static string Text(BiosSettingValue value) => value.Label is { } label ? Clean(label) : $"{value.Value}";
+    private static string Text(BiosSettingValue value) => value.Label is { } label ? ReportContent.RemovePlaceholders(label) : $"{value.Value}";
 
     private static string Cell(string text) => text.Replace("|", "\\|", StringComparison.Ordinal);
 
@@ -180,10 +178,4 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
 
     [GeneratedRegex(@"^(?:MSI |Memory )?Fast Boot$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex FastBoot();
-
-    [GeneratedRegex(@"%\d*d(?:\.%\d*d)?")]
-    private static partial Regex Placeholders();
-
-    [GeneratedRegex(" {2,}")]
-    private static partial Regex Spaces();
 }

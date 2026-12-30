@@ -45,6 +45,18 @@ public sealed record IntelRaplComparison(IntelRapl Before, IntelRapl After)
             ? new(first, second) : null;
 }
 
+/// <summary>What limits a comparison. Every interface reports all of them in its own words.</summary>
+public enum DiffNote
+{
+    NoSettings,
+    DifferentFirmware,
+    UncheckedSettings,
+    NoSensors,
+    DifferentLoad,
+    DifferentDuration,
+    CrossVersion,
+}
+
 public sealed record SensorChange(SensorSummary Before, SensorSummary After);
 
 /// <summary>
@@ -72,10 +84,36 @@ public sealed record SnapshotDiff(
 
     public IntelRaplComparison? IntelRapl { get; init; }
     public VersionComparison? CrossVersion { get; init; }
+    public IReadOnlyList<DiffNote> Notes { get; private init; } = [];
 
     public static bool HaveSameBios(Snapshot before, Snapshot after) => before.Board == after.Board;
 
     public static SnapshotDiff Compare(Snapshot before, Snapshot after)
+    {
+        var diff = CompareFacts(before, after);
+        return diff with { Notes = [.. FindNotes(diff, before, after)] };
+    }
+
+    private static IEnumerable<DiffNote> FindNotes(SnapshotDiff diff, Snapshot before, Snapshot after)
+    {
+        if (diff.Settings is null)
+            yield return before.Settings is not { Count: > 0 } || after.Settings is not { Count: > 0 }
+                ? DiffNote.NoSettings
+                : DiffNote.DifferentFirmware;
+        else if (before.SettingsVerified is false || after.SettingsVerified is false)
+            yield return DiffNote.UncheckedSettings;
+
+        if (diff.Sensors is null)
+            yield return DiffNote.NoSensors;
+        if (diff.HasDifferentLoad)
+            yield return DiffNote.DifferentLoad;
+        if (diff.Sensors is not null && before.Seconds != after.Seconds)
+            yield return DiffNote.DifferentDuration;
+        if (diff.CrossVersion is not null)
+            yield return DiffNote.CrossVersion;
+    }
+
+    private static SnapshotDiff CompareFacts(Snapshot before, Snapshot after)
     {
         VersionComparison? crossVersion = null;
         IReadOnlyList<SettingChange>? settings = null;

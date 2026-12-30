@@ -14,7 +14,7 @@ public sealed partial class ArgumentsTests
         Assert.Superset(
             new HashSet<string> { "bios read E7E13IMS.1C0 --find loadline", "init", "mcp", "report --link", "snapshot" },
             commands);
-        Assert.All(commands.Except(["-h", "--help", "--version"]), command => new Arguments(command.Split(' ')).Seconds(1));
+        Assert.All(commands.Except(["-h", "--help", "--version"]), command => Parse(command).Seconds(1));
     }
 
     [Theory]
@@ -25,11 +25,11 @@ public sealed partial class ArgumentsTests
     [InlineData("report --html --link", "Unknown option for this command: --link")]
     [InlineData("report --link --output report.html", "Unknown option for this command: --output")]
     public void Unknown_commands_and_options_are_refused(string command, string message) =>
-        Assert.Equal(message, Assert.Throws<ArgumentException>(() => new Arguments(command.Split(' '))).Message);
+        Assert.Equal(message, Assert.Throws<ArgumentException>(() => Parse(command)).Message);
 
     [Fact]
     public void Bios_read_needs_no_image() =>
-        Assert.Equal("loadline", new Arguments(["bios", "read", "--find", "loadline"])["--find"]);
+        Assert.Equal("loadline", Parse("bios read --find loadline")["--find"]);
 
     [Theory]
     [InlineData("--help", true)]
@@ -38,6 +38,13 @@ public sealed partial class ArgumentsTests
     [InlineData("bios read image.rom --find help", false)]
     public void Help_works_after_any_command(string command, bool expected) =>
         Assert.Equal(expected, Arguments.AskForHelp(command.Split(' ')));
+
+    private static Arguments Parse(string command)
+    {
+        var arguments = new Arguments(command.Split(' '));
+        Commands.Find(arguments);
+        return arguments;
+    }
 
     private static HashSet<string> FindCommands(string markdown)
     {
