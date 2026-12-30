@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.IO.Compression;
 using RigPolice.Probe.Cli;
 using RigPolice.Probe.Core.Firmware;
@@ -178,7 +177,7 @@ public sealed class InitTests : IDisposable
         var file = Path.Combine(_path, "before.json");
         File.WriteAllText(file, "old");
 
-        var (exitCode, error) = await Run("snapshot", Path.Combine(_path, "missing.rom"), "--output", file);
+        var (exitCode, _, error) = await RigProbeProcess.Run("snapshot", Path.Combine(_path, "missing.rom"), "--output", file);
 
         Assert.Equal(1, exitCode);
         Assert.Contains($"{file} already exists", error);
@@ -225,7 +224,7 @@ public sealed class InitTests : IDisposable
     {
         using var other = new Mutex(false, Measurement.LockName, out _);
 
-        var (exitCode, error) = await Run([.. command, "--output", Path.Combine(_path, "new.json")]);
+        var (exitCode, _, error) = await RigProbeProcess.Run([.. command, "--output", Path.Combine(_path, "new.json")]);
 
         Assert.Equal(1, exitCode);
         Assert.Contains("Another Probe measurement is running", error);
@@ -368,17 +367,6 @@ public sealed class InitTests : IDisposable
         }
 
         Assert.Equal((Path.Combine(_path, "before 1.2.json"), Path.Combine(_path, "a.json")), folder.FindLastTwo());
-    }
-
-    private static async Task<(int ExitCode, string Error)> Run(params string[] arguments)
-    {
-        using var process = Process.Start(new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory, "rigprobe.exe"), arguments)
-        {
-            RedirectStandardError = true,
-        })!;
-        var error = await process.StandardError.ReadToEndAsync().WaitAsync(TimeSpan.FromSeconds(30));
-        await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(30));
-        return (process.ExitCode, error);
     }
 
     private static byte[] Pad(byte[] smbios) => [.. TestImage.Create(smbios, 300, 110), .. new byte[1024 * 1024]];
