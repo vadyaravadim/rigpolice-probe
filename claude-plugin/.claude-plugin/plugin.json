@@ -1,0 +1,39 @@
+{
+  "name": "rigpolice-probe",
+  "displayName": "RigPolice Probe",
+  "version": "0.2.0",
+  "description": "Read BIOS settings, sensors and PC hardware on Windows, and compare snapshots. It cannot change settings.",
+  "author": {
+    "name": "RigPolice",
+    "url": "https://rigpolice.com"
+  },
+  "homepage": "https://github.com/vadyaravadim/rigpolice-probe",
+  "documentationUrl": "https://github.com/vadyaravadim/rigpolice-probe#readme",
+  "supportUrl": "https://github.com/vadyaravadim/rigpolice-probe/issues",
+  "privacyPolicyUrl": "https://github.com/vadyaravadim/rigpolice-probe/blob/main/PRIVACY.md",
+  "license": "Apache-2.0",
+  "keywords": [
+    "bios",
+    "uefi",
+    "motherboard",
+    "sensors",
+    "voltage",
+    "temperature",
+    "hardware monitoring",
+    "windows"
+  ],
+  "icon": "./icon.png",
+  "network": { "hosts": ["registry.npmjs.org"] },
+  "userConfig": {
+    "allow_unknown_version": {
+      "type": "string",
+      "title": "Accept a BIOS image without a version (ASRock)",
+      "description": "ASRock images do not state their version, so only the build date is checked, and the board if the image states it. Turn this on only if the image is of exactly the installed version for this board.",
+      "options": [
+        "false",
+        "true"
+      ],
+      "default": "false"
+    }
+  }
+}

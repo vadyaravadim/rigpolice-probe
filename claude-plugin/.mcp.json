@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "rigprobe": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "rigpolice-probe@0.2.0",
+        "mcp"
+      ],
+      "env": {
+        "RIGPROBE_ALLOW_UNKNOWN_VERSION": "${user_config.allow_unknown_version}"
+      }
+    }
+  }
+}
