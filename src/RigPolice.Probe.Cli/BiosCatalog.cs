@@ -25,9 +25,9 @@ internal sealed class BiosCatalog(IReadOnlyList<CatalogBoard> boards)
 
     public static BiosCatalog Embedded => EmbeddedCatalog.Value;
 
-    public IReadOnlyList<CatalogBoard> Boards => boards;
+    public IReadOnlyList<CatalogBoard> Boards { get; } = boards;
 
-    public CatalogImage? Find(BoardInfo board) => boards
+    public CatalogImage? Find(BoardInfo board) => Boards
         .Where(b => IsSame(b.Vendor, board.Vendor) && IsSame(BoardInfo.GetModelKey(b.Model), BoardInfo.GetModelKey(board.Model ?? "")))
         .SelectMany(b => b.Images)
         .FirstOrDefault(i => IsSame(i.Version, board.BiosVersion) && i.Date == board.BiosDate);

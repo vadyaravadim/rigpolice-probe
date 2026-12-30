@@ -256,19 +256,24 @@ public class FirmwareImageTests
         var board = image.ReadBoard();
         var control = image.ReadSettings()[1] with
         {
-            Name = "Pre-boot", Path = ["Setup", "Chipset"], DefaultValue = 1,
+            Name = "Pre-boot",
+            Path = ["Setup", "Chipset"],
+            DefaultValue = 1,
             Options = [new("Disabled", 0), new("Enabled", 1)]
         };
         var alias = control with { Path = ["Setup", "CPU"], Help = "Enable IOMMU" };
         var memory = control with { Name = "Memory Extension", Location = control.Location with { Offset = 5 } };
         var updated = control with
         {
-            Location = control.Location with { Offset = 7 }, DefaultValue = 2,
+            Location = control.Location with { Offset = 7 },
+            DefaultValue = 2,
             Options = [.. control.Options, new("Auto", 2)]
         };
         var renamed = updated with
         {
-            Name = "IOMMU Control", Path = alias.Path, Help = "Supports more graphics cards",
+            Name = "IOMMU Control",
+            Path = alias.Path,
+            Help = "Supports more graphics cards",
             Options = [.. control.Options, new("Compatible Mode", 2)]
         };
         var efficiency = memory with { Name = "High Efficiency Mode", Path = ["Setup", "DRAM"] };

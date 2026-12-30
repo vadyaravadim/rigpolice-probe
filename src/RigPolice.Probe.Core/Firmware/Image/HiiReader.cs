@@ -44,7 +44,7 @@ internal static class HiiReader
         ReadOnlyMemory<byte> data)
     {
         // Package header (24-bit length, type 2) followed by a form set opcode.
-        ReadOnlyMemory<byte> marker = new byte[] { FormPackage, IfrOpcode.FormSet };
+        ReadOnlyMemory<byte> marker = new[] { FormPackage, IfrOpcode.FormSet };
         var position = 0;
 
         while (data.Span[position..].IndexOf(marker.Span) is var found and >= 0)

@@ -69,7 +69,8 @@ public sealed record FirmwareImageDiff(BoardInfo Before, BoardInfo After,
         var menu = FirmwareMenuDiff.Compare(before, after, removed, added, uncertainBefore, uncertainAfter, matched);
         return new FirmwareImageDiff(old, current, standard.Count, manufacturing.Count,
             uncertainBefore.Count + uncertainAfter.Count,
-            menu.Added.Count + menu.Removed.Count, changes) { Menu = menu };
+            menu.Added.Count + menu.Removed.Count, changes)
+        { Menu = menu };
     }
 
     private static DefaultChange? CompareProfile(BiosSetting first, BiosSetting second,

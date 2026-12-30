@@ -1,0 +1,53 @@
+root = true
+
+[*.cs]
+dotnet_diagnostic.CA2016.severity = warning
+dotnet_diagnostic.CS1573.severity = none
+dotnet_diagnostic.CS1591.severity = none
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
+dotnet_diagnostic.IDE0059.severity = warning
+dotnet_diagnostic.IDE0060.severity = warning
+resharper_access_to_disposed_closure_highlighting = none
+resharper_access_to_modified_closure_highlighting = none
+resharper_compare_of_floats_by_equality_operator_highlighting = none
+resharper_condition_is_always_true_or_false_according_to_nullable_api_contract_highlighting = none
+resharper_conditional_access_qualifier_is_non_nullable_according_to_api_contract_highlighting = none
+resharper_function_never_returns_highlighting = none
+resharper_loop_variable_is_never_changed_inside_loop_highlighting = none
+resharper_null_coalescing_condition_is_always_not_null_according_to_api_contract_highlighting = none
+resharper_parameter_only_used_for_precondition_check_local_highlighting = none
+resharper_using_statement_resource_initialization_highlighting = none
+resharper_unused_member_global_highlighting = warning
+resharper_event_never_subscribed_to_global_highlighting = warning
+resharper_method_supports_cancellation_highlighting = warning
+resharper_not_accessed_field_global_highlighting = warning
+resharper_unused_member_in_super_global_highlighting = warning
+resharper_unused_method_return_value_global_highlighting = warning
+resharper_unused_parameter_global_highlighting = warning
+resharper_unused_type_global_highlighting = warning
+
+[src/RigPolice.Probe.Cli/{ConfiguredValue,ReportLink}.cs]
+resharper_not_accessed_positional_property_global_highlighting = none
+
+[src/RigPolice.Probe.Cli/Mcp/ProbeTools.cs]
+resharper_not_accessed_positional_property_global_highlighting = none
+resharper_unused_member_global_highlighting = none
+
+[src/RigPolice.Probe.Core/Firmware/UefiVariable.cs]
+resharper_unused_member_global_highlighting = none
+
+[src/RigPolice.Probe.Core/Firmware/VerifiedBoards.cs]
+resharper_not_accessed_positional_property_global_highlighting = none
+resharper_unused_auto_property_accessor_global_highlighting = none
+resharper_unused_member_global_highlighting = none
+
+[src/RigPolice.Probe.Core/Pc/PcInfo.cs]
+resharper_not_accessed_positional_property_global_highlighting = none
+
+[src/RigPolice.Probe.Core/Sensors/SensorSummary.cs]
+resharper_not_accessed_positional_property_local_highlighting = none
+
+[src/RigPolice.Probe.Core/Snapshots/IntelRaplComparison.cs]
+resharper_unused_member_global_highlighting = none

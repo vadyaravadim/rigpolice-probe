@@ -1,4 +1,3 @@
-using RigPolice.Probe.Core.Sensors;
 using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Cli;
