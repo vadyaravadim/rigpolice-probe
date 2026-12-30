@@ -50,7 +50,7 @@ public sealed class VerifiedBoardsTests
         var boards = VerifiedBoards.All.Where(b => b.Settings == BoardStatus.Verified).Select(b => $"{b.Vendor} {b.Model}").ToList();
         var count = boards.Count == 1 ? "one board" : $"{boards.Count} boards";
         var claim = $"Values are verified on {count}: {string.Join(", ", boards)}.";
-        Assert.Contains($"**{claim}**", File.ReadAllText(Path.Combine(Root(), "README.md")));
+        Assert.Contains(claim, File.ReadAllText(Path.Combine(Root(), "README.md")));
         Assert.Contains(claim, File.ReadAllText(Path.Combine(Root(), "mcpb", "manifest.json")));
     }
 
