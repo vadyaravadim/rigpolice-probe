@@ -235,8 +235,8 @@ public sealed class McpTests : IDisposable
     [Fact]
     public void Every_tool_has_a_title() =>
         Assert.All(
-            typeof(ProbeTools).GetMethods().SelectMany(m => m.GetCustomAttributes(typeof(ModelContextProtocol.Server.McpServerToolAttribute), false)),
-            tool => Assert.False(string.IsNullOrEmpty(((ModelContextProtocol.Server.McpServerToolAttribute)tool).Title)));
+            typeof(ProbeTools).GetMethods().SelectMany(m => m.GetCustomAttributes(typeof(McpServerToolAttribute), false)),
+            tool => Assert.False(string.IsNullOrEmpty(((McpServerToolAttribute)tool).Title)));
 
     [Fact]
     public async Task Every_tool_declares_all_behavior_hints()
@@ -968,7 +968,7 @@ public sealed class McpTests : IDisposable
 
         if (schema.TryGetProperty("type", out var type))
         {
-            var allowed = type.ValueKind == JsonValueKind.Array ? type.EnumerateArray().Select(t => t.GetString()) : [type.GetString()];
+            var allowed = type.ValueKind == JsonValueKind.Array ? type.EnumerateArray().Select(t => t.GetString()).ToArray() : [type.GetString()];
             var actual = value.ValueKind switch
             {
                 JsonValueKind.True or JsonValueKind.False => "boolean",

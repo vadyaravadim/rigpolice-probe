@@ -71,7 +71,7 @@ public sealed record VersionComparison(
                 continue;
             }
 
-            foreach (var key in new Func<T, string>[] { PathKey, VariableAndPathKey })
+            foreach (var key in new[] { PathKey, VariableAndPathKey })
             {
                 var oldKeys = left.ToLookup(key, StringComparer.OrdinalIgnoreCase);
                 var newKeys = right.ToLookup(key, StringComparer.OrdinalIgnoreCase);
