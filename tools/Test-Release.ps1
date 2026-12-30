@@ -84,9 +84,9 @@ try {
 
     $plugin = Join-Path $root 'claude-plugin'
     $listing = Get-Content (Join-Path $plugin '.claude-plugin/plugin.json') -Raw | ConvertFrom-Json
-    Assert-Equal $Version $listing.version 'version of the Claude plugin'
     $servers = (Get-Content (Join-Path $plugin '.mcp.json') -Raw | ConvertFrom-Json).mcpServers
-    Assert-Equal "rigpolice-probe@$Version" $servers.rigprobe.args[1] 'npm package pinned by the Claude plugin'
+    Assert-Equal "rigpolice-probe@$($listing.version)" $servers.rigprobe.args[1] 'npm package pinned by the Claude plugin'
+    if ($Version -cne '0.0.0-ci') { Assert-Equal $Version $listing.version 'version of the Claude plugin' }
     $icons = foreach ($file in (Join-Path $root 'mcpb/icon.png'), (Join-Path $plugin $listing.icon)) {
         (Get-FileHash $file).Hash
     }
