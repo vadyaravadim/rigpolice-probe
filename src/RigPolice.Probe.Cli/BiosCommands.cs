@@ -22,7 +22,7 @@ internal static class BiosCommands
         foreach (var change in diff.Changes)
         {
             output.WriteLine($"  [{change.Confidence}] {string.Join(" > ", change.Path.Append(change.Name))}");
-            SnapshotCommands.PrintDefaults(output, change.Default, change.ManufacturingDefault);
+            SnapshotDiffPrinter.PrintDefaults(output, change.Default, change.ManufacturingDefault);
         }
         PrintMenu(output, diff.Menu);
         diff.RequireComparableDefaults();
@@ -122,7 +122,7 @@ internal static class BiosCommands
     [SupportedOSPlatform("windows")]
     public static int Read(string imagePath, string? find, string? output, bool allowUnknownVersion)
     {
-        var reading = ReadValues(imagePath, allowUnknownVersion);
+        var reading = ReadValues(imagePath, allowUnknownVersion, Console.Error);
 
         if (output is not null)
         {
@@ -138,47 +138,23 @@ internal static class BiosCommands
 
     /// <exception cref="InvalidDataException">The image is not for the installed board and BIOS version.</exception>
     [SupportedOSPlatform("windows")]
-    public static Reading<BiosSettingValue> ReadValues(string imagePath, bool allowUnknownVersion) => ReadValues(
-        BoardInfo.Read(), File.ReadAllBytes(imagePath), allowUnknownVersion, BiosCatalog.Embedded, WindowsFirmware.ReadVariables);
-
-    internal static Reading<BiosSettingValue> ReadValues(
-        BoardInfo board, byte[] content, bool allowUnknownVersion, BiosCatalog catalog,
-        Func<IReadOnlyList<UefiVariable>> readVariables)
+    public static Reading<BiosSettingValue> ReadValues(string imagePath, bool allowUnknownVersion, TextWriter errors)
     {
-        var image = FirmwareImage.Parse(content);
+        var board = BoardInfo.Read();
+        var reading = BiosReader.Read(
+            board, File.ReadAllBytes(imagePath), allowUnknownVersion, BiosCatalog.Embedded, WindowsFirmware.ReadVariables);
+        PrintSummary(reading, VerifiedBoards.Contains(board.Model), errors);
+        return reading;
+    }
 
-        switch (image.Compare(board))
-        {
-            case ImageMatch.None:
-                throw new InvalidDataException(
-                    $"This image is not BIOS {board.BiosVersion} ({board.BiosDate}), which is installed. "
-                    + "Values would be wrong, so nothing was read.");
-
-            case ImageMatch.OtherBoard:
-                throw new InvalidDataException(
-                    $"This image is for {image.ReadBoard().Model}, but {board.Vendor} {board.Model} is installed. "
-                    + "Values would be wrong, so nothing was read.");
-
-            case ImageMatch.DateOnly or ImageMatch.UnknownBoard when !allowUnknownVersion && !catalog.Confirms(content, board):
-                throw new InvalidDataException(
-                    $"The build date matches, but the image does not confirm both the board and version {board.BiosVersion}. "
-                    + "If you are sure that it is the installed version for this board, add --allow-unknown-version.");
-        }
-
-        var settings = image.ReadSettings();
-        var values = BiosSettingValue.Read(settings, readVariables());
-        List<string> warnings =
-            [.. image.Warnings.Select(w => $"Part of the BIOS image was not read, so settings may be missing: {w}")];
-
-        foreach (var warning in warnings)
-            Console.Error.WriteLine($"Warning: {warning}");
-        if (!VerifiedBoards.Contains(board.Model))
-            Console.Error.WriteLine(
+    internal static void PrintSummary(Reading<BiosSettingValue> reading, bool isVerified, TextWriter errors)
+    {
+        foreach (var warning in reading.Warnings)
+            errors.WriteLine($"Warning: {warning}");
+        if (!isVerified)
+            errors.WriteLine(
                 "Warning: values are not verified on this board, so they may be wrong. Compare them with the BIOS menu.");
-        Console.Error.WriteLine(
-            $"Read {values.Count} of {settings.Count} settings. The rest are not stored in a readable variable.");
-
-        return new(values, warnings);
+        errors.WriteLine($"Read {reading.Values.Count} of {reading.Total} settings. The rest are not stored in a readable variable.");
     }
 
     private static bool Contains(BiosSetting setting, string text) =>

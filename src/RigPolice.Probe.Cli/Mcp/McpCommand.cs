@@ -43,7 +43,9 @@ internal static partial class McpCommand
             new SnapshotFolder(folder), biosFolder,
             (image, seconds, onSecond, cancellationToken) => Environment.IsPrivilegedProcess
                 ? Task.Run(
-                    () => SnapshotCommands.Take(image, seconds, allowUnknownVersion, onSecond, cancellationToken), cancellationToken)
+                    () => SnapshotCommands.Take(
+                        image, seconds, allowUnknownVersion, Console.Error, onSecond, cancellationToken),
+                    cancellationToken)
                 : Task.Run(
                     () => ElevatedSnapshot.Receive(
                         pipe => ElevatedSnapshot.Start(

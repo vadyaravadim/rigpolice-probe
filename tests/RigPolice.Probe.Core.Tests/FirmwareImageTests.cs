@@ -155,7 +155,7 @@ public class FirmwareImageTests
     public void Does_not_read_variables_with_a_wrong_or_unconfirmed_image(
         string? model, string version, string date, bool allowed, string message)
     {
-        var error = Assert.Throws<InvalidDataException>(() => BiosCommands.ReadValues(
+        var error = Assert.Throws<InvalidDataException>(() => BiosReader.Read(
             new BoardInfo("Vendor", model, version, date), TestImage.Create(), allowed, new BiosCatalog([]),
             () => throw new InvalidOperationException()));
 
@@ -174,9 +174,10 @@ public class FirmwareImageTests
         var known = new CatalogImage(version, "08/25/2026", new Uri("https://example.com/bios.zip"), BiosCatalog.Hash(content));
         var catalog = new BiosCatalog(isKnown ? [new CatalogBoard("Vendor", "Board", "AM5", [known])] : []);
 
-        var reading = BiosCommands.ReadValues(board, content, allowed, catalog, () => [CpuSetup(new byte[8])]);
+        var reading = BiosReader.Read(board, content, allowed, catalog, () => [CpuSetup(new byte[8])]);
 
         Assert.Equal(4, reading.Values.Count);
+        Assert.Equal(4, reading.Total);
         Assert.Null(Snapshot.Create(board, reading).Warnings);
     }
 
@@ -187,7 +188,7 @@ public class FirmwareImageTests
         byte[] content = [.. TestImage.Create(), .. TestImage.Volume(TestImage.Section(0x02, unknown))];
         var board = new BoardInfo("Vendor", "Board", "1.C0", "08/25/2026");
 
-        var reading = BiosCommands.ReadValues(board, content, false, new BiosCatalog([]), () => []);
+        var reading = BiosReader.Read(board, content, false, new BiosCatalog([]), () => []);
 
         var warning = Assert.Single(Snapshot.Create(board, reading).Warnings!);
         Assert.StartsWith("Part of the BIOS image was not read", warning);

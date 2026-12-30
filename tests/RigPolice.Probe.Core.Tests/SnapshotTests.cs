@@ -1,4 +1,5 @@
 using RigPolice.Probe.Cli;
+using RigPolice.Probe.Cli.Mcp;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Sensors;
 using RigPolice.Probe.Core.Snapshots;
@@ -301,11 +302,11 @@ public class SnapshotTests
         try
         {
             (Create(verified is null ? null : [Setting("Voltage", 1, 5)]) with { SettingsVerified = verified ?? false }).Save(path);
-            using var errors = new StringWriter();
+            using StringWriter output = new(), errors = new();
 
-            Assert.Equal(ExitCode.Success, SnapshotCommands.Diff(path, path, showAll: false, errors));
+            Assert.Equal(ExitCode.Success, SnapshotCommands.Diff(path, path, showAll: false, output, errors, isRedirected: true));
 
-            Assert.Equal(expected, errors.ToString().Contains(HtmlReport.UncheckedSettings));
+            Assert.Equal(expected, errors.ToString().Contains(ReportContent.UncheckedSettings));
         }
         finally
         {
@@ -545,6 +546,35 @@ public class SnapshotTests
         {
             File.Delete(path);
         }
+    }
+
+    [Fact]
+    public void Comparison_states_what_limits_it()
+    {
+        var first = Create([Setting("Voltage", 1, 5)], [new("CPU", "Load", "CPU Total", "%", 5, 5, 5)]);
+        var busy = first with { Seconds = 9, Sensors = [new("CPU", "Load", "CPU Total", "%", 90, 90, 90)] };
+
+        Assert.Empty(Notes(first with { SettingsVerified = true }, first with { SettingsVerified = true }));
+        Assert.Equal([DiffNote.UncheckedSettings], Notes(first with { SettingsVerified = false }, first with { SettingsVerified = true }));
+        Assert.Equal([DiffNote.DifferentLoad, DiffNote.DifferentDuration],
+            Notes(first with { SettingsVerified = true }, busy with { SettingsVerified = true }));
+        Assert.Equal([DiffNote.NoSettings, DiffNote.NoSensors], Notes(first, Create(null)));
+        Assert.Equal([DiffNote.DifferentFirmware], Notes(first, first with { Board = Board with { Model = "Other" } }));
+        Assert.Contains(DiffNote.CrossVersion, Notes(first, first with { Board = Board with { BiosVersion = "1.D0" } }));
+
+        static IReadOnlyList<DiffNote> Notes(Snapshot before, Snapshot after) => SnapshotDiff.Compare(before, after).Notes;
+    }
+
+    [Fact]
+    public void Every_limit_of_a_comparison_has_a_text_in_each_interface()
+    {
+        var snapshot = Create(null);
+
+        Assert.All(Enum.GetValues<DiffNote>(), note =>
+        {
+            Assert.NotEmpty(SnapshotDiffPrinter.Describe(note, snapshot, snapshot));
+            Assert.NotEmpty(ProbeTools.Describe(note, snapshot, snapshot));
+        });
     }
 
     [Theory]

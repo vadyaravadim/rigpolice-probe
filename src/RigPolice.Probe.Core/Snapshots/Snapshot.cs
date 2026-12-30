@@ -30,6 +30,9 @@ public sealed record SnapshotSetting(
 public sealed record Reading<T>(IReadOnlyList<T> Values, IReadOnlyList<string> Warnings)
 {
     public SensorTiming? Timing { get; init; }
+
+    /// <summary>How many values the source describes, also those that could not be read.</summary>
+    public int? Total { get; init; }
 }
 
 /// <summary>Facts about one PC at one moment. The JSON form is a contract: a breaking change needs a new version.</summary>

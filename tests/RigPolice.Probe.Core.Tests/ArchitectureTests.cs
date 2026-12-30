@@ -91,17 +91,27 @@ public sealed class ArchitectureTests
     [Theory]
     [InlineData(@"\bProcess\b", "BiosSetup.cs", "DriverSetup.cs", "ShellProcess.cs")]
     [InlineData(@"\bShellProcess\b", "ElevatedSnapshot.cs", "ShellProcess.cs")]
-    [InlineData(@"\bDriverSetup\b", "DriverSetup.cs", "Program.cs")]
+    [InlineData(@"\bDriverSetup\b", "Commands.cs", "DriverSetup.cs")]
     [InlineData(@"\bSystem\.IO\.Pipes\b", "ElevatedSnapshot.cs")]
-    public void Command_line_starts_processes_and_opens_pipes_only_in_known_files(string code, params string[] files)
+    public void Command_line_starts_processes_and_opens_pipes_only_in_known_files(string code, params string[] files) =>
+        Assert.Equal(files, FindFiles(code));
+
+    [Theory]
+    [InlineData(@"\bHtmlReport\b", "Commands.cs", "HtmlReport.cs")]
+    [InlineData(@"\bReportLink\b", "Commands.cs", "ReportLink.cs")]
+    [InlineData(@"\bCli\.Mcp\b|\bModelContextProtocol\b", "Commands.cs", "Mcp")]
+    public void Interfaces_do_not_depend_on_each_other(string code, params string[] files) =>
+        Assert.Equal(files, FindFiles(code).Select(file => file.Split(Path.DirectorySeparatorChar)[0]).Distinct());
+
+    private static IEnumerable<string> FindFiles(string code)
     {
         var folder = Path.Combine(Root(), "src", "RigPolice.Probe.Cli");
 
-        Assert.Equal(files, Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
+        return Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
             .Where(file => Regex.IsMatch(File.ReadAllText(file), code))
             .Select(file => Path.GetRelativePath(folder, file))
             .Where(file => !file.StartsWith("obj", StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal));
+            .Order(StringComparer.Ordinal);
     }
 
     private static string[] Read(string assembly, Func<MetadataReader, IEnumerable<string>> select)

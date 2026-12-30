@@ -1,5 +1,7 @@
 using System.Runtime.Versioning;
+using RigPolice.Probe.Cli;
 using RigPolice.Probe.Core.Sensors;
+using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Core.Tests;
 
@@ -138,4 +140,30 @@ public class SensorSamplesTests
     public void Sensors_are_verified_only_if_corrected_inputs_were_read(string board, bool expected, params string[] names) =>
         Assert.Equal(expected, KnownBoards.AreVerified(
             board, [.. names.Select(n => new SensorSummary("Nuvoton NCT6687D", "Voltage", n, "V", 1, 1, 1))]));
+
+    [Theory]
+    [InlineData(false, 50, SensorProbe.MissingDriver)]
+    [InlineData(true, 0, SensorProbe.UnreadableCpu)]
+    [InlineData(true, 50, null)]
+    public void Tells_why_cpu_sensors_are_missing(bool isDriverInstalled, double temperature, string? expected) =>
+        Assert.Equal(expected, SensorProbe.FindProblem(isDriverInstalled,
+        [
+            new("CPU", "Load", "CPU Total", "%", 1, 1, 1),
+            new("CPU", "Temperature", "CPU Package", "°C", temperature, temperature, temperature),
+        ]));
+
+    [Theory]
+    [InlineData(null, false, "Warning: motherboard sensors are not verified")]
+    [InlineData(null, true, "")]
+    [InlineData(SensorProbe.UnreadableCpu, false, "Warning: The PawnIO driver is installed")]
+    [InlineData(SensorProbe.MissingDriver, false, "")]
+    public void Measurement_summary_gives_one_reason_for_missing_or_doubtful_sensors(string? problem, bool isVerified, string expected)
+    {
+        using var errors = new StringWriter();
+
+        SensorCommands.PrintSummary(new([], problem is null ? [] : [problem]), isVerified, errors);
+
+        Assert.StartsWith(expected, errors.ToString());
+        Assert.InRange(errors.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries).Length, 0, expected.Length == 0 ? 0 : 1);
+    }
 }

@@ -5,9 +5,9 @@ using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Cli;
 
-[SupportedOSPlatform("windows")]
 internal static class SensorCommands
 {
+    [SupportedOSPlatform("windows")]
     public static int PrintPowerLimits()
     {
         if (!Environment.IsPrivilegedProcess)
@@ -29,10 +29,11 @@ internal static class SensorCommands
         static string State(bool enabled) => enabled ? "enabled" : "disabled";
     }
 
+    [SupportedOSPlatform("windows")]
     public static int Read(int seconds, string? output)
     {
         using var measurement = Measurement.Start();
-        var reading = Measure(seconds);
+        var reading = Measure(seconds, Console.Error);
 
         if (output is not null)
         {
@@ -53,35 +54,34 @@ internal static class SensorCommands
         return ExitCode.Success;
     }
 
+    [SupportedOSPlatform("windows")]
     public static Reading<SensorSummary> Measure(
-        int seconds, Action<int>? onSecond = null, CancellationToken cancellationToken = default)
+        int seconds, TextWriter errors, Action<int>? onSecond = null, CancellationToken cancellationToken = default)
     {
         if (!Environment.IsPrivilegedProcess)
             throw new UnauthorizedAccessException("Reading sensors requires administrator rights.");
 
         var board = BoardInfo.Read().Model;
-        List<string> warnings = [];
-        if (!SensorReader.IsDriverInstalled)
-            Warn("The PawnIO driver is not installed, so CPU temperatures, clocks, voltages and power and all motherboard sensors are missing. "
-                + "Install it from https://pawnio.eu or with: winget install --id namazso.PawnIO --exact");
+        var isDriverInstalled = SensorReader.IsDriverInstalled;
+        if (!isDriverInstalled)
+            errors.WriteLine($"Warning: {SensorProbe.MissingDriver}");
 
-        Console.Error.WriteLine($"Measuring for {seconds} s...");
-        var (sensors, timing) = SensorReader.Read(board, seconds, onSecond, cancellationToken);
-        Console.Error.WriteLine($"Samples: {timing.Samples} in {timing.ElapsedSeconds:0.#} s. Drives were read only before and after.");
+        errors.WriteLine($"Measuring for {seconds} s...");
+        var reading = SensorProbe.Measure(board, isDriverInstalled, seconds, onSecond, cancellationToken);
+        PrintSummary(reading, KnownBoards.AreVerified(board, reading.Values), errors);
+        return reading;
+    }
 
-        if (SensorReader.IsDriverInstalled && !CpuSensors.WereRead(sensors))
-            Warn("The PawnIO driver is installed, but CPU temperatures, clocks, voltages and power could not be read. "
-                + "Motherboard sensors may be missing too. Restart Windows or reinstall the driver. "
-                + "An anti-cheat may block it, or the CPU may be too new for Probe.");
-        else if (SensorReader.IsDriverInstalled && !KnownBoards.AreVerified(board, sensors))
-            Console.Error.WriteLine(
+    /// <summary>The missing driver is not repeated here: it is reported before the measurement.</summary>
+    internal static void PrintSummary(Reading<SensorSummary> reading, bool isVerified, TextWriter errors)
+    {
+        if (reading.Timing is { } timing)
+            errors.WriteLine($"Samples: {timing.Samples} in {timing.ElapsedSeconds:0.#} s. Drives were read only before and after.");
+
+        foreach (var warning in reading.Warnings.Where(warning => warning != SensorProbe.MissingDriver))
+            errors.WriteLine($"Warning: {warning}");
+        if (reading.Warnings.Count == 0 && !isVerified)
+            errors.WriteLine(
                 "Warning: motherboard sensors are not verified on this board, so their names and values may be wrong.");
-        return new(sensors, warnings) { Timing = timing };
-
-        void Warn(string text)
-        {
-            warnings.Add(text);
-            Console.Error.WriteLine($"Warning: {text}");
-        }
     }
 }
