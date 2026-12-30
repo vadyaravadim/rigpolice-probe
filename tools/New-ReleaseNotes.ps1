@@ -2,10 +2,8 @@
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path $PSScriptRoot
-$boards = @(Get-Content (Join-Path $root 'boards.json') -Raw | ConvertFrom-Json |
-    Where-Object settings -EQ 'verified' | ForEach-Object { "$($_.vendor) $($_.model)" })
-if ($boards.Count -eq 0) { throw 'boards.json has no board with verified settings.' }
+$readme = Get-Content (Join-Path $root 'README.md') -Raw
+$claim = [regex]::Match($readme, '\*\*(Values are verified on [^*]+)\.\*\*')
+if (-not $claim.Success) { throw 'README.md does not state which boards have verified values.' }
 
-$count = if ($boards.Count -eq 1) { 'one' } else { $boards.Count }
-$noun = if ($boards.Count -eq 1) { 'board' } else { 'boards' }
-Write-Output ('Values are verified on {0} {1}: {2}. The file is not code signed, so Windows may show a warning. Please send a board report, even if everything works.' -f $count, $noun, ($boards -join ', '))
+Write-Output "$($claim.Groups[1].Value). The file is not code signed, so Windows may show a warning. Please send a board report, even if everything works."
