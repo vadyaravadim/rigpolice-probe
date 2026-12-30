@@ -35,16 +35,6 @@ public sealed record SettingChange(SnapshotSetting Before, SnapshotSetting After
     internal bool HasChanges => ConfiguredChanged || Default is not null || ManufacturingDefault is not null;
 }
 
-public sealed record IntelRaplComparison(IntelRapl Before, IntelRapl After)
-{
-    public bool Changed => Before != After;
-
-    internal static IntelRaplComparison? Compare(Snapshot before, Snapshot after) =>
-        before.IntelRapl is { } first && after.IntelRapl is { } second &&
-        VersionComparison.HaveSameBoard(before.Board, after.Board)
-            ? new(first, second) : null;
-}
-
 /// <summary>What limits a comparison. Every interface reports all of them in its own words.</summary>
 public enum DiffNote
 {
@@ -141,7 +131,8 @@ public sealed record SnapshotDiff(
             OnlyChanged(Pair(old, current)),
             OnlyChanged(Pair(Snapshots.MainSensors.Select(old), Snapshots.MainSensors.Select(current))),
             [.. Pair(Snapshots.MainSensors.SelectLoads(old), Snapshots.MainSensors.SelectLoads(current))],
-            pc) { CrossVersion = crossVersion, IntelRapl = limits };
+            pc)
+        { CrossVersion = crossVersion, IntelRapl = limits };
     }
 
     private static List<SettingChange> CompareSettings(

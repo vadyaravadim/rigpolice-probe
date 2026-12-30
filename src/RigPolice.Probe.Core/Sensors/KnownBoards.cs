@@ -31,8 +31,6 @@ public static class KnownBoards
     /// <param name="name">Name to use if there is no correction.</param>
     internal static string CorrectName(string? board, string id, string name) => Find(board)?.GetValueOrDefault(id) ?? name;
 
-    internal static bool Contains(string board) => Find(board) is not null;
-
-    private static Dictionary<string, string>? Find(string? board) =>
+    internal static Dictionary<string, string>? Find(string? board) =>
         VoltageNames.FirstOrDefault(b => board?.Contains(b.Key, StringComparison.Ordinal) == true).Value;
 }

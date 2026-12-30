@@ -1,7 +1,6 @@
 using System.Runtime.Versioning;
 using RigPolice.Probe.Cli;
 using RigPolice.Probe.Core.Sensors;
-using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Core.Tests;
 
@@ -161,7 +160,7 @@ public class SensorSamplesTests
     {
         using var errors = new StringWriter();
 
-        SensorCommands.PrintSummary(new([], problem is null ? [] : [problem]), isVerified, errors);
+        SensorProbe.PrintSummary(new([], problem is null ? [] : [problem]), isVerified, errors);
 
         Assert.StartsWith(expected, errors.ToString());
         Assert.InRange(errors.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries).Length, 0, expected.Length == 0 ? 0 : 1);

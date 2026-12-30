@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="RigPolice.Probe.Cli/RigPolice.Probe.Cli.csproj" />
+  <Project Path="RigPolice.Probe.Core/RigPolice.Probe.Core.csproj" />
+</Solution>

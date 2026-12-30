@@ -61,7 +61,7 @@ internal sealed partial class IfrParser(HiiForm form)
         }
     }
 
-    private readonly record struct Scope(byte Opcode, string? Subtitle, bool IsQuestion);
+    private readonly record struct Scope(string? Subtitle, bool IsQuestion);
 
     /// <summary>A real stream ends exactly on its last byte with every scope closed.</summary>
     public static bool IsWellFormed(ReadOnlySpan<byte> opcodes)
@@ -240,7 +240,7 @@ internal sealed partial class IfrParser(HiiForm form)
             }
 
             if (opensScope)
-                scopes.Push(new Scope(opcode, subtitle, isQuestion));
+                scopes.Push(new Scope(subtitle, isQuestion));
         }
     }
 

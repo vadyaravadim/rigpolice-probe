@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Firmware.Image;
 using RigPolice.Probe.Core.Snapshots;
 using Xunit.Abstractions;

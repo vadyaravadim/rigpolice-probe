@@ -79,7 +79,7 @@ public sealed class McpTests : IDisposable
         await using var session = await Session.Start(CreateTools((_, _, _) => throw new InvalidOperationException()));
 
         var result = await session.Client.CallToolAsync("compare_bios_images", new Dictionary<string, object?>
-            { ["before"] = "first.rom", ["after"] = after });
+        { ["before"] = "first.rom", ["after"] = after });
 
         Assert.True(result.IsError);
         Assert.Contains(after == "other.rom" ? "Different boards" : "BIOS folder", Assert.IsType<TextContentBlock>(result.Content[0]).Text);
@@ -217,8 +217,8 @@ public sealed class McpTests : IDisposable
             {
                 while (true)
                     onSecond(1);
-            })),
-            _ => cancellation.Cancel(), cancellation.Token).WaitAsync(TimeSpan.FromSeconds(20)));
+            }), cancellation.Token),
+            _ => cancellation.Cancel(), cancellation.Token).WaitAsync(TimeSpan.FromSeconds(20), CancellationToken.None));
 
         Assert.True(sending!.IsCompleted);
         await Assert.ThrowsAnyAsync<IOException>(() => sending);
@@ -235,8 +235,8 @@ public sealed class McpTests : IDisposable
     [Fact]
     public void Every_tool_has_a_title() =>
         Assert.All(
-            typeof(ProbeTools).GetMethods().SelectMany(m => m.GetCustomAttributes(typeof(ModelContextProtocol.Server.McpServerToolAttribute), false)),
-            tool => Assert.False(string.IsNullOrEmpty(((ModelContextProtocol.Server.McpServerToolAttribute)tool).Title)));
+            typeof(ProbeTools).GetMethods().SelectMany(m => m.GetCustomAttributes(typeof(McpServerToolAttribute), false)),
+            tool => Assert.False(string.IsNullOrEmpty(((McpServerToolAttribute)tool).Title)));
 
     [Fact]
     public async Task Every_tool_declares_all_behavior_hints()
@@ -356,11 +356,11 @@ public sealed class McpTests : IDisposable
         var call = session.Client.CallToolAsync(
             "take_snapshot", new Dictionary<string, object?> { ["name"] = "long", ["seconds"] = 120 },
             cancellationToken: cancellation.Token).AsTask();
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
         await cancellation.CancelAsync();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => call);
-        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        await stopped.Task.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
         Assert.Empty(Directory.GetFiles(_path));
     }
 
@@ -368,7 +368,7 @@ public sealed class McpTests : IDisposable
     public async Task Next_snapshot_can_start_after_a_cancelled_one()
     {
         using var cancellation = new CancellationTokenSource();
-        var tools = CreateTools((_, _, cancellationToken) =>
+        var tools = CreateTools((_, _, _) =>
         {
             cancellation.Cancel();
             return Create(50);
@@ -377,7 +377,7 @@ public sealed class McpTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => tools.TakeSnapshot("one", 1, cancellationToken: cancellation.Token));
         Assert.Empty(Directory.GetFiles(_path));
-        await tools.TakeSnapshot("one", 1);
+        await tools.TakeSnapshot("one", 1, cancellationToken: CancellationToken.None);
         Assert.Single(Directory.GetFiles(_path));
     }
 
@@ -402,10 +402,10 @@ public sealed class McpTests : IDisposable
     public async Task Client_receives_progress()
     {
         var received = new TaskCompletionSource<ProgressNotificationValue>();
-        await using var session = await Session.Start(CreateTools((_, onSecond, _) =>
+        await using var session = await Session.Start(CreateTools((_, onSecond, cancellationToken) =>
         {
             onSecond(1);
-            received.Task.Wait(TimeSpan.FromSeconds(10));
+            received.Task.Wait(TimeSpan.FromSeconds(10), cancellationToken);
             return Create(50);
         }));
 
@@ -476,8 +476,11 @@ public sealed class McpTests : IDisposable
         var after = Create(80) with { Board = before.Board with { BiosVersion = "2" } };
         (before with { Settings = [setting, setting with { Name = "XMP", Offset = 4 }] })
             .Save(Path.Combine(_path, "one.json"));
-        (after with { Settings = [Assert.Single(after.Settings!), setting with { Name = "XMP", Offset = 4, Path = ["Other"] },
-            setting with { Name = "Extra", Offset = 6 }] }).Save(Path.Combine(_path, "two.json"));
+        (after with
+        {
+            Settings = [Assert.Single(after.Settings!), setting with { Name = "XMP", Offset = 4, Path = ["Other"] },
+            setting with { Name = "Extra", Offset = 6 }]
+        }).Save(Path.Combine(_path, "two.json"));
         var tools = CreateTools((_, _, _) => Create(50));
 
         var result = tools.CompareSnapshots("one", "two");
@@ -875,10 +878,10 @@ public sealed class McpTests : IDisposable
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var finish = new ManualResetEventSlim();
         int asked = 0, searched = 0;
-        var first = CreateTools((_, _, _) =>
+        var first = CreateTools((_, _, cancellationToken) =>
         {
             started.SetResult();
-            finish.Wait(TimeSpan.FromSeconds(30));
+            finish.Wait(TimeSpan.FromSeconds(30), cancellationToken);
             return Create(50);
         });
         await using var second = await Session.Start(CreateTools(
@@ -968,7 +971,7 @@ public sealed class McpTests : IDisposable
 
         if (schema.TryGetProperty("type", out var type))
         {
-            var allowed = type.ValueKind == JsonValueKind.Array ? type.EnumerateArray().Select(t => t.GetString()) : [type.GetString()];
+            var allowed = type.ValueKind == JsonValueKind.Array ? type.EnumerateArray().Select(t => t.GetString()).ToArray() : [type.GetString()];
             var actual = value.ValueKind switch
             {
                 JsonValueKind.True or JsonValueKind.False => "boolean",

@@ -122,7 +122,7 @@ internal static class BiosCommands
     [SupportedOSPlatform("windows")]
     public static int Read(string imagePath, string? find, string? output, bool allowUnknownVersion)
     {
-        var reading = ReadValues(imagePath, allowUnknownVersion, Console.Error);
+        var reading = BiosReader.ReadInstalled(imagePath, allowUnknownVersion, Console.Error);
 
         if (output is not null)
         {
@@ -134,27 +134,6 @@ internal static class BiosCommands
             Console.WriteLine(Format(value));
 
         return ExitCode.Success;
-    }
-
-    /// <exception cref="InvalidDataException">The image is not for the installed board and BIOS version.</exception>
-    [SupportedOSPlatform("windows")]
-    public static Reading<BiosSettingValue> ReadValues(string imagePath, bool allowUnknownVersion, TextWriter errors)
-    {
-        var board = BoardInfo.Read();
-        var reading = BiosReader.Read(
-            board, File.ReadAllBytes(imagePath), allowUnknownVersion, BiosCatalog.Embedded, WindowsFirmware.ReadVariables);
-        PrintSummary(reading, VerifiedBoards.Contains(board.Model), errors);
-        return reading;
-    }
-
-    internal static void PrintSummary(Reading<BiosSettingValue> reading, bool isVerified, TextWriter errors)
-    {
-        foreach (var warning in reading.Warnings)
-            errors.WriteLine($"Warning: {warning}");
-        if (!isVerified)
-            errors.WriteLine(
-                "Warning: values are not verified on this board, so they may be wrong. Compare them with the BIOS menu.");
-        errors.WriteLine($"Read {reading.Values.Count} of {reading.Total} settings. The rest are not stored in a readable variable.");
     }
 
     private static bool Contains(BiosSetting setting, string text) =>

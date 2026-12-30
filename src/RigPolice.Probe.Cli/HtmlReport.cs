@@ -1,8 +1,6 @@
 using System.Reflection;
 using System.Xml.Linq;
-using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Pc;
-using RigPolice.Probe.Core.Sensors;
 using RigPolice.Probe.Core.Snapshots;
 using static RigPolice.Probe.Cli.ReportContent;
 

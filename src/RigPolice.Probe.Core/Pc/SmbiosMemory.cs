@@ -45,7 +45,12 @@ internal static class SmbiosMemory
             size,
             data[0x12] switch
             {
-                0x18 => "DDR3", 0x1A => "DDR4", 0x1E => "LPDDR4", 0x22 => "DDR5", 0x23 => "LPDDR5", _ => "Other",
+                0x18 => "DDR3",
+                0x1A => "DDR4",
+                0x1E => "LPDDR4",
+                0x22 => "DDR5",
+                0x23 => "LPDDR5",
+                _ => "Other",
             },
             SmbiosStructure.Text(data, 0x17, texts),
             SmbiosStructure.Text(data, 0x1A, texts),

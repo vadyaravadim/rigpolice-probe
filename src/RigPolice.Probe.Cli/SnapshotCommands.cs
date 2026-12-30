@@ -1,7 +1,5 @@
 using System.Runtime.Versioning;
 using RigPolice.Probe.Core.Firmware;
-using RigPolice.Probe.Core.Pc;
-using RigPolice.Probe.Core.Sensors;
 using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Cli;
@@ -32,23 +30,8 @@ internal static class SnapshotCommands
     internal static bool CanAsk(bool isRedirected, bool isAdministrator) => !isRedirected && isAdministrator;
 
     [SupportedOSPlatform("windows")]
-    public static Snapshot Take(
-        string? imagePath, int seconds, bool allowUnknownVersion, TextWriter errors, Action<int>? onSecond = null,
-        CancellationToken cancellationToken = default)
-    {
-        // Settings first: a wrong image should fail before the long measurement.
-        var settings = imagePath is null ? null : BiosCommands.ReadValues(imagePath, allowUnknownVersion, errors);
-        var sensors = SensorCommands.Measure(seconds, errors, onSecond, cancellationToken);
-
-        return Snapshot.Create(BoardInfo.Read(), settings, seconds, sensors, PcInfo.Read()) with
-        {
-            IntelRapl = IntelRapl.Read(),
-        };
-    }
-
-    [SupportedOSPlatform("windows")]
     public static int Send(string pipe, string? imagePath, int seconds, bool allowUnknownVersion) =>
-        ElevatedSnapshot.Send(pipe, onSecond => Take(imagePath, seconds, allowUnknownVersion, Console.Error, onSecond));
+        ElevatedSnapshot.Send(pipe, onSecond => SnapshotTaker.Take(imagePath, seconds, allowUnknownVersion, Console.Error, onSecond));
 
     public static void Save(Snapshot snapshot, string path, FileMode mode = FileMode.Create)
     {
@@ -58,7 +41,7 @@ internal static class SnapshotCommands
 
     [SupportedOSPlatform("windows")]
     public static void TakeAndSave(string? imagePath, int seconds, bool allowUnknownVersion, string path) =>
-        SaveNew(() => Take(imagePath, seconds, allowUnknownVersion, Console.Error), path);
+        SaveNew(() => SnapshotTaker.Take(imagePath, seconds, allowUnknownVersion, Console.Error), path);
 
     internal static void SaveNew(Func<Snapshot> take, string path, string lockName = Measurement.LockName)
     {

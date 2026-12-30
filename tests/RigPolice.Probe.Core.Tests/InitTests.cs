@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using RigPolice.Probe.Cli;
-using RigPolice.Probe.Cli.Mcp;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Snapshots;
 

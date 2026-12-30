@@ -51,7 +51,7 @@ internal static class PcieReader
                 ParseDriverDate(ReadProperty(device, DriverDate))));
         }
 
-        return [.. devices.OrderBy(d => d.Kind).ThenBy(d => d.Name)];
+        return [.. devices.OrderBy(d => d.Kind, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal)];
     }
 
     private static unsafe string[] ReadDeviceIds()

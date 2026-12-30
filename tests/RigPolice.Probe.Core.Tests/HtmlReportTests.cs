@@ -10,7 +10,7 @@ namespace RigPolice.Probe.Core.Tests;
 
 public class HtmlReportTests
 {
-    private static readonly BoardInfo Board = new("ASUS", "ROG <b>&\x1b Co", "3202", "05/08/2026");
+    private static readonly BoardInfo Board = new("ASUS", "ROG <b>&\u001b Co", "3202", "05/08/2026");
 
     [Fact]
     public void Shows_hardware_readings_and_settings_of_the_snapshot()
