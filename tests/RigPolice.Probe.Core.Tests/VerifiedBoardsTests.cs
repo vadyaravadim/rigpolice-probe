@@ -57,7 +57,7 @@ public sealed class VerifiedBoardsTests
     [Fact]
     public void Sensor_status_matches_the_boards_that_Probe_knows() =>
         Assert.All(VerifiedBoards.All, board =>
-            Assert.Equal(KnownBoards.Contains(board.Model), board.Sensors == BoardStatus.Verified));
+            Assert.Equal(KnownBoards.Find(board.Model) is not null, board.Sensors == BoardStatus.Verified));
 
     [Fact]
     public void Boards_with_a_checked_image_are_listed()

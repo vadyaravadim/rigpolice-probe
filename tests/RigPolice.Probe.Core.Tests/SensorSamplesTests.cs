@@ -1,7 +1,6 @@
 using System.Runtime.Versioning;
 using RigPolice.Probe.Cli;
 using RigPolice.Probe.Core.Sensors;
-using RigPolice.Probe.Core.Snapshots;
 
 namespace RigPolice.Probe.Core.Tests;
 

@@ -14,7 +14,7 @@ internal static partial class NativeMethods
     internal const uint StatusBufferTooSmall = 0xC0000023;
     internal const uint VariableNamesAndValues = 2;
 
-    internal enum FirmwareType { Unknown = 0, Bios = 1, Uefi = 2 }
+    internal enum FirmwareType { Uefi = 2 }
 
     [StructLayout(LayoutKind.Sequential)]
     internal struct Luid

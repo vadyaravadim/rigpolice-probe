@@ -368,7 +368,7 @@ public sealed class McpTests : IDisposable
     public async Task Next_snapshot_can_start_after_a_cancelled_one()
     {
         using var cancellation = new CancellationTokenSource();
-        var tools = CreateTools((_, _, cancellationToken) =>
+        var tools = CreateTools((_, _, _) =>
         {
             cancellation.Cancel();
             return Create(50);
