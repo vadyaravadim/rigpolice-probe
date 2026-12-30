@@ -99,7 +99,7 @@ public sealed class ArchitectureTests
     [Theory]
     [InlineData(@"\bHtmlReport\b", "Commands.cs", "HtmlReport.cs")]
     [InlineData(@"\bReportLink\b", "Commands.cs", "ReportLink.cs")]
-    [InlineData(@"\bCli\.Mcp\b|\bModelContextProtocol\b", "Commands.cs", "Mcp")]
+    [InlineData(@"\bMcp\b|\bModelContextProtocol\b", "Commands.cs", "Mcp")]
     public void Interfaces_do_not_depend_on_each_other(string code, params string[] files) =>
         Assert.Equal(files, FindFiles(code).Select(file => file.Split(Path.DirectorySeparatorChar)[0]).Distinct());
 

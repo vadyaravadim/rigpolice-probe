@@ -577,6 +577,41 @@ public class SnapshotTests
         });
     }
 
+    [Fact]
+    public void Command_line_prints_every_limit_of_a_comparison()
+    {
+        var first = Create([Setting("Voltage", 1, 5)], [new("CPU", "Load", "CPU Total", "%", 5, 5, 5)]) with { SettingsVerified = false };
+        Snapshot[] others =
+        [
+            Create(null),
+            first with { Board = Board with { Model = "Other" } },
+            first with { Board = Board with { BiosVersion = "1.D0" } },
+            first with { Seconds = 9, Sensors = [new("CPU", "Load", "CPU Total", "%", 90, 90, 90)] },
+        ];
+
+        Assert.All(others, other => Assert.Equal(SnapshotDiff.Compare(first, other).Notes.Order(), FindPrinted(first, other)));
+        Assert.Equal(Enum.GetValues<DiffNote>(), others.SelectMany(other => SnapshotDiff.Compare(first, other).Notes).Distinct().Order());
+
+        static IEnumerable<DiffNote> FindPrinted(Snapshot before, Snapshot after)
+        {
+            var (old, current) = (Path.GetTempFileName(), Path.GetTempFileName());
+            try
+            {
+                before.Save(old);
+                after.Save(current);
+                using var output = new StringWriter();
+                SnapshotCommands.Diff(old, current, showAll: false, output, output, isRedirected: true);
+                var text = output.ToString();
+                return [.. Enum.GetValues<DiffNote>().Where(note => text.Contains(SnapshotDiffPrinter.Describe(note, before, after)))];
+            }
+            finally
+            {
+                File.Delete(old);
+                File.Delete(current);
+            }
+        }
+    }
+
     [Theory]
     [InlineData(false, "\nUseful? A star on GitHub helps others find it: https://github.com/vadyaravadim/rigpolice-probe\n")]
     [InlineData(true, "")]
