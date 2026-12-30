@@ -3,7 +3,6 @@ using System.Diagnostics;
 using System.IO.Compression;
 using System.Runtime.Versioning;
 using System.Text.RegularExpressions;
-using RigPolice.Probe.Cli.Mcp;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Firmware.Image;
 

@@ -5,6 +5,7 @@ paths:
   - 'src/RigPolice.Probe.Core/*.csproj'
   - 'src/RigPolice.Probe.Cli/DriverSetup.cs'
   - 'src/RigPolice.Probe.Cli/SensorCommands.cs'
+  - 'src/RigPolice.Probe.Cli/SensorProbe.cs'
 ---
 
 # RigPolice Probe: sensors and the driver

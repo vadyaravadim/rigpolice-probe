@@ -836,8 +836,8 @@ public sealed class McpTests : IDisposable
     {
         var folder = new SnapshotFolder(_path);
 
-        Assert.Throws<McpException>(() => folder.Load(name));
-        Assert.Throws<McpException>(() => folder.GetNewFile(name));
+        Assert.Throws<ArgumentException>(() => folder.Load(name));
+        Assert.Throws<ArgumentException>(() => folder.GetNewFile(name));
     }
 
     [Fact]
@@ -847,8 +847,26 @@ public sealed class McpTests : IDisposable
         var tools = CreateTools((_, _, _) => { taken++; return Create(50); });
         await tools.TakeSnapshot("one", 1);
 
-        await Assert.ThrowsAsync<McpException>(() => tools.TakeSnapshot("one", 1));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => tools.TakeSnapshot("one", 1));
         Assert.Equal(1, taken);
+    }
+
+    [Fact]
+    public async Task Unknown_snapshot_or_wrong_name_is_explained_to_the_client()
+    {
+        await using var session = await Session.Start(CreateTools((_, _, _) => Create(50)));
+
+        Assert.Equal("An error occurred invoking 'read_sensors': There is no snapshot \"two\". Call list_snapshots to see the names.",
+            await Refuse("two"));
+        Assert.Equal("An error occurred invoking 'read_sensors': A snapshot name can hold only letters, digits, hyphens and underscores, up to 64.",
+            await Refuse("../two"));
+
+        async Task<string> Refuse(string name)
+        {
+            var result = await session.Client.CallToolAsync("read_sensors", new Dictionary<string, object?> { ["snapshot"] = name });
+            Assert.True(result.IsError);
+            return Assert.IsType<TextContentBlock>(result.Content[0]).Text;
+        }
     }
 
     [Fact]
