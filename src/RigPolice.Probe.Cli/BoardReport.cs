@@ -44,7 +44,7 @@ internal sealed partial record BoardReport(IReadOnlyList<BiosSettingValue> Sugge
         using var check = new StringWriter();
         BiosCommands.Check(listAll: false, check);
         return Save(
-            BoardInfo.Read(), check.ToString(), allowUnknown => BiosCommands.ReadValues(imagePath, allowUnknown, Console.Error).Values,
+            BoardInfo.Read(), check.ToString(), allowUnknown => BiosReader.ReadInstalled(imagePath, allowUnknown, Console.Error).Values,
             output, allowUnknownVersion);
     }
 

@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using RigPolice.Probe.Core.Firmware;
 using RigPolice.Probe.Core.Firmware.Image;
 using RigPolice.Probe.Core.Snapshots;
@@ -6,6 +7,27 @@ namespace RigPolice.Probe.Cli;
 
 internal static class BiosReader
 {
+    /// <exception cref="InvalidDataException">The image is not for the installed board and BIOS version.</exception>
+    [SupportedOSPlatform("windows")]
+    public static Reading<BiosSettingValue> ReadInstalled(string imagePath, bool allowUnknownVersion, TextWriter errors)
+    {
+        var board = BoardInfo.Read();
+        var reading = Read(
+            board, File.ReadAllBytes(imagePath), allowUnknownVersion, BiosCatalog.Embedded, WindowsFirmware.ReadVariables);
+        PrintSummary(reading, VerifiedBoards.Contains(board.Model), errors);
+        return reading;
+    }
+
+    internal static void PrintSummary(Reading<BiosSettingValue> reading, bool isVerified, TextWriter errors)
+    {
+        foreach (var warning in reading.Warnings)
+            errors.WriteLine($"Warning: {warning}");
+        if (!isVerified)
+            errors.WriteLine(
+                "Warning: values are not verified on this board, so they may be wrong. Compare them with the BIOS menu.");
+        errors.WriteLine($"Read {reading.Values.Count} of {reading.Total} settings. The rest are not stored in a readable variable.");
+    }
+
     /// <exception cref="InvalidDataException">The image is not for the installed board and BIOS version.</exception>
     public static Reading<BiosSettingValue> Read(
         BoardInfo board, byte[] content, bool allowUnknownVersion, BiosCatalog catalog,
