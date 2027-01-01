@@ -2,7 +2,8 @@
 param([Parameter(Mandatory)][string]$Version)
 
 $ErrorActionPreference = 'Stop'
-$release = Join-Path (Split-Path $PSScriptRoot) 'artifacts/release'
+$root = Split-Path $PSScriptRoot
+$release = Join-Path $root 'artifacts/release'
 $temp = (New-Item (Join-Path ([IO.Path]::GetTempPath()) "rigprobe-$(New-Guid)") -ItemType Directory).FullName
 
 function Assert-Equal($Expected, $Actual, [string]$What) {
@@ -80,5 +81,15 @@ try {
     Assert-Equal $Version $entry.version 'version of the registry entry'
     Assert-Equal "$($entry.repository.url)/releases/download/v$Version/rigpolice-probe.mcpb" $entry.packages[0].identifier 'address in the registry entry'
     Assert-Equal $hashes['rigpolice-probe.mcpb'] $entry.packages[0].fileSha256 'checksum in the registry entry'
+
+    $plugin = Join-Path $root 'claude-plugin'
+    $listing = Get-Content (Join-Path $plugin '.claude-plugin/plugin.json') -Raw | ConvertFrom-Json
+    $servers = (Get-Content (Join-Path $plugin '.mcp.json') -Raw | ConvertFrom-Json).mcpServers
+    Assert-Equal "rigpolice-probe@$($listing.version)" $servers.rigprobe.args[1] 'npm package pinned by the Claude plugin'
+    if ($Version -cne '0.0.0-ci') { Assert-Equal $Version $listing.version 'version of the Claude plugin' }
+    $icons = foreach ($file in (Join-Path $root 'mcpb/icon.png'), (Join-Path $plugin $listing.icon)) {
+        (Get-FileHash $file).Hash
+    }
+    Assert-Equal $icons[0] $icons[1] 'icon of the Claude plugin'
 }
 finally { Remove-Item $temp -Recurse -Force -ErrorAction SilentlyContinue }
